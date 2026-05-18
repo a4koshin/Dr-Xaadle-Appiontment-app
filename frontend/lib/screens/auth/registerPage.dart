@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../app/routes/appRoutes.dart';
 import '../../controllers/authController.dart';
 
 class RegisterPage extends StatelessWidget {
@@ -14,58 +15,118 @@ class RegisterPage extends StatelessWidget {
 
     final authController = Get.find<AuthController>();
 
+    const primaryBlue = Color(0xFF2F80ED);
+    const textPrimary = Color(0xFF1F1F1F);
+    const textMuted = Color(0xFF8A8F98);
+    const borderColor = Color(0xFFE6EAF0);
+
+    InputDecoration inputDecoration(String hintText) {
+      return InputDecoration(
+        hintText: hintText,
+        hintStyle: const TextStyle(color: textMuted, fontSize: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 13,
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: const BorderSide(color: borderColor),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: const BorderSide(color: borderColor),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: const BorderSide(color: primaryBlue, width: 1.2),
+        ),
+      );
+    }
+
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                const Text(
-                  "Register",
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 20),
+              const Text(
+                'Create Account',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                  height: 1.05,
                 ),
-                const SizedBox(height: 30),
-
-                TextField(
-                  controller: fullNameController,
-                  decoration: const InputDecoration(
-                    labelText: "Full Name",
-                    border: OutlineInputBorder(),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Set up your details to get started in less than a minute.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: textMuted,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Already have an account? ',
+                    style: TextStyle(fontSize: 14, color: textMuted),
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                TextField(
-                  controller: phoneController,
-                  decoration: const InputDecoration(
-                    labelText: "Phone",
-                    border: OutlineInputBorder(),
+                  GestureDetector(
+                    onTap: () => Get.toNamed(AppRoutes.login),
+                    child: const Text(
+                      'Sign in',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: primaryBlue,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                TextField(
-                  controller: emailController,
-                  decoration: const InputDecoration(
-                    labelText: "Email",
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                TextField(
-                  controller: passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: "Password",
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                Obx(
-                  () => ElevatedButton(
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: fullNameController,
+                textInputAction: TextInputAction.next,
+                decoration: inputDecoration('Full Name'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                decoration: inputDecoration('Phone Number'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: inputDecoration('Email Address'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                decoration: inputDecoration('Create Password'),
+              ),
+              const SizedBox(height: 12),
+              Obx(
+                () => SizedBox(
+                  height: 46,
+                  child: ElevatedButton(
                     onPressed: authController.isLoading.value
                         ? null
                         : () {
@@ -76,20 +137,121 @@ class RegisterPage extends StatelessWidget {
                               passwordController.text.trim(),
                             );
                           },
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor: primaryBlue,
+                      disabledBackgroundColor: primaryBlue.withValues(
+                        alpha: 0.55,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
                     child: authController.isLoading.value
-                        ? const CircularProgressIndicator()
-                        : const Text("Register"),
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            'Create account',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                   ),
                 ),
-
-                TextButton(
-                  onPressed: () => Get.back(),
-                  child: const Text("Already have account? Login"),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 8),
+              const _OrDivider(),
+              const SizedBox(height: 10),
+              Row(
+                children: const [
+                  Expanded(
+                    child: _SocialButton(
+                      icon: Icons.g_mobiledata,
+                      label: 'Google',
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: _SocialButton(
+                      icon: Icons.facebook,
+                      label: 'Facebook',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(child: Divider(color: Color(0xFFE3E8EF), thickness: 1)),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            'Or sign up with',
+            style: TextStyle(color: Color(0xFF8A8F98), fontSize: 13),
+          ),
+        ),
+        Expanded(child: Divider(color: Color(0xFFE3E8EF), thickness: 1)),
+      ],
+    );
+  }
+}
+
+class _SocialButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _SocialButton({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE6EAF0)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: label == 'Google' ? Colors.red : const Color(0xFF1877F2),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF202020),
+            ),
+          ),
+        ],
       ),
     );
   }
