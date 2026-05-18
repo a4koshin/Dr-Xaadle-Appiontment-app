@@ -25,11 +25,7 @@ class LoginPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 4),
-              const _BrandHeader(),
-              const SizedBox(height: 14),
-              const _PlaceholderIllustration(),
-              const SizedBox(height: 14),
+              const SizedBox(height: 20),
               const Text(
                 'Welcome Back',
                 textAlign: TextAlign.center,
@@ -38,6 +34,16 @@ class LoginPage extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.05,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Sign in to continue managing your account securely.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: textMuted,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               const SizedBox(height: 8),
@@ -202,40 +208,6 @@ class LoginPage extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-
-
-class _PlaceholderIllustration extends StatelessWidget {
-  const _PlaceholderIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 102,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: const Color(0xFFF7FAFF),
-        border: Border.all(color: const Color(0xFFE8EEF8)),
-      ),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: const [
-          Icon(Icons.image_outlined, size: 30, color: Color(0xFF9AA6B2)),
-          SizedBox(height: 4),
-          Text(
-            'Illustration Placeholder',
-            style: TextStyle(
-              color: Color(0xFF8A8F98),
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
