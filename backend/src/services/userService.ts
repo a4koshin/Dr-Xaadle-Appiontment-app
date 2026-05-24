@@ -1,24 +1,48 @@
-import prisma from "../config/prisma";
-import { hashPassword, comparePassword } from "../lib/password";
-import { generateToken } from "../lib/jwt";
+import { z } from 'zod';
+import prisma from '../config/prisma';
+import { hashPassword, comparePassword } from '../lib/password';
+import { generateToken } from '../lib/jwt';
+import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
+import { Role } from '../generated/prisma/enums';
 
-import { sendResetCodeEmail, sendWelcomeEmail } from "../lib/email";
+export const RegisterSchema = z.object({
+  fullName: z.string().min(2).max(100),
+  phone: z.string().min(8).max(20),
+  email: z.string().email().optional(),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+    .regex(/[0-9]/, 'Must contain at least one number'),
+});
 
-type RegisterInput = {
-  fullName: string;
-  phone: string;
-  email?: string;
-  password: string;
-};
+export const LoginSchema = z.object({
+  phone: z.string().min(8).max(20),
+  password: z.string().min(1),
+});
 
-type LoginInput = {
-  phone: string;
-  password: string;
-};
+export const FcmTokenSchema = z.object({
+  fcmToken: z.string().min(1),
+});
 
-export const userService = {
+export const ForgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+export const ResetPasswordSchema = z.object({
+  email: z.string().email(),
+  code: z.string().length(6),
+  newPassword: z.string().min(6),
+});
+
+export type RegisterInput = z.infer<typeof RegisterSchema>;
+export type LoginInput = z.infer<typeof LoginSchema>;
+export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
+
+export const authService = {
   register: async (data: RegisterInput) => {
-    const existingUser = await prisma.user.findFirst({
+    const existing = await prisma.user.findFirst({
       where: {
         OR: [
           { phone: data.phone },
@@ -27,9 +51,7 @@ export const userService = {
       },
     });
 
-    if (existingUser) {
-      throw new Error("User already exists.");
-    }
+    if (existing) throw new Error('User already exists.');
 
     const hashedPassword = await hashPassword(data.password);
 
@@ -39,7 +61,7 @@ export const userService = {
         phone: data.phone,
         email: data.email,
         password: hashedPassword,
-        role: "PATIENT",
+        role: Role.PATIENT,
       },
       select: {
         id: true,
@@ -47,7 +69,6 @@ export const userService = {
         phone: true,
         email: true,
         role: true,
-        status: true,
         createdAt: true,
       },
     });
@@ -55,10 +76,12 @@ export const userService = {
     const token = generateToken({
       id: user.id,
       role: user.role,
+      phone: user.phone,
     });
 
+    // Fire and forget
     if (user.email) {
-      await sendWelcomeEmail(user.email, user.fullName);
+      sendWelcomeEmail(user.email, user.fullName);
     }
 
     return { user, token };
@@ -66,240 +89,121 @@ export const userService = {
 
   login: async (data: LoginInput) => {
     const user = await prisma.user.findUnique({
-      where: {
-        phone: data.phone,
+      where: { phone: data.phone },
+      include: {
+        doctorProfile: {
+          select: {
+            id: true,
+            specialization: true,
+            rating: true,
+            consultationFee: true,
+          },
+        },
       },
     });
 
-    if (!user) {
-      throw new Error("Invalid phone or password.");
-    }
+    if (!user) throw new Error('Invalid phone or password.');
 
     const isMatch = await comparePassword(data.password, user.password);
-
-    if (!isMatch) {
-      throw new Error("Invalid phone or password.");
-    }
-
-    if (user.status !== "ACTIVE") {
-      throw new Error("Your account is disabled.");
-    }
+    if (!isMatch) throw new Error('Invalid phone or password.');
 
     const token = generateToken({
       id: user.id,
       role: user.role,
+      phone: user.phone,
     });
 
-    const { password, ...safeUser } = user;
-
-    return {
-      user: safeUser,
-      token,
-    };
+    const { password: _pw, ...safeUser } = user;
+    return { user: safeUser, token };
   },
+
   logout: async () => {
     return null;
   },
-  getProfile: async (userId: string) => {
-    return prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-      select: {
-        id: true,
-        fullName: true,
-        phone: true,
-        email: true,
-        role: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-  },
 
-  getAllUsers: async () => {
-    return prisma.user.findMany({
-      where: {
-        status: "ACTIVE",
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-      select: {
-        id: true,
-        fullName: true,
-        phone: true,
-        email: true,
-        role: true,
-        status: true,
-        createdAt: true,
-      },
-    });
-  },
-  getUserById: async (id: string) => {
+  getMe: async (userId: string) => {
     const user = await prisma.user.findUnique({
-      where: { id },
+      where: { id: userId },
       select: {
         id: true,
         fullName: true,
         phone: true,
         email: true,
         role: true,
-        status: true,
+        fcmToken: true,
         createdAt: true,
         updatedAt: true,
+        doctorProfile: {
+          include: { availability: { where: { isActive: true } } },
+        },
       },
     });
 
-    if (!user || user.status === "DELETED") {
-      throw new Error("User not found.");
-    }
-
+    if (!user) throw new Error('User not found.');
     return user;
   },
 
-  updateUser: async (
-    id: string,
-    data: {
-      fullName?: string;
-      phone?: string;
-      email?: string;
-      password?: string;
-      role?: "ADMIN" | "DOCTOR" | "PATIENT";
-      status?: "ACTIVE" | "DELETED";
-    },
-  ) => {
-    const user = await prisma.user.findUnique({
-      where: { id },
-    });
-
-    if (!user || user.status === "DELETED") {
-      throw new Error("User not found.");
-    }
-
-    const updateData: any = { ...data };
-
-    if (data.password) {
-      updateData.password = await hashPassword(data.password);
-    }
-
+  updateFcmToken: async (userId: string, fcmToken: string) => {
     return prisma.user.update({
-      where: { id },
-      data: updateData,
-      select: {
-        id: true,
-        fullName: true,
-        phone: true,
-        email: true,
-        role: true,
-        status: true,
-        updatedAt: true,
-      },
+      where: { id: userId },
+      data: { fcmToken },
+      select: { id: true, fcmToken: true },
     });
   },
 
-  softDeleteUser: async (userId: string) => {
+  forgotPassword: async (data: ForgotPasswordInput) => {
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { email: data.email },
     });
 
-    if (!user) {
-      throw new Error("User not found.");
-    }
+    if (!user) throw new Error('User with this email does not exist.');
 
-    if (user.status === "DELETED") {
-      throw new Error("User is already deleted.");
-    }
-
-    return prisma.user.update({
-      where: { id: userId },
-      data: {
-        status: "DELETED",
-      },
-      select: {
-        id: true,
-        fullName: true,
-        phone: true,
-        email: true,
-        role: true,
-        status: true,
-        updatedAt: true,
-      },
+    await prisma.passwordResetCode.updateMany({
+      where: { email: data.email, used: false },
+      data: { used: true },
     });
-  },
-
-  forgotPassword: async (email: string) => {
-    const user = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (!user) {
-      throw new Error("User with this email does not exist.");
-    }
 
     const code = Math.floor(100000 + Math.random() * 900000).toString();
 
     await prisma.passwordResetCode.create({
       data: {
-        email,
+        email: data.email,
         code,
         expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       },
     });
 
-    await sendResetCodeEmail(email, code);
+    // Fire and forget
+    sendResetCodeEmail(data.email, code);
 
-    return {
-      message: "Reset code sent to your email.",
-    };
+    return { message: 'Reset code sent to your email.' };
   },
 
-  resetPassword: async (data: {
-    email: string;
-    code: string;
-    newPassword: string;
-  }) => {
+  resetPassword: async (data: ResetPasswordInput) => {
     const resetCode = await prisma.passwordResetCode.findFirst({
       where: {
         email: data.email,
         code: data.code,
         used: false,
-        expiresAt: {
-          gt: new Date(),
-        },
+        expiresAt: { gt: new Date() },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: { createdAt: 'desc' },
     });
 
-    if (!resetCode) {
-      throw new Error("Invalid or expired reset code.");
-    }
+    if (!resetCode) throw new Error('Invalid or expired reset code.');
 
     const hashedPassword = await hashPassword(data.newPassword);
 
     await prisma.user.update({
-      where: {
-        email: data.email,
-      },
-      data: {
-        password: hashedPassword,
-      },
+      where: { email: data.email },
+      data: { password: hashedPassword },
     });
 
     await prisma.passwordResetCode.update({
-      where: {
-        id: resetCode.id,
-      },
-      data: {
-        used: true,
-      },
+      where: { id: resetCode.id },
+      data: { used: true },
     });
 
-    return {
-      message: "Password reset successfully.",
-    };
+    return { message: 'Password reset successfully.' };
   },
 };
