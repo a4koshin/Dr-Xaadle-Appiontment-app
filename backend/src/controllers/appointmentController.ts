@@ -2,14 +2,17 @@ import { Request, Response } from "express";
 import { appointmentService } from "../services/appointmentService";
 
 export const appointmentController = {
-  createAppointment: async (req: Request, res: Response) => {
+  create: async (req: Request, res: Response) => {
     try {
-      const appointment = await appointmentService.createAppointment(req.body);
+      const result = await appointmentService.createAppointment(
+        req.user!.id,
+        req.body,
+      );
 
       return res.status(201).json({
         success: true,
-        message: "Appointment created successfully.",
-        data: appointment,
+        message: "Appointment booked. Complete payment to confirm.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -19,13 +22,14 @@ export const appointmentController = {
     }
   },
 
-  getAppointments: async (_req: Request, res: Response) => {
+  getMy: async (req: Request, res: Response) => {
     try {
-      const appointments = await appointmentService.getAppointments();
+      const result = await appointmentService.getMyAppointments(req.user!.id);
 
       return res.status(200).json({
         success: true,
-        data: appointments,
+        message: "Appointments retrieved.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -35,15 +39,52 @@ export const appointmentController = {
     }
   },
 
-  getAppointmentById: async (req: Request, res: Response) => {
+  getPending: async (_req: Request, res: Response) => {
     try {
-      const appointment = await appointmentService.getAppointmentById(
-        req.params.id as string,
+      const result = await appointmentService.getPendingAppointments();
+
+      return res.status(200).json({
+        success: true,
+        message: "Pending appointments retrieved.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  getAll: async (_req: Request, res: Response) => {
+    try {
+      const result = await appointmentService.getAllAppointments();
+
+      return res.status(200).json({
+        success: true,
+        message: "All appointments retrieved.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  getById: async (req: Request, res: Response) => {
+    try {
+      const result = await appointmentService.getAppointmentById(
+        req.params.id,
+        req.user!.id,
+        req.user!.role,
       );
 
       return res.status(200).json({
         success: true,
-        data: appointment,
+        message: "Appointment retrieved.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(404).json({
@@ -53,17 +94,14 @@ export const appointmentController = {
     }
   },
 
-  updateAppointmentStatus: async (req: Request, res: Response) => {
+  approve: async (req: Request, res: Response) => {
     try {
-      const appointment = await appointmentService.updateAppointmentStatus(
-        req.params.id,
-        req.body.appointmentStatus,
-      );
+      const result = await appointmentService.approveAppointment(req.params.id);
 
       return res.status(200).json({
         success: true,
-        message: "Appointment status updated successfully.",
-        data: appointment,
+        message: "Appointment approved.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -73,16 +111,14 @@ export const appointmentController = {
     }
   },
 
-  softDeleteAppointment: async (req: Request, res: Response) => {
+  decline: async (req: Request, res: Response) => {
     try {
-      const appointment = await appointmentService.softDeleteAppointment(
-        req.params.id,
-      );
+      const result = await appointmentService.declineAppointment(req.params.id);
 
       return res.status(200).json({
         success: true,
-        message: "Appointment deleted successfully.",
-        data: appointment,
+        message: "Appointment declined.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
