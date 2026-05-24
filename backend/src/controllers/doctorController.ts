@@ -1,15 +1,40 @@
-import { Request, Response } from "express";
-import { doctorService } from "../services/doctorService";
+import { Request, Response } from 'express';
+import { doctorService } from '../services/doctorService';
 
 export const doctorController = {
-  createDoctor: async (req: Request, res: Response) => {
+  getProfile: async (_req: Request, res: Response) => {
     try {
-      const doctor = await doctorService.createDoctor(req.body);
+      const result = await doctorService.getProfile();
 
-      return res.status(201).json({
+      return res.status(200).json({
         success: true,
-        message: "Doctor profile created successfully.",
-        data: doctor,
+        message: 'Doctor profile retrieved.',
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  getSlots: async (req: Request, res: Response) => {
+    try {
+      const date = req.query.date as string;
+      if (!date) {
+        return res.status(400).json({
+          success: false,
+          message: 'date query param is required (YYYY-MM-DD).',
+        });
+      }
+
+      const result = await doctorService.getAvailableSlots(date);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Available slots retrieved.',
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -19,13 +44,37 @@ export const doctorController = {
     }
   },
 
-  getDoctor: async (_req: Request, res: Response) => {
+  updateAvailability: async (req: Request, res: Response) => {
     try {
-      const doctor = await doctorService.getDoctor();
+      const result = await doctorService.updateAvailability(
+        req.user!.id,
+        req.body
+      );
 
       return res.status(200).json({
         success: true,
-        data: doctor,
+        message: 'Availability updated.',
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  updateProfile: async (req: Request, res: Response) => {
+    try {
+      const result = await doctorService.updateProfile(
+        req.user!.id,
+        req.body
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'Profile updated.',
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
