@@ -4,13 +4,7 @@ import { authMiddleware } from "../middlewares/authMiddleware";
 
 const router = Router();
 
-router.post("/", authMiddleware, notificationController.createNotification);
 router.get("/", authMiddleware, notificationController.getNotifications);
-router.patch("/:id/read", authMiddleware, notificationController.markAsRead);
-router.delete(
-  "/:id",
-  authMiddleware,
-  notificationController.softDeleteNotification,
-);
+router.patch("/read-all", authMiddleware, notificationController.markAllRead);
 
 export default router;
