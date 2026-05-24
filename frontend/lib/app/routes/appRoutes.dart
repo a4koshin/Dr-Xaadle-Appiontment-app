@@ -1,6 +1,29 @@
 class AppRoutes {
-  static const String splash = "/splash";
-  static const String login = "/login";
-  static const String register = "/register";
-  static const String main = "/main";
+  // Auth
+  static const String splash = '/splash';
+  static const String login = '/login';
+  static const String register = '/register';
+
+  // Patient
+  static const String patientHome = '/patient/home';
+  static const String doctorProfile = '/patient/doctor-profile';
+  static const String availabilityPicker = '/patient/availability-picker';
+  static const String triageForm = '/patient/triage-form';
+  static const String payment = '/patient/payment';
+  static const String paymentOtp = '/patient/payment-otp';
+  static const String receipt = '/patient/receipt';
+  static const String appointments = '/patient/appointments';
+  static const String notifications = '/patient/notifications';
+  static const String prescription = '/patient/prescription';
+  static const String patientProfile = '/patient/profile';
+  static const String patientCall = '/patient/call';
+
+  // Doctor
+  static const String doctorHome = '/doctor/home';
+  static const String doctorPatients = '/doctor/patients';
+  static const String doctorPatientDetail = '/doctor/patient-detail';
+  static const String doctorCall = '/doctor/call';
+  static const String writePrescription = '/doctor/write-prescription';
+  static const String doctorSchedule = '/doctor/schedule';
+  static const String doctorProfile2 = '/doctor/profile';
 }
