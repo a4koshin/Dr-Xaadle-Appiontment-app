@@ -1,29 +1,21 @@
 model Appointment {
-    id                 String            @id @default(uuid())
-    patientId          String
-    doctorId           String
-    appointmentDate    DateTime
-    startTime          String
-    endTime            String
-    reason             String?
-    appointmentStatus AppointmentStatus @default(PENDING)
-    status             AppointmentDelete @default(ACTIVE)
-    patient            User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
-    doctor             DoctorProfile     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-    payment            Payment?
+  id           String            @id @default(cuid())
+  patientId    String
+  scheduledAt  DateTime
+  slotDuration Int               @default(30)
+  status       AppointmentStatus @default(PENDING)
+  symptoms     String
+  severity     Int
+  duration     String
+  notes        String?
+  agoraChannel String            @unique @default(cuid())
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-}
+  patient       User           @relation("PatientAppointments", fields: [patientId], references: [id])
+  payment       Payment?
+  prescription  Prescription?
+  notifications Notification[]
 
-enum AppointmentStatus {
-    PENDING
-    CONFIRMED
-    CANCELLED
-    COMPLETED
-}
-
-enum AppointmentDelete {
-    ACTIVE
-    DELETED
+  @@map("appointments")
 }
