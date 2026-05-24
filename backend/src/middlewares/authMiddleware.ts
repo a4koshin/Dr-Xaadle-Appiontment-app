@@ -4,7 +4,7 @@ import { verifyToken } from "../lib/jwt";
 export const authMiddleware = (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const authHeader = req.headers.authorization;
