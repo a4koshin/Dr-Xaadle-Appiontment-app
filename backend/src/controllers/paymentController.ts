@@ -2,78 +2,73 @@ import { Request, Response } from "express";
 import { paymentService } from "../services/paymentService";
 
 export const paymentController = {
-  createPayment: async (req: Request, res: Response) => {
+  initiate: async (req: Request, res: Response) => {
     try {
-      const payment = await paymentService.createPayment(req.body);
-
-      return res.status(201).json({
-        success: true,
-        message: "Payment created successfully.",
-        data: payment,
-      });
-    } catch (error: any) {
-      return res.status(400).json({ success: false, message: error.message });
-    }
-  },
-
-  getPayments: async (_req: Request, res: Response) => {
-    try {
-      const payments = await paymentService.getPayments();
-
-      return res.status(200).json({
-        success: true,
-        data: payments,
-      });
-    } catch (error: any) {
-      return res.status(400).json({ success: false, message: error.message });
-    }
-  },
-
-  getPaymentById: async (req: Request, res: Response) => {
-    try {
-      const payment = await paymentService.getPaymentById(
-        req.params.id as string,
-      );
-
-      return res.status(200).json({
-        success: true,
-        data: payment,
-      });
-    } catch (error: any) {
-      return res.status(404).json({ success: false, message: error.message });
-    }
-  },
-
-  updatePaymentStatus: async (req: Request, res: Response) => {
-    try {
-      const payment = await paymentService.updatePaymentStatus(
-        req.params.id as string,
+      const result = await paymentService.initiatePayment(
+        req.user!.id,
         req.body,
       );
 
-      return res.status(200).json({
+      return res.status(201).json({
         success: true,
-        message: "Payment status updated successfully.",
-        data: payment,
+        message: "Payment initiated. OTP sent to your phone.",
+        data: result,
       });
     } catch (error: any) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
   },
 
-  softDeletePayment: async (req: Request, res: Response) => {
+  confirm: async (req: Request, res: Response) => {
     try {
-      const payment = await paymentService.softDeletePayment(
-        req.params.id as string,
+      const result = await paymentService.confirmPayment(req.body);
+
+      return res.status(200).json({
+        success: true,
+        message: "Payment processed.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  webhook: async (req: Request, res: Response) => {
+    try {
+      const result = await paymentService.handleWebhook(req.body);
+
+      return res.status(200).json(result);
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  getReceipt: async (req: Request, res: Response) => {
+    try {
+      const result = await paymentService.getReceipt(
+        req.params.appointmentId,
+        req.user!.id,
       );
 
       return res.status(200).json({
         success: true,
-        message: "Payment deleted successfully.",
-        data: payment,
+        message: "Receipt retrieved.",
+        data: result,
       });
     } catch (error: any) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
   },
 };
