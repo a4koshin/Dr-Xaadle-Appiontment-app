@@ -1,37 +1,46 @@
 import { Router } from "express";
 import { appointmentController } from "../controllers/appointmentController";
 import { authMiddleware } from "../middlewares/authMiddleware";
-import { roleMiddleware } from "../middlewares/roleMiddleware";
+import { doctorOnly } from "../middlewares/roleMiddleware";
 
 const router = Router();
 
-router.post("/", authMiddleware, appointmentController.createAppointment);
-
-router.get(
+router.post(
   "/",
   authMiddleware,
-  roleMiddleware("ADMIN", "DOCTOR"),
-  appointmentController.getAppointments
+  doctorOnly("PATIENT"),
+  appointmentController.create,
 );
-
 router.get(
-  "/:id",
+  "/my",
   authMiddleware,
-  appointmentController.getAppointmentById
+  doctorOnly("PATIENT"),
+  appointmentController.getMy,
 );
-
+router.get(
+  "/pending",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  appointmentController.getPending,
+);
+router.get(
+  "/all",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  appointmentController.getAll,
+);
+router.get("/:id", authMiddleware, appointmentController.getById);
 router.patch(
-  "/:id/status",
+  "/:id/approve",
   authMiddleware,
-  roleMiddleware("ADMIN", "DOCTOR"),
-  appointmentController.updateAppointmentStatus
+  doctorOnly("DOCTOR"),
+  appointmentController.approve,
 );
-
-router.delete(
-  "/:id",
+router.patch(
+  "/:id/decline",
   authMiddleware,
-  roleMiddleware("ADMIN", "DOCTOR"),
-  appointmentController.softDeleteAppointment
+  doctorOnly("DOCTOR"),
+  appointmentController.decline,
 );
 
 export default router;
