@@ -9,4 +9,8 @@ export const env = {
 
   EMAIL_USER: process.env.EMAIL_USER,
   EMAIL_PASS: process.env.EMAIL_PASS,
+
+  AGORA_APP_ID: process.env.AGORA_APP_ID,
+  AGORA_APP_CERT: process.env.AGORA_APP_CERT,
+  FIREBASE_SERVER_KEY: process.env.FIREBASE_SERVER_KEY,
 };
