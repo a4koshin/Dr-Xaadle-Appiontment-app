@@ -1,0 +1,16 @@
+model Availability {
+  id          String    @id @default(cuid())
+  doctorId    String
+  dayOfWeek   DayOfWeek
+  startTime   String
+  endTime     String
+  slotMinutes Int       @default(30)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dayOfWeek, startTime])
+  @@map("availability")
+}
