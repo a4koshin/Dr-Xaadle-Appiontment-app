@@ -1,146 +1,192 @@
-import prisma from "../config/prisma";
+import { z } from 'zod';
+import prisma from '../config/prisma';
+import { sendPushNotification, FcmTitles } from '../lib/fcm';
+import { createNotification } from './notificationService';
 
-type AppointmentInput = {
-  patientId: string;
-  doctorId: string;
-  appointmentDate: string;
-  startTime: string;
-  endTime: string;
-  reason?: string;
-};
+export const CreateAppointmentSchema = z.object({
+  scheduledAt: z.string().datetime(),
+  symptoms: z.string().min(5).max(2000),
+  severity: z.number().int().min(1).max(10),
+  duration: z.string().min(1).max(100),
+  notes: z.string().max(1000).optional(),
+});
+
+export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
 
 export const appointmentService = {
-  createAppointment: async (data: AppointmentInput) => {
-    const appointmentDate = new Date(data.appointmentDate);
+  createAppointment: async (patientId: string, data: CreateAppointmentInput) => {
+    const scheduledAt = new Date(data.scheduledAt);
 
-    const doctor = await prisma.doctorProfile.findUnique({
-      where: { id: data.doctorId },
-    });
-
-    if (!doctor) {
-      throw new Error("Doctor not found.");
-    }
-
-    const dayOfWeek = appointmentDate
-      .toLocaleDateString("en-US", { weekday: "long" })
-      .toUpperCase();
-
-    const availability = await prisma.doctorAvailability.findFirst({
+    // Slot conflict — prevent double booking
+    const conflict = await prisma.appointment.findFirst({
       where: {
-        doctorId: data.doctorId,
-        dayOfWeek: dayOfWeek as any,
-        status: "ACTIVE",
-        isActive: true,
+        scheduledAt,
+        status: { in: ['PENDING', 'APPROVED'] },
       },
     });
+    if (conflict) throw new Error('This time slot is already booked.');
 
-    if (!availability) {
-      throw new Error("Doctor is not available on this day.");
-    }
-
-    const blockedSlot = await prisma.blockedSlot.findFirst({
+    // Patient already has an active appointment
+    const existing = await prisma.appointment.findFirst({
       where: {
-        doctorId: data.doctorId,
-        date: appointmentDate,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        status: "ACTIVE",
+        patientId,
+        status: { in: ['PENDING', 'APPROVED'] },
       },
     });
-
-    if (blockedSlot) {
-      throw new Error("This time slot is blocked.");
-    }
-
-    const existingAppointment = await prisma.appointment.findFirst({
-      where: {
-        doctorId: data.doctorId,
-        appointmentDate,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        status: "ACTIVE",
-      },
-    });
-
-    if (existingAppointment) {
-      throw new Error("This appointment slot is already booked.");
-    }
+    if (existing) throw new Error('You already have an active appointment.');
 
     return prisma.appointment.create({
       data: {
-        ...data,
-        appointmentDate,
+        patientId,
+        scheduledAt,
+        symptoms: data.symptoms,
+        severity: data.severity,
+        duration: data.duration,
+        notes: data.notes,
+      },
+      include: {
+        patient: { select: { fullName: true, phone: true } },
       },
     });
   },
 
-  getAppointments: async () => {
+  getMyAppointments: async (patientId: string) => {
+    return prisma.appointment.findMany({
+      where: { patientId },
+      include: {
+        payment: true,
+        prescription: { include: { medications: true } },
+      },
+      orderBy: { scheduledAt: 'desc' },
+    });
+  },
+
+  getPendingAppointments: async () => {
     return prisma.appointment.findMany({
       where: {
-        status: "ACTIVE",
+        status: 'PENDING',
+        payment: { status: 'SUCCESS' },
       },
       include: {
-        patient: true,
-        doctor: true,
+        patient: { select: { id: true, fullName: true, phone: true } },
         payment: true,
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: { scheduledAt: 'asc' },
     });
   },
 
-  getAppointmentById: async (id: string) => {
-    const appointment = await prisma.appointment.findUnique({
-      where: { id },
+  getAllAppointments: async () => {
+    return prisma.appointment.findMany({
       include: {
-        patient: true,
-        doctor: true,
+        patient: { select: { id: true, fullName: true, phone: true } },
         payment: true,
+        prescription: { include: { medications: true } },
       },
+      orderBy: { scheduledAt: 'desc' },
     });
-
-    if (!appointment || appointment.status === "DELETED") {
-      throw new Error("Appointment not found.");
-    }
-
-    return appointment;
   },
 
-  updateAppointmentStatus: async (
+  getAppointmentById: async (
     id: string,
-    appointmentStatus: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED"
+    requesterId: string,
+    requesterRole: string
   ) => {
-    const appointment = await prisma.appointment.findUnique({
+    const appt = await prisma.appointment.findUnique({
       where: { id },
-    });
-
-    if (!appointment || appointment.status === "DELETED") {
-      throw new Error("Appointment not found.");
-    }
-
-    return prisma.appointment.update({
-      where: { id },
-      data: {
-        appointmentStatus,
+      include: {
+        patient: {
+          select: { id: true, fullName: true, phone: true, fcmToken: true },
+        },
+        payment: true,
+        prescription: { include: { medications: true } },
       },
     });
+
+    if (!appt) throw new Error('Appointment not found.');
+
+    if (requesterRole === 'PATIENT' && appt.patientId !== requesterId) {
+      throw new Error('Access denied.');
+    }
+
+    return appt;
   },
 
-  softDeleteAppointment: async (id: string) => {
-    const appointment = await prisma.appointment.findUnique({
+  approveAppointment: async (id: string) => {
+    const appt = await prisma.appointment.findUnique({
       where: { id },
-    });
-
-    if (!appointment || appointment.status === "DELETED") {
-      throw new Error("Appointment not found.");
-    }
-
-    return prisma.appointment.update({
-      where: { id },
-      data: {
-        status: "DELETED",
+      include: {
+        patient: { select: { fullName: true, fcmToken: true } },
       },
     });
+
+    if (!appt) throw new Error('Appointment not found.');
+    if (appt.status !== 'PENDING') {
+      throw new Error('Only pending appointments can be approved.');
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id },
+      data: { status: 'APPROVED' },
+    });
+
+    const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+
+    // Fire and forget
+    if (appt.patient.fcmToken) {
+      sendPushNotification({
+        token: appt.patient.fcmToken,
+        title: FcmTitles.APPOINTMENT_APPROVED,
+        body: `Your appointment on ${scheduledStr} has been approved!`,
+        data: { appointmentId: id, type: 'APPOINTMENT_APPROVED' },
+      });
+    }
+
+    createNotification({
+      userId: appt.patientId,
+      appointmentId: id,
+      title: FcmTitles.APPOINTMENT_APPROVED,
+      body: `Your appointment on ${scheduledStr} has been approved!`,
+    });
+
+    return updated;
+  },
+
+  declineAppointment: async (id: string) => {
+    const appt = await prisma.appointment.findUnique({
+      where: { id },
+      include: {
+        patient: { select: { fullName: true, fcmToken: true } },
+      },
+    });
+
+    if (!appt) throw new Error('Appointment not found.');
+    if (appt.status !== 'PENDING') {
+      throw new Error('Only pending appointments can be declined.');
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id },
+      data: { status: 'DECLINED' },
+    });
+
+    const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+
+    if (appt.patient.fcmToken) {
+      sendPushNotification({
+        token: appt.patient.fcmToken,
+        title: FcmTitles.APPOINTMENT_DECLINED,
+        body: `Your appointment on ${scheduledStr} was declined. Please reschedule.`,
+        data: { appointmentId: id, type: 'APPOINTMENT_DECLINED' },
+      });
+    }
+
+    createNotification({
+      userId: appt.patientId,
+      appointmentId: id,
+      title: FcmTitles.APPOINTMENT_DECLINED,
+      body: `Your appointment on ${scheduledStr} was declined. Please reschedule.`,
+    });
+
+    return updated;
   },
 };
