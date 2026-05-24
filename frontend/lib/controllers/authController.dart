@@ -1,84 +1,185 @@
 import 'package:get/get.dart';
-import '../app/routes/appRoutes.dart';
-import '../core/storage/appStorage.dart';
-import '../data/models/userModel.dart';
 import '../data/repositories/authRepository.dart';
+import '../data/models/userModel.dart';
+import '../core/storage/appStorage.dart';
+import '../app/routes/appRoutes.dart';
+import '../core/network/apiClient.dart';
+import 'package:dio/dio.dart';
 
 class AuthController extends GetxController {
-  final AuthRepository _authRepository = AuthRepository();
+  final AuthRepository _repository = AuthRepository();
 
-  RxBool isLoading = false.obs;
-  Rxn<UserModel> user = Rxn<UserModel>();
+  final isLoading = false.obs;
+  final errorMessage = ''.obs;
+  final user = Rxn<UserModel>();
+
+  @override
+  void onInit() {
+    super.onInit();
+    checkAuth();
+  }
 
   Future<void> checkAuth() async {
-    await Future.delayed(const Duration(seconds: 2));
-
-    final token = await AppStorage.getToken();
-
-    if (token != null && token.isNotEmpty) {
-      Get.offAllNamed(AppRoutes.main);
+    final isLoggedIn = await AppStorage.isLoggedIn();
+    if (isLoggedIn) {
+      final isDoctor = await AppStorage.isDoctor();
+      if (isDoctor) {
+        Get.offAllNamed(AppRoutes.doctorHome);
+      } else {
+        Get.offAllNamed(AppRoutes.patientHome);
+      }
     } else {
       Get.offAllNamed(AppRoutes.login);
     }
   }
 
-  Future<void> login(String phone, String password) async {
+  Future<void> register({
+    required String fullName,
+    required String phone,
+    String? email,
+    required String password,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+
     try {
-      isLoading.value = true;
-
-      final result = await _authRepository.login(
-        phone: phone,
-        password: password,
-      );
-
-      final data = result["data"];
-      final token = data["token"];
-      final userData = data["user"];
-
-      await AppStorage.saveToken(token);
-      user.value = UserModel.fromJson(userData);
-
-      Get.offAllNamed(AppRoutes.main);
-    } catch (e) {
-      Get.snackbar("Login Failed", "Invalid phone or password");
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<void> register(
-    String fullName,
-    String phone,
-    String email,
-    String password,
-  ) async {
-    try {
-      isLoading.value = true;
-
-      final result = await _authRepository.register(
+      final res = await _repository.register(
         fullName: fullName,
         phone: phone,
         email: email,
         password: password,
       );
 
-      final data = result["data"];
-      final token = data["token"];
-      final userData = data["user"];
+      final data = res['data'];
+      final token = data['token'];
+      final userData = UserModel.fromJson(data['user']);
 
       await AppStorage.saveToken(token);
-      user.value = UserModel.fromJson(userData);
+      await AppStorage.saveUser(
+        id: userData.id,
+        role: userData.role,
+        fullName: userData.fullName,
+        phone: userData.phone,
+        email: userData.email,
+      );
 
-      Get.offAllNamed(AppRoutes.main);
+      ApiClient.init();
+      user.value = userData;
+
+      Get.offAllNamed(AppRoutes.patientHome);
     } catch (e) {
-      Get.snackbar("Register Failed", "Please check your information");
+      errorMessage.value = _parseError(e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> login({required String phone, required String password}) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    try {
+      final res = await _repository.login(phone: phone, password: password);
+
+      final data = res['data'];
+      final token = data['token'];
+      final userData = UserModel.fromJson(data['user']);
+
+      await AppStorage.saveToken(token);
+      await AppStorage.saveUser(
+        id: userData.id,
+        role: userData.role,
+        fullName: userData.fullName,
+        phone: userData.phone,
+        email: userData.email,
+      );
+
+      ApiClient.init();
+      user.value = userData;
+
+      if (userData.isDoctor) {
+        Get.offAllNamed(AppRoutes.doctorHome);
+      } else {
+        Get.offAllNamed(AppRoutes.patientHome);
+      }
+    } catch (e) {
+      errorMessage.value = _parseError(e);
     } finally {
       isLoading.value = false;
     }
   }
 
   Future<void> logout() async {
-    await AppStorage.removeToken();
+    try {
+      await _repository.logout();
+    } catch (_) {}
+    await AppStorage.clearAll();
+    user.value = null;
     Get.offAllNamed(AppRoutes.login);
+  }
+
+  Future<void> getMe() async {
+    try {
+      final res = await _repository.getMe();
+      user.value = UserModel.fromJson(res['data']);
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    }
+  }
+
+  Future<void> forgotPassword(String email) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    try {
+      await _repository.forgotPassword(email);
+      Get.snackbar(
+        'Success',
+        'Reset code sent to your email.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    try {
+      await _repository.resetPassword(
+        email: email,
+        code: code,
+        newPassword: newPassword,
+      );
+      Get.snackbar(
+        'Success',
+        'Password reset successfully.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      Get.offAllNamed(AppRoutes.login);
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  String _parseError(dynamic e) {
+    try {
+      if (e is DioException) {
+        return e.response?.data['message'] ?? 'Something went wrong.';
+      }
+      return e.toString();
+    } catch (_) {
+      return 'Something went wrong. Please try again.';
+    }
   }
 }
