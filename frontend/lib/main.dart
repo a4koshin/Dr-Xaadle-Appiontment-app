@@ -1,33 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:get_storage/get_storage.dart';
 import 'app/routes/appPages.dart';
 import 'app/routes/appRoutes.dart';
 import 'app/theme/appTheme.dart';
-import 'core/network/apiClient.dart';
 import 'controllers/authController.dart';
+import 'core/network/apiClient.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+  await GetStorage.init();
   ApiClient.init();
-
-  Get.put(AuthController());
-
-  runApp(const DrXaadleApp());
+  runApp(const MyApp());
 }
 
-class DrXaadleApp extends StatelessWidget {
-  const DrXaadleApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'Dr-Xaadle',
+      title: 'Dr. Xaadle',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.light,
       initialRoute: AppRoutes.splash,
       getPages: AppPages.pages,
+      initialBinding: BindingsBuilder(() {
+        Get.put(AuthController());
+      }),
     );
   }
 }
