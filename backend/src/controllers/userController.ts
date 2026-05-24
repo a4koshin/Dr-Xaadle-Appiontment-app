@@ -1,14 +1,14 @@
 import { Request, Response } from "express";
-import { userService } from "../services/userService";
+import { authService } from "../services/userService";
 
-export const userController = {
+export const authController = {
   register: async (req: Request, res: Response) => {
     try {
-      const result = await userService.register(req.body);
+      const result = await authService.register(req.body);
 
       return res.status(201).json({
         success: true,
-        message: "User registered successfully.",
+        message: "Registration successful.",
         data: result,
       });
     } catch (error: any) {
@@ -21,7 +21,7 @@ export const userController = {
 
   login: async (req: Request, res: Response) => {
     try {
-      const result = await userService.login(req.body);
+      const result = await authService.login(req.body);
 
       return res.status(200).json({
         success: true,
@@ -35,9 +35,10 @@ export const userController = {
       });
     }
   },
+
   logout: async (_req: Request, res: Response) => {
     try {
-      await userService.logout();
+      await authService.logout();
 
       return res.status(200).json({
         success: true,
@@ -50,44 +51,14 @@ export const userController = {
       });
     }
   },
-  getProfile: async (req: Request, res: Response) => {
+
+  getMe: async (req: Request, res: Response) => {
     try {
-      const user = await userService.getProfile(req.user.id);
+      const user = await authService.getMe(req.user!.id);
 
       return res.status(200).json({
         success: true,
-        data: user,
-      });
-    } catch (error: any) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
-  },
-
-  getAllUsers: async (_req: Request, res: Response) => {
-    try {
-      const users = await userService.getAllUsers();
-
-      return res.status(200).json({
-        success: true,
-        data: users,
-      });
-    } catch (error: any) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
-  },
-
-  getUserById: async (req: Request, res: Response) => {
-    try {
-      const user = await userService.getUserById(req.params.id);
-
-      return res.status(200).json({
-        success: true,
+        message: "Profile retrieved.",
         data: user,
       });
     } catch (error: any) {
@@ -98,31 +69,17 @@ export const userController = {
     }
   },
 
-  updateUser: async (req: Request, res: Response) => {
+  updateFcmToken: async (req: Request, res: Response) => {
     try {
-      const user = await userService.updateUser(req.params.id as string, req.body);
+      const result = await authService.updateFcmToken(
+        req.user!.id,
+        req.body.fcmToken,
+      );
 
       return res.status(200).json({
         success: true,
-        message: "User updated successfully.",
-        data: user,
-      });
-    } catch (error: any) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
-  },
-
-  softDeleteUser: async (req: Request, res: Response) => {
-    try {
-      const user = await userService.softDeleteUser(req.params.id as string);
-
-      return res.status(200).json({
-        success: true,
-        message: "User deleted successfully.",
-        data: user,
+        message: "FCM token updated.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -134,7 +91,7 @@ export const userController = {
 
   forgotPassword: async (req: Request, res: Response) => {
     try {
-      const result = await userService.forgotPassword(req.body.email);
+      const result = await authService.forgotPassword(req.body);
 
       return res.status(200).json({
         success: true,
@@ -150,7 +107,7 @@ export const userController = {
 
   resetPassword: async (req: Request, res: Response) => {
     try {
-      const result = await userService.resetPassword(req.body);
+      const result = await authService.resetPassword(req.body);
 
       return res.status(200).json({
         success: true,
