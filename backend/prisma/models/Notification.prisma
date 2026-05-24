@@ -1,24 +1,14 @@
 model Notification {
-    id      String             @id @default(uuid())
-    userId  String
-    title   String
-    message String
-    type    NotificationType
-    isRead  Boolean            @default(false)
-    status  NotificationStatus @default(ACTIVE)
-    user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+    id            String   @id @default(cuid())
+    userId        String
+    appointmentId String?
+    title         String
+    body          String
+    isRead        Boolean  @default(false)
+    createdAt     DateTime @default(now())
 
-    createdAt DateTime @default(now())
-}
+    user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    appointment Appointment? @relation(fields: [appointmentId], references: [id])
 
-enum NotificationType {
-    BOOKING
-    PAYMENT
-    REMINDER
-    SYSTEM
-}
-
-enum NotificationStatus {
-    ACTIVE
-    DELETED
+    @@map("notifications")
 }
