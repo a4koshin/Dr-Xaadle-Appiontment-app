@@ -1,272 +1,344 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../app/routes/appRoutes.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
+import '../../app/theme/appColors.dart';
+import '../../app/routes/appRoutes.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+
+  final AuthController _authController = Get.find<AuthController>();
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _login() {
+    if (_formKey.currentState!.validate()) {
+      _authController.login(
+        phone: _phoneController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final phoneController = TextEditingController();
-    final passwordController = TextEditingController();
-    final authController = Get.find<AuthController>();
-
-    const primaryBlue = Color(0xFF2F80ED);
-    const textPrimary = Color(0xFF1F1F1F);
-    const textMuted = Color(0xFF8A8F98);
-    const borderColor = Color(0xFFE6EAF0);
-
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 20),
-              const Text(
-                'Welcome Back',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  color: textPrimary,
-                  height: 1.05,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Sign in to continue managing your account securely.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: textMuted,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    "Don't have an account? ",
-                    style: TextStyle(fontSize: 14, color: textMuted),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 48),
+
+                // Logo
+                Center(
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: AppColors.dark,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        'assets/images/logo.jpg',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
-                  GestureDetector(
-                    onTap: () => Get.toNamed(AppRoutes.register),
-                    child: const Text(
-                      'Sign up',
-                      style: TextStyle(
-                        fontSize: 14,
+                ),
+
+                const SizedBox(height: 32),
+
+                // Title
+                Text(
+                  'Welcome back',
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.dark,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  'Sign in to your account',
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                // Phone field
+                Text(
+                  'Phone Number',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.dark,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
+                  decoration: InputDecoration(
+                    hintText: 'Enter your phone number',
+                    prefixIcon: const Icon(
+                      Icons.phone_outlined,
+                      color: AppColors.textHint,
+                      size: 20,
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Phone number is required';
+                    }
+                    if (value.length < 8) {
+                      return 'Enter a valid phone number';
+                    }
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 20),
+
+                // Password field
+                Text(
+                  'Password',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.dark,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
+                  decoration: InputDecoration(
+                    hintText: 'Enter your password',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      color: AppColors.textHint,
+                      size: 20,
+                    ),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Password is required';
+                    }
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 12),
+
+                // Forgot password
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Get.toNamed(AppRoutes.login),
+                    child: Text(
+                      'Forgot password?',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: primaryBlue,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  hintText: 'Phone Number',
-                  hintStyle: const TextStyle(color: textMuted, fontSize: 14),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 13,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: borderColor),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: borderColor),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(
-                      color: primaryBlue,
-                      width: 1.2,
-                    ),
-                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'Enter Password',
-                  hintStyle: const TextStyle(color: textMuted, fontSize: 14),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 13,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: borderColor),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: borderColor),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(
-                      color: primaryBlue,
-                      width: 1.2,
+
+                const SizedBox(height: 24),
+
+                // Error message
+                Obx(() {
+                  if (_authController.errorMessage.value.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.error.withOpacity(0.3),
+                      ),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Obx(
-                () => SizedBox(
-                  height: 46,
-                  child: ElevatedButton(
-                    onPressed: authController.isLoading.value
-                        ? null
-                        : () {
-                            authController.login(
-                              phoneController.text.trim(),
-                              passwordController.text.trim(),
-                            );
-                          },
+                    child: Text(
+                      _authController.errorMessage.value,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  );
+                }),
+
+                // Login button
+                Obx(
+                  () => ElevatedButton(
+                    onPressed: _authController.isLoading.value ? null : _login,
                     style: ElevatedButton.styleFrom(
-                      elevation: 0,
-                      backgroundColor: primaryBlue,
-                      disabledBackgroundColor: primaryBlue.withValues(
-                        alpha: 0.55,
-                      ),
+                      backgroundColor: AppColors.dark,
+                      foregroundColor: AppColors.white,
+                      minimumSize: const Size(double.infinity, 54),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(14),
                       ),
+                      disabledBackgroundColor: AppColors.dark.withOpacity(0.5),
                     ),
-                    child: authController.isLoading.value
+                    child: _authController.isLoading.value
                         ? const SizedBox(
-                            height: 18,
-                            width: 18,
+                            width: 22,
+                            height: 22,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2,
+                              strokeWidth: 2.5,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
+                                AppColors.white,
                               ),
                             ),
                           )
-                        : const Text(
-                            'Sign in',
-                            style: TextStyle(
-                              color: Colors.white,
+                        : Text(
+                            'Sign In',
+                            style: GoogleFonts.spaceGrotesk(
                               fontSize: 16,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () {},
-                child: const Text(
-                  'Forgot your password?',
-                  style: TextStyle(
-                    color: Color(0xFF3A4A5D),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+
+                const SizedBox(height: 24),
+
+                // Divider
+                Row(
+                  children: [
+                    const Expanded(child: Divider(color: AppColors.border)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'or',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: AppColors.textHint,
+                        ),
+                      ),
+                    ),
+                    const Expanded(child: Divider(color: AppColors.border)),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                // Google sign in button
+                OutlinedButton(
+                  onPressed: () {},
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/google.png',
+                        width: 22,
+                        height: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Continue with Google',
+                        style: GoogleFonts.inter(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.dark,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const _OrDivider(),
-              const SizedBox(height: 10),
-              Row(
-                children: const [
-                  Expanded(
-                    child: _SocialButton(
-                      icon: Icons.g_mobiledata,
-                      label: 'Google',
-                    ),
+
+                const SizedBox(height: 32),
+
+                // Register link
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account? ",
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Get.toNamed(AppRoutes.register),
+                        child: Text(
+                          'Sign Up',
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: _SocialButton(
-                      icon: Icons.facebook,
-                      label: 'Facebook',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+                ),
 
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(child: Divider(color: Color(0xFFE3E8EF), thickness: 1)),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            'Or sign in with',
-            style: TextStyle(color: Color(0xFF8A8F98), fontSize: 13),
-          ),
-        ),
-        Expanded(child: Divider(color: Color(0xFFE3E8EF), thickness: 1)),
-      ],
-    );
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _SocialButton({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6EAF0)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: label == 'Google' ? Colors.red : const Color(0xFF1877F2),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF202020),
+                const SizedBox(height: 32),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
