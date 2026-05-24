@@ -1,17 +1,40 @@
 import { Router } from "express";
 import { doctorController } from "../controllers/doctorController";
 import { authMiddleware } from "../middlewares/authMiddleware";
-import { roleMiddleware } from "../middlewares/roleMiddleware";
+import { doctorOnly } from "../middlewares/roleMiddleware";
+import { validate, validateQuery } from "../middlewares/validateMiddleware";
+import {
+  AvailabilitySchema,
+  UpdateProfileSchema,
+} from "../services/doctorService";
+import { z } from "zod";
+
+const DateQuerySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
+});
 
 const router = Router();
 
-router.get("/", doctorController.getDoctor);
-
-router.post(
-  "/",
+router.get("/profile", authMiddleware, doctorController.getProfile);
+router.get(
+  "/slots",
   authMiddleware,
-  roleMiddleware("ADMIN"),
-  doctorController.createDoctor
+  validateQuery(DateQuerySchema),
+  doctorController.getSlots,
+);
+router.put(
+  "/availability",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  validate(AvailabilitySchema),
+  doctorController.updateAvailability,
+);
+router.patch(
+  "/profile",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  validate(UpdateProfileSchema),
+  doctorController.updateProfile,
 );
 
 export default router;
