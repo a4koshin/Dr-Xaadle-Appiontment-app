@@ -1,33 +1,38 @@
 import { Router } from "express";
 import { paymentController } from "../controllers/paymentController";
 import { authMiddleware } from "../middlewares/authMiddleware";
-import { roleMiddleware } from "../middlewares/roleMiddleware";
+import { doctorOnly } from "../middlewares/roleMiddleware";
+import { validate } from "../middlewares/validateMiddleware";
+import {
+  InitiatePaymentSchema,
+  ConfirmPaymentSchema,
+  WebhookSchema,
+} from "../services/paymentService";
 
 const router = Router();
 
-router.post("/", authMiddleware, paymentController.createPayment);
+// Public — called by Hormuud/Somtel gateway, no auth
+router.post("/webhook", validate(WebhookSchema), paymentController.webhook);
 
+router.post(
+  "/initiate",
+  authMiddleware,
+  doctorOnly("PATIENT"),
+  validate(InitiatePaymentSchema),
+  paymentController.initiate,
+);
+router.post(
+  "/confirm",
+  authMiddleware,
+  doctorOnly("PATIENT"),
+  validate(ConfirmPaymentSchema),
+  paymentController.confirm,
+);
 router.get(
-  "/",
+  "/:appointmentId/receipt",
   authMiddleware,
-  roleMiddleware("ADMIN", "DOCTOR"),
-  paymentController.getPayments,
-);
-
-router.get("/:id", authMiddleware, paymentController.getPaymentById);
-
-router.patch(
-  "/:id/status",
-  authMiddleware,
-  roleMiddleware("ADMIN"),
-  paymentController.updatePaymentStatus,
-);
-
-router.delete(
-  "/:id",
-  authMiddleware,
-  roleMiddleware("ADMIN"),
-  paymentController.softDeletePayment,
+  doctorOnly("PATIENT"),
+  paymentController.getReceipt,
 );
 
 export default router;
