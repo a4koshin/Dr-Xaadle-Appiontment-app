@@ -1,45 +1,49 @@
 import { Router } from "express";
-import { userController } from "../controllers/userController";
+import { authController } from "../controllers/userController";
 import { authMiddleware } from "../middlewares/authMiddleware";
-import { roleMiddleware } from "../middlewares/roleMiddleware";
+import { validate } from "../middlewares/validateMiddleware";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
+import {
+  RegisterSchema,
+  LoginSchema,
+  FcmTokenSchema,
+  ForgotPasswordSchema,
+  ResetPasswordSchema,
+} from "../services/userService";
 
 const router = Router();
 
-router.post("/register", userController.register);
-router.post("/login", authRateLimit, userController.login);
-router.post("/logout", userController.logout);
-
-router.get("/profile", authMiddleware, userController.getProfile);
-
-router.get(
-  "/",
-  authMiddleware,
-  roleMiddleware("ADMIN"),
-  userController.getAllUsers,
+router.post(
+  "/register",
+  authRateLimit,
+  validate(RegisterSchema),
+  authController.register,
 );
-router.get(
-  "/:id",
-  authMiddleware,
-  roleMiddleware("ADMIN"),
-  userController.getUserById,
+router.post(
+  "/login",
+  authRateLimit,
+  validate(LoginSchema),
+  authController.login,
 );
-router.put(
-  "/:id",
+router.post("/logout", authController.logout);
+router.get("/me", authMiddleware, authController.getMe);
+router.patch(
+  "/fcm-token",
   authMiddleware,
-  roleMiddleware("ADMIN"),
-  userController.updateUser,
+  validate(FcmTokenSchema),
+  authController.updateFcmToken,
 );
-router.delete(
-  "/:id",
-  authMiddleware,
-  roleMiddleware("ADMIN"),
-  userController.softDeleteUser,
+router.post(
+  "/forgot-password",
+  authRateLimit,
+  validate(ForgotPasswordSchema),
+  authController.forgotPassword,
 );
-
-router.post("/forgot-password", userController.forgotPassword);
-router.post("/reset-password", userController.resetPassword);
-
-router.post("/logout", authMiddleware, userController.logout);
+router.post(
+  "/reset-password",
+  authRateLimit,
+  validate(ResetPasswordSchema),
+  authController.resetPassword,
+);
 
 export default router;
