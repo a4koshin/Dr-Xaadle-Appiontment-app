@@ -1,10 +1,11 @@
 import 'package:get/get.dart';
+import 'package:dio/dio.dart';
 import '../data/repositories/authRepository.dart';
 import '../data/models/userModel.dart';
 import '../core/storage/appStorage.dart';
 import '../app/routes/appRoutes.dart';
 import '../core/network/apiClient.dart';
-import 'package:dio/dio.dart';
+import '../core/network/socketClient.dart';
 
 class AuthController extends GetxController {
   final AuthRepository _repository = AuthRepository();
@@ -51,10 +52,12 @@ class AuthController extends GetxController {
       );
 
       final data = res['data'];
-      final token = data['token'];
+      final token = data['accessToken'];
+      final refreshToken = data['refreshToken'];
       final userData = UserModel.fromJson(data['user']);
 
       await AppStorage.saveToken(token);
+      await AppStorage.saveRefreshToken(refreshToken);
       await AppStorage.saveUser(
         id: userData.id,
         role: userData.role,
@@ -65,6 +68,7 @@ class AuthController extends GetxController {
 
       ApiClient.init();
       user.value = userData;
+      SocketClient.instance.connect(userData.id);
 
       Get.offAllNamed(AppRoutes.patientHome);
     } catch (e) {
@@ -82,10 +86,12 @@ class AuthController extends GetxController {
       final res = await _repository.login(phone: phone, password: password);
 
       final data = res['data'];
-      final token = data['token'];
+      final token = data['accessToken'];
+      final refreshToken = data['refreshToken'];
       final userData = UserModel.fromJson(data['user']);
 
       await AppStorage.saveToken(token);
+      await AppStorage.saveRefreshToken(refreshToken);
       await AppStorage.saveUser(
         id: userData.id,
         role: userData.role,
@@ -96,6 +102,7 @@ class AuthController extends GetxController {
 
       ApiClient.init();
       user.value = userData;
+      SocketClient.instance.connect(userData.id);
 
       if (userData.isDoctor) {
         Get.offAllNamed(AppRoutes.doctorHome);
@@ -113,6 +120,7 @@ class AuthController extends GetxController {
     try {
       await _repository.logout();
     } catch (_) {}
+    SocketClient.instance.disconnect();
     await AppStorage.clearAll();
     user.value = null;
     Get.offAllNamed(AppRoutes.login);
