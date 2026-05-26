@@ -5,13 +5,14 @@ class AppStorage {
 
   // Keys
   static const String _tokenKey = 'token';
+  static const String _refreshTokenKey = 'refresh_token';
   static const String _userIdKey = 'user_id';
   static const String _userRoleKey = 'user_role';
   static const String _userNameKey = 'user_name';
   static const String _userPhoneKey = 'user_phone';
   static const String _userEmailKey = 'user_email';
 
-  // Token
+  // Access token
   static Future<void> saveToken(String token) async {
     await _storage.write(key: _tokenKey, value: token);
   }
@@ -22,6 +23,15 @@ class AppStorage {
 
   static Future<void> removeToken() async {
     await _storage.delete(key: _tokenKey);
+  }
+
+  // Refresh token
+  static Future<void> saveRefreshToken(String token) async {
+    await _storage.write(key: _refreshTokenKey, value: token);
+  }
+
+  static Future<String?> getRefreshToken() async {
+    return _storage.read(key: _refreshTokenKey);
   }
 
   // User
