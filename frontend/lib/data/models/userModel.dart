@@ -47,6 +47,7 @@ class DoctorProfileModel {
   final double rating;
   final double consultationFee;
   final String? avatarUrl;
+  final List<AvailabilityModel> availability;
 
   DoctorProfileModel({
     required this.id,
@@ -57,6 +58,7 @@ class DoctorProfileModel {
     required this.rating,
     required this.consultationFee,
     this.avatarUrl,
+    this.availability = const [],
   });
 
   factory DoctorProfileModel.fromJson(Map<String, dynamic> json) {
@@ -69,6 +71,38 @@ class DoctorProfileModel {
       rating: (json['rating'] ?? 0.0).toDouble(),
       consultationFee: (json['consultationFee'] ?? 5.0).toDouble(),
       avatarUrl: json['avatarUrl'],
+      availability: (json['availability'] as List<dynamic>? ?? [])
+          .map((e) => AvailabilityModel.fromJson(e))
+          .toList(),
+    );
+  }
+}
+
+class AvailabilityModel {
+  final String id;
+  final String dayOfWeek;
+  final String startTime;
+  final String endTime;
+  final int slotMinutes;
+  final bool isActive;
+
+  const AvailabilityModel({
+    required this.id,
+    required this.dayOfWeek,
+    required this.startTime,
+    required this.endTime,
+    required this.slotMinutes,
+    required this.isActive,
+  });
+
+  factory AvailabilityModel.fromJson(Map<String, dynamic> json) {
+    return AvailabilityModel(
+      id: json['id'],
+      dayOfWeek: json['dayOfWeek'],
+      startTime: json['startTime'],
+      endTime: json['endTime'],
+      slotMinutes: json['slotMinutes'] ?? 30,
+      isActive: json['isActive'] ?? true,
     );
   }
 }
