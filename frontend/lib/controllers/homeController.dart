@@ -22,10 +22,6 @@ class HomeController extends GetxController {
   final dailyEarnings = 0.0.obs;
   final todayAppointments = <AppointmentModel>[].obs;
 
-  @override
-  void onInit() {
-    super.onInit();
-  }
 
   Future<void> fetchPatientHome() async {
     isLoading.value = true;
