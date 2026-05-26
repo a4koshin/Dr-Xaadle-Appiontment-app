@@ -4,27 +4,34 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../widgets/patientBottomNav.dart';
 
-class PatientProfilePage extends StatelessWidget {
+class PatientProfilePage extends StatefulWidget {
   const PatientProfilePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final AuthController authController = Get.find<AuthController>();
+  State<PatientProfilePage> createState() => _PatientProfilePageState();
+}
 
+class _PatientProfilePageState extends State<PatientProfilePage> {
+  final AuthController authController = Get.find<AuthController>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (authController.user.value == null) {
+      authController.getMe();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.white,
         elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Get.back(),
-          child: const Icon(
-            Icons.arrow_back_ios_rounded,
-            color: AppColors.dark,
-            size: 20,
-          ),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(
           'My Profile',
           style: GoogleFonts.spaceGrotesk(
@@ -43,16 +50,15 @@ class PatientProfilePage extends StatelessWidget {
         }
 
         return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             children: [
-              // Profile header
               Container(
                 width: double.infinity,
                 color: AppColors.white,
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    // Avatar
                     Container(
                       width: 88,
                       height: 88,
@@ -77,9 +83,7 @@ class PatientProfilePage extends StatelessWidget {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
                     Text(
                       user.fullName,
                       style: GoogleFonts.spaceGrotesk(
@@ -88,9 +92,7 @@ class PatientProfilePage extends StatelessWidget {
                         color: AppColors.dark,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -115,7 +117,6 @@ class PatientProfilePage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Info section
               Container(
                 width: double.infinity,
                 color: AppColors.white,
@@ -157,7 +158,6 @@ class PatientProfilePage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Menu items
               Container(
                 width: double.infinity,
                 color: AppColors.white,
@@ -166,13 +166,13 @@ class PatientProfilePage extends StatelessWidget {
                     _buildMenuItem(
                       icon: Icons.calendar_today_outlined,
                       label: 'My Appointments',
-                      onTap: () => Get.toNamed(AppRoutes.appointments),
+                      onTap: () => Get.offAllNamed(AppRoutes.appointments),
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
                       icon: Icons.notifications_outlined,
                       label: 'Notifications',
-                      onTap: () => Get.toNamed(AppRoutes.notifications),
+                      onTap: () => Get.offAllNamed(AppRoutes.notifications),
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
@@ -192,7 +192,6 @@ class PatientProfilePage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Logout
               Container(
                 width: double.infinity,
                 color: AppColors.white,
@@ -252,12 +251,12 @@ class PatientProfilePage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 80),
             ],
           ),
         );
       }),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 3),
     );
   }
 
@@ -354,55 +353,6 @@ class PatientProfilePage extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.symmetric(horizontal: 20),
       child: Divider(color: AppColors.border, height: 1),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Get.offAllNamed(AppRoutes.patientHome);
-              break;
-            case 1:
-              Get.toNamed(AppRoutes.appointments);
-              break;
-            case 2:
-              Get.toNamed(AppRoutes.notifications);
-              break;
-            case 3:
-              break;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today_rounded),
-            label: 'Appointments',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_outlined),
-            activeIcon: Icon(Icons.notifications_rounded),
-            label: 'Notifications',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
-      ),
     );
   }
 }
