@@ -6,6 +6,7 @@ import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import 'package:intl/intl.dart';
+import '../../widgets/patientBottomNav.dart';
 
 class PatientHomePage extends StatefulWidget {
   const PatientHomePage({super.key});
@@ -73,7 +74,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
           );
         }),
       ),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 0),
     );
   }
 
