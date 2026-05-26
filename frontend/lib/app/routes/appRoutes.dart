@@ -26,4 +26,5 @@ class AppRoutes {
   static const String writePrescription = '/doctor/write-prescription';
   static const String doctorSchedule = '/doctor/schedule';
   static const String doctorProfile2 = '/doctor/profile';
+  static const String doctorServices = '/doctor/services';
 }
