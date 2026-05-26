@@ -6,6 +6,7 @@ import '../../controllers/notificationController.dart';
 import '../../data/models/notificationModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../widgets/patientBottomNav.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -94,7 +95,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         );
       }),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 2),
     );
   }
 
