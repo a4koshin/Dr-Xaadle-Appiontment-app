@@ -5,6 +5,14 @@ import 'app/routes/appPages.dart';
 import 'app/routes/appRoutes.dart';
 import 'app/theme/appTheme.dart';
 import 'controllers/authController.dart';
+import 'controllers/appointmentController.dart';
+import 'controllers/doctorController.dart';
+import 'controllers/paymentController.dart';
+import 'controllers/prescriptionController.dart';
+import 'controllers/callController.dart';
+import 'controllers/homeController.dart';
+import 'controllers/notificationController.dart';
+import 'controllers/doctorHomeController.dart';
 import 'core/network/apiClient.dart';
 
 void main() async {
@@ -27,6 +35,14 @@ class MyApp extends StatelessWidget {
       getPages: AppPages.pages,
       initialBinding: BindingsBuilder(() {
         Get.put(AuthController());
+        Get.put(AppointmentController());
+        Get.put(DoctorController());
+        Get.put(PaymentController());
+        Get.put(PrescriptionController());
+        Get.put(CallController());
+        Get.put(HomeController());
+        Get.put(NotificationController());
+        Get.put(DoctorHomeController());
       }),
     );
   }
