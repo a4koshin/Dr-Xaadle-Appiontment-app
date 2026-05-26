@@ -132,7 +132,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                         _buildStatItem(
                           icon: Icons.star_rounded,
                           value:
-                              '${profile?.rating.toStringAsFixed(1) ?? '0.0'}',
+                              profile?.rating.toStringAsFixed(1) ?? '0.0',
                           label: 'Rating',
                           color: const Color(0xFFF5A623),
                         ),
