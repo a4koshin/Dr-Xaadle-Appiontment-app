@@ -36,9 +36,9 @@ export const authController = {
     }
   },
 
-  logout: async (_req: Request, res: Response) => {
+  logout: async (req: Request, res: Response) => {
     try {
-      await authService.logout();
+      await authService.logout(req.body?.refreshToken);
 
       return res.status(200).json({
         success: true,
@@ -46,6 +46,23 @@ export const authController = {
       });
     } catch (error: any) {
       return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  refresh: async (req: Request, res: Response) => {
+    try {
+      const result = await authService.refreshAccessToken(req.body.refreshToken);
+
+      return res.status(200).json({
+        success: true,
+        message: "Token refreshed.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(401).json({
         success: false,
         message: error.message,
       });

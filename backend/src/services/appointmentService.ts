@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import prisma from '../config/prisma';
 import { sendPushNotification, FcmTitles } from '../lib/fcm';
+import { sendNewAppointmentEmail } from '../lib/email';
 import { createNotification } from './notificationService';
+import { getIO } from '../config/socket';
 
 export const CreateAppointmentSchema = z.object({
   scheduledAt: z.string().datetime(),
@@ -17,7 +19,6 @@ export const appointmentService = {
   createAppointment: async (patientId: string, data: CreateAppointmentInput) => {
     const scheduledAt = new Date(data.scheduledAt);
 
-    // Slot conflict — prevent double booking
     const conflict = await prisma.appointment.findFirst({
       where: {
         scheduledAt,
@@ -26,7 +27,6 @@ export const appointmentService = {
     });
     if (conflict) throw new Error('This time slot is already booked.');
 
-    // Patient already has an active appointment
     const existing = await prisma.appointment.findFirst({
       where: {
         patientId,
@@ -35,7 +35,7 @@ export const appointmentService = {
     });
     if (existing) throw new Error('You already have an active appointment.');
 
-    return prisma.appointment.create({
+    const appointment = await prisma.appointment.create({
       data: {
         patientId,
         scheduledAt,
@@ -48,6 +48,48 @@ export const appointmentService = {
         patient: { select: { fullName: true, phone: true } },
       },
     });
+
+    // Notify doctor (fire and forget)
+    (async () => {
+      const doctor = await prisma.user.findFirst({
+        where: { role: 'DOCTOR' },
+        select: { id: true, email: true, fcmToken: true },
+      });
+      if (!doctor) return;
+
+      const scheduledStr = new Date(scheduledAt).toLocaleString();
+      const patientName = appointment.patient.fullName;
+
+      if (doctor.fcmToken) {
+        sendPushNotification({
+          token: doctor.fcmToken,
+          title: FcmTitles.NEW_APPOINTMENT,
+          body: `New appointment from ${patientName} on ${scheduledStr}`,
+          data: { appointmentId: appointment.id, type: 'NEW_APPOINTMENT' },
+        });
+      }
+
+      createNotification({
+        userId: doctor.id,
+        appointmentId: appointment.id,
+        title: FcmTitles.NEW_APPOINTMENT,
+        body: `New appointment from ${patientName} on ${scheduledStr}`,
+      });
+
+      if (doctor.email) {
+        sendNewAppointmentEmail(doctor.email, patientName, scheduledStr);
+      }
+
+      try {
+        getIO().to(doctor.id).emit('appointment:new', {
+          appointmentId: appointment.id,
+          patientName,
+          scheduledAt: scheduledAt.toISOString(),
+        });
+      } catch (_) {}
+    })();
+
+    return appointment;
   },
 
   getMyAppointments: async (patientId: string) => {
@@ -89,7 +131,7 @@ export const appointmentService = {
   getAppointmentById: async (
     id: string,
     requesterId: string,
-    requesterRole: string
+    requesterRole: string,
   ) => {
     const appt = await prisma.appointment.findUnique({
       where: { id },
@@ -131,7 +173,6 @@ export const appointmentService = {
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
 
-    // Fire and forget
     if (appt.patient.fcmToken) {
       sendPushNotification({
         token: appt.patient.fcmToken,
@@ -147,6 +188,13 @@ export const appointmentService = {
       title: FcmTitles.APPOINTMENT_APPROVED,
       body: `Your appointment on ${scheduledStr} has been approved!`,
     });
+
+    try {
+      getIO().to(appt.patientId).emit('appointment:approved', {
+        appointmentId: id,
+        scheduledAt: appt.scheduledAt.toISOString(),
+      });
+    } catch (_) {}
 
     return updated;
   },
@@ -187,6 +235,80 @@ export const appointmentService = {
       body: `Your appointment on ${scheduledStr} was declined. Please reschedule.`,
     });
 
+    try {
+      getIO().to(appt.patientId).emit('appointment:declined', { appointmentId: id });
+    } catch (_) {}
+
     return updated;
+  },
+
+  cancelAppointment: async (id: string, patientId: string) => {
+    const appt = await prisma.appointment.findUnique({
+      where: { id },
+      include: {
+        patient: { select: { fullName: true } },
+      },
+    });
+
+    if (!appt) throw new Error('Appointment not found.');
+    if (appt.patientId !== patientId) throw new Error('Access denied.');
+    if (!['PENDING', 'APPROVED'].includes(appt.status)) {
+      throw new Error('Only pending or approved appointments can be cancelled.');
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id },
+      data: { status: 'CANCELLED' },
+    });
+
+    const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+
+    // Notify doctor (fire and forget)
+    (async () => {
+      const doctor = await prisma.user.findFirst({
+        where: { role: 'DOCTOR' },
+        select: { id: true, fcmToken: true },
+      });
+      if (!doctor) return;
+
+      if (doctor.fcmToken) {
+        sendPushNotification({
+          token: doctor.fcmToken,
+          title: FcmTitles.APPOINTMENT_CANCELLED,
+          body: `Appointment with ${appt.patient.fullName} on ${scheduledStr} was cancelled.`,
+          data: { appointmentId: id, type: 'APPOINTMENT_CANCELLED' },
+        });
+      }
+
+      createNotification({
+        userId: doctor.id,
+        appointmentId: id,
+        title: FcmTitles.APPOINTMENT_CANCELLED,
+        body: `Appointment with ${appt.patient.fullName} on ${scheduledStr} was cancelled.`,
+      });
+
+      try {
+        getIO().to(doctor.id).emit('appointment:cancelled', {
+          appointmentId: id,
+          patientName: appt.patient.fullName,
+        });
+      } catch (_) {}
+    })();
+
+    return updated;
+  },
+
+  completeAppointment: async (id: string) => {
+    const appt = await prisma.appointment.findUnique({ where: { id } });
+
+    if (!appt) throw new Error('Appointment not found.');
+    if (appt.status !== 'APPROVED') {
+      throw new Error('Only approved appointments can be marked as completed.');
+    }
+
+    return prisma.appointment.update({
+      where: { id },
+      data: { status: 'COMPLETED' },
+    });
   },
 };

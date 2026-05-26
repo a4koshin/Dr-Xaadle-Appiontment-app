@@ -3,6 +3,7 @@ import prisma from '../config/prisma';
 import { PaymentMethod } from '../generated/prisma/enums';
 import { sendPushNotification, FcmTitles } from '../lib/fcm';
 import { createNotification } from './notificationService';
+import { getIO } from '../config/socket';
 
 export const InitiatePaymentSchema = z.object({
   appointmentId: z.string().cuid(),
@@ -129,13 +130,15 @@ export const paymentService = {
       },
     });
 
-    if (otpValid && payment.patient.fcmToken) {
-      sendPushNotification({
-        token: payment.patient.fcmToken,
-        title: FcmTitles.PAYMENT_CONFIRMED,
-        body: `Payment of $${CONSULTATION_FEE} confirmed! Waiting for doctor approval.`,
-        data: { appointmentId: payment.appointmentId, type: 'PAYMENT_CONFIRMED' },
-      });
+    if (otpValid) {
+      if (payment.patient.fcmToken) {
+        sendPushNotification({
+          token: payment.patient.fcmToken,
+          title: FcmTitles.PAYMENT_CONFIRMED,
+          body: `Payment of $${CONSULTATION_FEE} confirmed! Waiting for doctor approval.`,
+          data: { appointmentId: payment.appointmentId, type: 'PAYMENT_CONFIRMED' },
+        });
+      }
 
       createNotification({
         userId: payment.patient.id,
@@ -143,6 +146,12 @@ export const paymentService = {
         title: FcmTitles.PAYMENT_CONFIRMED,
         body: `Payment of $${CONSULTATION_FEE} confirmed! Waiting for doctor approval.`,
       });
+
+      try {
+        getIO().to(payment.patient.id).emit('payment:confirmed', {
+          appointmentId: payment.appointmentId,
+        });
+      } catch (_) {}
     }
 
     return updated;
@@ -170,13 +179,15 @@ export const paymentService = {
       },
     });
 
-    if (data.status === 'SUCCESS' && payment.patient.fcmToken) {
-      sendPushNotification({
-        token: payment.patient.fcmToken,
-        title: FcmTitles.PAYMENT_CONFIRMED,
-        body: 'Payment confirmed! Waiting for doctor approval.',
-        data: { type: 'PAYMENT_CONFIRMED' },
-      });
+    if (data.status === 'SUCCESS') {
+      if (payment.patient.fcmToken) {
+        sendPushNotification({
+          token: payment.patient.fcmToken,
+          title: FcmTitles.PAYMENT_CONFIRMED,
+          body: 'Payment confirmed! Waiting for doctor approval.',
+          data: { type: 'PAYMENT_CONFIRMED' },
+        });
+      }
 
       createNotification({
         userId: payment.patient.id,
@@ -184,6 +195,12 @@ export const paymentService = {
         title: FcmTitles.PAYMENT_CONFIRMED,
         body: 'Payment confirmed! Waiting for doctor approval.',
       });
+
+      try {
+        getIO().to(payment.patient.id).emit('payment:confirmed', {
+          appointmentId: payment.appointmentId,
+        });
+      } catch (_) {}
     }
 
     return { received: true };

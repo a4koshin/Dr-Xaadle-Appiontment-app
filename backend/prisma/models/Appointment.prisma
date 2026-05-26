@@ -16,6 +16,8 @@ model Appointment {
   payment       Payment?
   prescription  Prescription?
   notifications Notification[]
+  callSession   CallSession?
+  review        Review?
 
   @@map("appointments")
 }

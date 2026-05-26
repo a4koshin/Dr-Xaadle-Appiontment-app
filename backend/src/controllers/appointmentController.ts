@@ -76,7 +76,7 @@ export const appointmentController = {
   getById: async (req: Request, res: Response) => {
     try {
       const result = await appointmentService.getAppointmentById(
-        req.params.id,
+        req.params.id as string,
         req.user!.id,
         req.user!.role,
       );
@@ -96,7 +96,9 @@ export const appointmentController = {
 
   approve: async (req: Request, res: Response) => {
     try {
-      const result = await appointmentService.approveAppointment(req.params.id);
+      const result = await appointmentService.approveAppointment(
+        req.params.id as string,
+      );
 
       return res.status(200).json({
         success: true,
@@ -113,11 +115,52 @@ export const appointmentController = {
 
   decline: async (req: Request, res: Response) => {
     try {
-      const result = await appointmentService.declineAppointment(req.params.id);
+      const result = await appointmentService.declineAppointment(
+        req.params.id as string,
+      );
 
       return res.status(200).json({
         success: true,
         message: "Appointment declined.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  cancel: async (req: Request, res: Response) => {
+    try {
+      const result = await appointmentService.cancelAppointment(
+        req.params.id as string,
+        req.user!.id,
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Appointment cancelled.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  complete: async (req: Request, res: Response) => {
+    try {
+      const result = await appointmentService.completeAppointment(
+        req.params.id as string,
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Appointment marked as completed.",
         data: result,
       });
     } catch (error: any) {

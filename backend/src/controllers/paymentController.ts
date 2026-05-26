@@ -55,7 +55,7 @@ export const paymentController = {
   getReceipt: async (req: Request, res: Response) => {
     try {
       const result = await paymentService.getReceipt(
-        req.params.appointmentId,
+        req.params.appointmentId as string,
         req.user!.id,
       );
 

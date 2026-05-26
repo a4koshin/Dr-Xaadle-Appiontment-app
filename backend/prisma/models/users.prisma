@@ -13,6 +13,8 @@ model User {
   appointments  Appointment[]  @relation("PatientAppointments")
   payments      Payment[]
   notifications Notification[]
+  refreshTokens RefreshToken[]
+  reviews       Review[]       @relation("PatientReviews")
 
   @@map("users")
 }

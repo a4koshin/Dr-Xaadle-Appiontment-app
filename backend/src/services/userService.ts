@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import prisma from '../config/prisma';
 import { hashPassword, comparePassword } from '../lib/password';
-import { generateToken } from '../lib/jwt';
+import { generateToken, generateRefreshToken } from '../lib/jwt';
 import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
 import { Role } from '../generated/prisma/enums';
 
@@ -33,6 +33,14 @@ export const ResetPasswordSchema = z.object({
   email: z.string().email(),
   code: z.string().length(6),
   newPassword: z.string().min(6),
+});
+
+export const RefreshTokenSchema = z.object({
+  refreshToken: z.string().min(1),
+});
+
+export const LogoutSchema = z.object({
+  refreshToken: z.string().min(1).optional(),
 });
 
 export type RegisterInput = z.infer<typeof RegisterSchema>;
@@ -73,18 +81,18 @@ export const authService = {
       },
     });
 
-    const token = generateToken({
-      id: user.id,
-      role: user.role,
-      phone: user.phone,
+    const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
+    const { token: refreshToken, expiresAt } = generateRefreshToken();
+
+    await prisma.refreshToken.create({
+      data: { userId: user.id, token: refreshToken, expiresAt },
     });
 
-    // Fire and forget
     if (user.email) {
       sendWelcomeEmail(user.email, user.fullName);
     }
 
-    return { user, token };
+    return { user, accessToken, refreshToken };
   },
 
   login: async (data: LoginInput) => {
@@ -107,18 +115,51 @@ export const authService = {
     const isMatch = await comparePassword(data.password, user.password);
     if (!isMatch) throw new Error('Invalid phone or password.');
 
-    const token = generateToken({
-      id: user.id,
-      role: user.role,
-      phone: user.phone,
+    const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
+    const { token: refreshToken, expiresAt } = generateRefreshToken();
+
+    await prisma.refreshToken.create({
+      data: { userId: user.id, token: refreshToken, expiresAt },
     });
 
     const { password: _pw, ...safeUser } = user;
-    return { user: safeUser, token };
+    return { user: safeUser, accessToken, refreshToken };
   },
 
-  logout: async () => {
+  logout: async (refreshToken?: string) => {
+    if (refreshToken) {
+      await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+    }
     return null;
+  },
+
+  refreshAccessToken: async (refreshToken: string) => {
+    const stored = await prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
+      include: { user: { select: { id: true, role: true, phone: true } } },
+    });
+
+    if (!stored) throw new Error('Invalid refresh token.');
+    if (stored.expiresAt < new Date()) {
+      await prisma.refreshToken.delete({ where: { id: stored.id } });
+      throw new Error('Refresh token expired. Please log in again.');
+    }
+
+    // Rotate: delete old, issue new
+    await prisma.refreshToken.delete({ where: { id: stored.id } });
+
+    const { token: newRefreshToken, expiresAt } = generateRefreshToken();
+    await prisma.refreshToken.create({
+      data: { userId: stored.userId, token: newRefreshToken, expiresAt },
+    });
+
+    const accessToken = generateToken({
+      id: stored.user.id,
+      role: stored.user.role,
+      phone: stored.user.phone,
+    });
+
+    return { accessToken, refreshToken: newRefreshToken };
   },
 
   getMe: async (userId: string) => {
@@ -173,7 +214,6 @@ export const authService = {
       },
     });
 
-    // Fire and forget
     sendResetCodeEmail(data.email, code);
 
     return { message: 'Reset code sent to your email.' };

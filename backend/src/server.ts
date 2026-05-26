@@ -1,10 +1,26 @@
-import dotenv from "dotenv";
-import app from "./app";
+import dotenv from 'dotenv';
+import http from 'http';
+import { Server } from 'socket.io';
+import app from './app';
+import { initIO } from './config/socket';
+import { initSocket } from './socket/socketHandler';
 
 dotenv.config();
 
 const PORT = process.env.PORT || 4000;
 
-app.listen(PORT, () => {
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+});
+
+initIO(io);
+initSocket(io);
+
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

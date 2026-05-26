@@ -10,6 +10,8 @@ interface PushNotificationPayload {
 export const FcmTitles = {
   APPOINTMENT_APPROVED: "Appointment Approved ✅",
   APPOINTMENT_DECLINED: "Appointment Declined ❌",
+  APPOINTMENT_CANCELLED: "Appointment Cancelled 🚫",
+  NEW_APPOINTMENT: "New Appointment Booked 📅",
   PRESCRIPTION_READY: "Prescription Ready 💊",
   CALL_REMINDER: "Your Call is Starting Soon 📞",
   PAYMENT_CONFIRMED: "Payment Confirmed 🎉",

@@ -2,6 +2,7 @@ import { z } from "zod";
 import prisma from "../config/prisma";
 import { sendPushNotification, FcmTitles } from "../lib/fcm";
 import { createNotification } from "./notificationService";
+import { getIO } from "../config/socket";
 
 export const MedicationSchema = z.object({
   name: z.string().min(1).max(200),
@@ -77,6 +78,13 @@ export const prescriptionService = {
       title: FcmTitles.PRESCRIPTION_READY,
       body: "Your prescription is ready. Open the app to view and download it.",
     });
+
+    try {
+      getIO().to(appt.patient.id).emit('prescription:ready', {
+        appointmentId,
+        prescriptionId: prescription.id,
+      });
+    } catch (_) {}
 
     return prescription;
   },

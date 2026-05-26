@@ -9,41 +9,18 @@ import {
   FcmTokenSchema,
   ForgotPasswordSchema,
   ResetPasswordSchema,
+  RefreshTokenSchema,
 } from "../services/userService";
 
 const router = Router();
 
-router.post(
-  "/register",
-  authRateLimit,
-  validate(RegisterSchema),
-  authController.register,
-);
-router.post(
-  "/login",
-  authRateLimit,
-  validate(LoginSchema),
-  authController.login,
-);
+router.post("/register", authRateLimit, validate(RegisterSchema), authController.register);
+router.post("/login", authRateLimit, validate(LoginSchema), authController.login);
 router.post("/logout", authController.logout);
+router.post("/refresh", validate(RefreshTokenSchema), authController.refresh);
 router.get("/me", authMiddleware, authController.getMe);
-router.patch(
-  "/fcm-token",
-  authMiddleware,
-  validate(FcmTokenSchema),
-  authController.updateFcmToken,
-);
-router.post(
-  "/forgot-password",
-  authRateLimit,
-  validate(ForgotPasswordSchema),
-  authController.forgotPassword,
-);
-router.post(
-  "/reset-password",
-  authRateLimit,
-  validate(ResetPasswordSchema),
-  authController.resetPassword,
-);
+router.patch("/fcm-token", authMiddleware, validate(FcmTokenSchema), authController.updateFcmToken);
+router.post("/forgot-password", authRateLimit, validate(ForgotPasswordSchema), authController.forgotPassword);
+router.post("/reset-password", authRateLimit, validate(ResetPasswordSchema), authController.resetPassword);
 
 export default router;

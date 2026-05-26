@@ -5,7 +5,7 @@ export const prescriptionController = {
   create: async (req: Request, res: Response) => {
     try {
       const result = await prescriptionService.createPrescription(
-        req.params.appointmentId,
+        req.params.appointmentId as string,
         req.body
       );
 
@@ -25,7 +25,7 @@ export const prescriptionController = {
   get: async (req: Request, res: Response) => {
     try {
       const result = await prescriptionService.getPrescription(
-        req.params.appointmentId,
+        req.params.appointmentId as string,
         req.user!.id,
         req.user!.role
       );

@@ -7,6 +7,7 @@ import prescriptionRoutes from "./prescriptionRoutes";
 import callRoutes from "./callRoutes";
 import homeRoutes from "./homeRoutes";
 import notificationRoutes from "./notificationRoutes";
+import reviewRoutes from "./reviewRoutes";
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use("/prescriptions", prescriptionRoutes);
 router.use("/calls", callRoutes);
 router.use("/home", homeRoutes);
 router.use("/notifications", notificationRoutes);
+router.use("/reviews", reviewRoutes);
 
 export default router;

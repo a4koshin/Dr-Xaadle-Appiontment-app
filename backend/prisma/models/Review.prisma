@@ -1,0 +1,15 @@
+model Review {
+  id              String   @id @default(cuid())
+  patientId       String
+  doctorProfileId String
+  appointmentId   String   @unique
+  rating          Int
+  comment         String?
+  createdAt       DateTime @default(now())
+
+  patient       User          @relation("PatientReviews", fields: [patientId], references: [id])
+  doctorProfile DoctorProfile @relation(fields: [doctorProfileId], references: [id])
+  appointment   Appointment   @relation(fields: [appointmentId], references: [id])
+
+  @@map("reviews")
+}

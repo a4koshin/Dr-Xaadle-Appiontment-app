@@ -46,10 +46,7 @@ export const doctorController = {
 
   updateAvailability: async (req: Request, res: Response) => {
     try {
-      const result = await doctorService.updateAvailability(
-        req.user!.id,
-        req.body
-      );
+      const result = await doctorService.updateAvailability(req.user!.id, req.body);
 
       return res.status(200).json({
         success: true,
@@ -66,15 +63,83 @@ export const doctorController = {
 
   updateProfile: async (req: Request, res: Response) => {
     try {
-      const result = await doctorService.updateProfile(
-        req.user!.id,
-        req.body
-      );
+      const result = await doctorService.updateProfile(req.user!.id, req.body);
 
       return res.status(200).json({
         success: true,
         message: 'Profile updated.',
         data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  getServices: async (_req: Request, res: Response) => {
+    try {
+      const result = await doctorService.getServices();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Services retrieved.',
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  createService: async (req: Request, res: Response) => {
+    try {
+      const result = await doctorService.createService(req.user!.id, req.body);
+
+      return res.status(201).json({
+        success: true,
+        message: 'Service created.',
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  updateService: async (req: Request, res: Response) => {
+    try {
+      const result = await doctorService.updateService(
+        req.user!.id,
+        req.params.id as string,
+        req.body,
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'Service updated.',
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  deleteService: async (req: Request, res: Response) => {
+    try {
+      await doctorService.deleteService(req.user!.id, req.params.id as string);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Service deleted.',
       });
     } catch (error: any) {
       return res.status(400).json({

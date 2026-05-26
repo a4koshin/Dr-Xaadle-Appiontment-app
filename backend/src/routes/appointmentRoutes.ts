@@ -5,42 +5,14 @@ import { doctorOnly } from "../middlewares/roleMiddleware";
 
 const router = Router();
 
-router.post(
-  "/",
-  authMiddleware,
-  doctorOnly("PATIENT"),
-  appointmentController.create,
-);
-router.get(
-  "/my",
-  authMiddleware,
-  doctorOnly("PATIENT"),
-  appointmentController.getMy,
-);
-router.get(
-  "/pending",
-  authMiddleware,
-  doctorOnly("DOCTOR"),
-  appointmentController.getPending,
-);
-router.get(
-  "/all",
-  authMiddleware,
-  doctorOnly("DOCTOR"),
-  appointmentController.getAll,
-);
+router.post("/", authMiddleware, doctorOnly("PATIENT"), appointmentController.create);
+router.get("/my", authMiddleware, doctorOnly("PATIENT"), appointmentController.getMy);
+router.get("/pending", authMiddleware, doctorOnly("DOCTOR"), appointmentController.getPending);
+router.get("/all", authMiddleware, doctorOnly("DOCTOR"), appointmentController.getAll);
 router.get("/:id", authMiddleware, appointmentController.getById);
-router.patch(
-  "/:id/approve",
-  authMiddleware,
-  doctorOnly("DOCTOR"),
-  appointmentController.approve,
-);
-router.patch(
-  "/:id/decline",
-  authMiddleware,
-  doctorOnly("DOCTOR"),
-  appointmentController.decline,
-);
+router.patch("/:id/approve", authMiddleware, doctorOnly("DOCTOR"), appointmentController.approve);
+router.patch("/:id/decline", authMiddleware, doctorOnly("DOCTOR"), appointmentController.decline);
+router.patch("/:id/cancel", authMiddleware, doctorOnly("PATIENT"), appointmentController.cancel);
+router.patch("/:id/complete", authMiddleware, doctorOnly("DOCTOR"), appointmentController.complete);
 
 export default router;

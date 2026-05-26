@@ -6,6 +6,8 @@ import { validate, validateQuery } from "../middlewares/validateMiddleware";
 import {
   AvailabilitySchema,
   UpdateProfileSchema,
+  CreateServiceSchema,
+  UpdateServiceSchema,
 } from "../services/doctorService";
 import { z } from "zod";
 
@@ -16,12 +18,7 @@ const DateQuerySchema = z.object({
 const router = Router();
 
 router.get("/profile", authMiddleware, doctorController.getProfile);
-router.get(
-  "/slots",
-  authMiddleware,
-  validateQuery(DateQuerySchema),
-  doctorController.getSlots,
-);
+router.get("/slots", authMiddleware, validateQuery(DateQuerySchema), doctorController.getSlots);
 router.put(
   "/availability",
   authMiddleware,
@@ -35,6 +32,29 @@ router.patch(
   doctorOnly("DOCTOR"),
   validate(UpdateProfileSchema),
   doctorController.updateProfile,
+);
+
+// Doctor services
+router.get("/services", authMiddleware, doctorController.getServices);
+router.post(
+  "/services",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  validate(CreateServiceSchema),
+  doctorController.createService,
+);
+router.patch(
+  "/services/:id",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  validate(UpdateServiceSchema),
+  doctorController.updateService,
+);
+router.delete(
+  "/services/:id",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  doctorController.deleteService,
 );
 
 export default router;

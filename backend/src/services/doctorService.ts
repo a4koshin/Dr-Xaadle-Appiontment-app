@@ -22,8 +22,18 @@ export const AvailabilitySchema = z.object({
   ),
 });
 
+export const CreateServiceSchema = z.object({
+  title: z.string().min(2).max(100),
+  description: z.string().max(1000).optional(),
+  durationMin: z.number().int().min(5).max(480),
+});
+
+export const UpdateServiceSchema = CreateServiceSchema.partial();
+
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
 export type AvailabilityInput = z.infer<typeof AvailabilitySchema>;
+export type CreateServiceInput = z.infer<typeof CreateServiceSchema>;
+export type UpdateServiceInput = z.infer<typeof UpdateServiceSchema>;
 
 export const doctorService = {
   getProfile: async () => {
@@ -37,6 +47,7 @@ export const doctorService = {
         doctorProfile: {
           include: {
             availability: { where: { isActive: true } },
+            services: { orderBy: { createdAt: "asc" } },
           },
         },
       },
@@ -149,5 +160,70 @@ export const doctorService = {
       where: { id: profile.id },
       data: input,
     });
+  },
+
+  getServices: async () => {
+    const doctor = await prisma.user.findFirst({ where: { role: "DOCTOR" } });
+    if (!doctor) throw new Error("No doctor found.");
+
+    const profile = await prisma.doctorProfile.findUnique({
+      where: { userId: doctor.id },
+    });
+    if (!profile) throw new Error("Doctor profile not found.");
+
+    return prisma.doctorService.findMany({
+      where: { doctorId: profile.id },
+      orderBy: { createdAt: "asc" },
+    });
+  },
+
+  createService: async (doctorUserId: string, input: CreateServiceInput) => {
+    const profile = await prisma.doctorProfile.findUnique({
+      where: { userId: doctorUserId },
+    });
+    if (!profile) throw new Error("Doctor profile not found.");
+
+    return prisma.doctorService.create({
+      data: { doctorId: profile.id, ...input },
+    });
+  },
+
+  updateService: async (
+    doctorUserId: string,
+    serviceId: string,
+    input: UpdateServiceInput,
+  ) => {
+    const profile = await prisma.doctorProfile.findUnique({
+      where: { userId: doctorUserId },
+    });
+    if (!profile) throw new Error("Doctor profile not found.");
+
+    const service = await prisma.doctorService.findUnique({
+      where: { id: serviceId },
+    });
+    if (!service || service.doctorId !== profile.id) {
+      throw new Error("Service not found.");
+    }
+
+    return prisma.doctorService.update({
+      where: { id: serviceId },
+      data: input,
+    });
+  },
+
+  deleteService: async (doctorUserId: string, serviceId: string) => {
+    const profile = await prisma.doctorProfile.findUnique({
+      where: { userId: doctorUserId },
+    });
+    if (!profile) throw new Error("Doctor profile not found.");
+
+    const service = await prisma.doctorService.findUnique({
+      where: { id: serviceId },
+    });
+    if (!service || service.doctorId !== profile.id) {
+      throw new Error("Service not found.");
+    }
+
+    return prisma.doctorService.delete({ where: { id: serviceId } });
   },
 };
