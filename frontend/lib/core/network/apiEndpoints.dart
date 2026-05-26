@@ -3,6 +3,7 @@ class ApiEndpoints {
   static const String register = '/auth/register';
   static const String login = '/auth/login';
   static const String logout = '/auth/logout';
+  static const String refreshToken = '/auth/refresh';
   static const String me = '/auth/me';
   static const String fcmToken = '/auth/fcm-token';
   static const String forgotPassword = '/auth/forgot-password';
@@ -13,6 +14,9 @@ class ApiEndpoints {
   static const String doctorSlots = '/doctor/slots';
   static const String doctorAvailability = '/doctor/availability';
   static const String updateDoctorProfile = '/doctor/profile';
+  static const String doctorServices = '/doctor/services';
+  static String updateService(String id) => '/doctor/services/$id';
+  static String deleteService(String id) => '/doctor/services/$id';
 
   // Appointments
   static const String createAppointment = '/appointments';
@@ -22,6 +26,8 @@ class ApiEndpoints {
   static String appointmentById(String id) => '/appointments/$id';
   static String approveAppointment(String id) => '/appointments/$id/approve';
   static String declineAppointment(String id) => '/appointments/$id/decline';
+  static String cancelAppointment(String id) => '/appointments/$id/cancel';
+  static String completeAppointment(String id) => '/appointments/$id/complete';
 
   // Payments
   static const String initiatePayment = '/payments/initiate';
@@ -39,6 +45,7 @@ class ApiEndpoints {
   // Calls
   static String callToken(String appointmentId) =>
       '/calls/token/$appointmentId';
+  static String endCall(String appointmentId) => '/calls/end/$appointmentId';
 
   // Home
   static const String patientHome = '/home/patient';
@@ -47,4 +54,7 @@ class ApiEndpoints {
   // Notifications
   static const String notifications = '/notifications';
   static const String markNotificationsRead = '/notifications/read-all';
+
+  // Reviews
+  static const String reviews = '/reviews';
 }
