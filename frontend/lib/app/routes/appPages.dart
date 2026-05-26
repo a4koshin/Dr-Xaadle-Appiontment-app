@@ -14,13 +14,14 @@ import '../../screens/patient/notificationsPage.dart';
 import '../../screens/patient/prescriptionPage.dart';
 import '../../screens/patient/profilePage.dart';
 import '../../screens/patient/callPage.dart';
-// import '../../screens/doctor/homePage.dart';
-// import '../../screens/doctor/patientsPage.dart';
-// import '../../screens/doctor/patientDetailPage.dart';
-// import '../../screens/doctor/callPage.dart';
-// import '../../screens/doctor/writePrescriptionPage.dart';
-// import '../../screens/doctor/schedulePage.dart';
-// import '../../screens/doctor/profilePage.dart';
+import '../../screens/doctor/homePage.dart';
+import '../../screens/doctor/patientsPage.dart';
+import '../../screens/doctor/patientDetailPage.dart';
+import '../../screens/doctor/callPage.dart';
+import '../../screens/doctor/writePrescriptionPage.dart';
+import '../../screens/doctor/schedulePage.dart';
+import '../../screens/doctor/profilePage.dart';
+import '../../screens/doctor/servicesManagerPage.dart';
 import 'appRoutes.dart';
 
 class AppPages {
@@ -55,25 +56,29 @@ class AppPages {
     ),
     GetPage(name: AppRoutes.patientCall, page: () => const PatientCallPage()),
 
-    // // Doctor
-    // GetPage(name: AppRoutes.doctorHome, page: () => const DoctorHomePage()),
-    // GetPage(
-    //   name: AppRoutes.doctorPatients,
-    //   page: () => const DoctorPatientsPage(),
-    // ),
-    // GetPage(
-    //   name: AppRoutes.doctorPatientDetail,
-    //   page: () => const PatientDetailPage(),
-    // ),
-    // GetPage(name: AppRoutes.doctorCall, page: () => const DoctorCallPage()),
-    // GetPage(
-    //   name: AppRoutes.writePrescription,
-    //   page: () => const WritePrescriptionPage(),
-    // ),
-    // GetPage(name: AppRoutes.doctorSchedule, page: () => const SchedulePage()),
-    // GetPage(
-    //   name: AppRoutes.doctorProfile2,
-    //   page: () => const DoctorProfileEditPage(),
-    // ),
+    // Doctor
+    GetPage(name: AppRoutes.doctorHome, page: () => const DoctorHomePage()),
+    GetPage(
+      name: AppRoutes.doctorPatients,
+      page: () => const DoctorPatientsPage(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorPatientDetail,
+      page: () => const PatientDetailPage(),
+    ),
+    GetPage(name: AppRoutes.doctorCall, page: () => const DoctorCallPage()),
+    GetPage(
+      name: AppRoutes.writePrescription,
+      page: () => const WritePrescriptionPage(),
+    ),
+    GetPage(name: AppRoutes.doctorSchedule, page: () => const SchedulePage()),
+    GetPage(
+      name: AppRoutes.doctorProfile2,
+      page: () => const DoctorProfileEditPage(),
+    ),
+    GetPage(
+      name: AppRoutes.doctorServices,
+      page: () => const ServicesManagerPage(),
+    ),
   ];
 }
