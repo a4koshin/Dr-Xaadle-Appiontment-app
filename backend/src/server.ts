@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import app from './app';
 import { initIO } from './config/socket';
 import { initSocket } from './socket/socketHandler';
+import { startReminderJobs } from './jobs/reminderJob';
 
 dotenv.config();
 
@@ -23,4 +24,6 @@ initSocket(io);
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  startReminderJobs();
+  console.log('Reminder jobs started.');
 });
