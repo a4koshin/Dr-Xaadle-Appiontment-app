@@ -28,8 +28,7 @@ class AppointmentRepository {
   }
 
   Future<Map<String, dynamic>> getPendingAppointments() async {
-    final response =
-        await ApiClient.dio.get(ApiEndpoints.pendingAppointments);
+    final response = await ApiClient.dio.get(ApiEndpoints.pendingAppointments);
     return response.data;
   }
 
@@ -53,6 +52,18 @@ class AppointmentRepository {
   Future<Map<String, dynamic>> declineAppointment(String id) async {
     final response =
         await ApiClient.dio.patch(ApiEndpoints.declineAppointment(id));
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> cancelAppointment(String id) async {
+    final response =
+        await ApiClient.dio.patch(ApiEndpoints.cancelAppointment(id));
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> completeAppointment(String id) async {
+    final response =
+        await ApiClient.dio.patch(ApiEndpoints.completeAppointment(id));
     return response.data;
   }
 }
