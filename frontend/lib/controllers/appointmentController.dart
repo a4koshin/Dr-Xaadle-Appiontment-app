@@ -33,9 +33,8 @@ class AppointmentController extends GetxController {
     try {
       final res = await _repository.getMyAppointments();
       final list = res['data'] as List<dynamic>;
-      appointments.value = list
-          .map((e) => AppointmentModel.fromJson(e))
-          .toList();
+      appointments.value =
+          list.map((e) => AppointmentModel.fromJson(e)).toList();
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
@@ -50,9 +49,8 @@ class AppointmentController extends GetxController {
     try {
       final res = await _repository.getPendingAppointments();
       final list = res['data'] as List<dynamic>;
-      pendingAppointments.value = list
-          .map((e) => AppointmentModel.fromJson(e))
-          .toList();
+      pendingAppointments.value =
+          list.map((e) => AppointmentModel.fromJson(e)).toList();
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
@@ -67,9 +65,8 @@ class AppointmentController extends GetxController {
     try {
       final res = await _repository.getAllAppointments();
       final list = res['data'] as List<dynamic>;
-      appointments.value = list
-          .map((e) => AppointmentModel.fromJson(e))
-          .toList();
+      appointments.value =
+          list.map((e) => AppointmentModel.fromJson(e)).toList();
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
@@ -107,7 +104,6 @@ class AppointmentController extends GetxController {
       final appointment = AppointmentModel.fromJson(res['data']);
       selectedAppointment.value = appointment;
 
-      // Go to payment
       Get.toNamed(AppRoutes.payment);
     } catch (e) {
       errorMessage.value = _parseError(e);
@@ -124,7 +120,7 @@ class AppointmentController extends GetxController {
       await _repository.approveAppointment(id);
       await fetchPendingAppointments();
       Get.snackbar(
-        'Success',
+        'Approved',
         'Appointment approved.',
         snackPosition: SnackPosition.BOTTOM,
       );
@@ -145,6 +141,47 @@ class AppointmentController extends GetxController {
       Get.snackbar(
         'Declined',
         'Appointment declined.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
+  Future<void> cancelAppointment(String id) async {
+    isSubmitting.value = true;
+    errorMessage.value = '';
+
+    try {
+      await _repository.cancelAppointment(id);
+      await fetchMyAppointments();
+      Get.snackbar(
+        'Cancelled',
+        'Appointment cancelled.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
+  Future<void> completeAppointment(String id) async {
+    isSubmitting.value = true;
+    errorMessage.value = '';
+
+    try {
+      await _repository.completeAppointment(id);
+      if (selectedAppointment.value?.id == id) {
+        await fetchAppointmentById(id);
+      }
+      await fetchAllAppointments();
+      Get.snackbar(
+        'Completed',
+        'Appointment marked as completed.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (e) {
