@@ -1,5 +1,6 @@
 import 'package:frontend/data/models/paymentModel.dart';
 import 'package:frontend/data/models/prescriptionModel.dart';
+import 'package:frontend/data/models/callSessionModel.dart';
 
 class AppointmentModel {
   final String id;
@@ -16,6 +17,7 @@ class AppointmentModel {
   final PaymentModel? payment;
   final PrescriptionModel? prescription;
   final PatientMinimal? patient;
+  final CallSessionModel? callSession;
 
   AppointmentModel({
     required this.id,
@@ -32,6 +34,7 @@ class AppointmentModel {
     this.payment,
     this.prescription,
     this.patient,
+    this.callSession,
   });
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
@@ -56,6 +59,9 @@ class AppointmentModel {
       patient: json['patient'] != null
           ? PatientMinimal.fromJson(json['patient'])
           : null,
+      callSession: json['callSession'] != null
+          ? CallSessionModel.fromJson(json['callSession'])
+          : null,
     );
   }
 
@@ -63,6 +69,7 @@ class AppointmentModel {
   bool get isApproved => status == 'APPROVED';
   bool get isCompleted => status == 'COMPLETED';
   bool get isDeclined => status == 'DECLINED';
+  bool get isCancelled => status == 'CANCELLED';
 
   Duration get countdown => scheduledAt.difference(DateTime.now());
   bool get isUpcoming => isApproved && !countdown.isNegative;
