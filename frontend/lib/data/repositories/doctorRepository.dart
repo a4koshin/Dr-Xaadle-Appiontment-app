@@ -16,7 +16,8 @@ class DoctorRepository {
   }
 
   Future<Map<String, dynamic>> updateAvailability(
-      List<Map<String, dynamic>> slots) async {
+    List<Map<String, dynamic>> slots,
+  ) async {
     final response = await ApiClient.dio.put(
       ApiEndpoints.doctorAvailability,
       data: {'slots': slots},
@@ -24,12 +25,40 @@ class DoctorRepository {
     return response.data;
   }
 
-  Future<Map<String, dynamic>> updateProfile(
-      Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
     final response = await ApiClient.dio.patch(
       ApiEndpoints.updateDoctorProfile,
       data: data,
     );
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> getServices() async {
+    final response = await ApiClient.dio.get(ApiEndpoints.doctorServices);
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> createService(Map<String, dynamic> data) async {
+    final response = await ApiClient.dio.post(
+      ApiEndpoints.doctorServices,
+      data: data,
+    );
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> updateService(
+    String id,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await ApiClient.dio.patch(
+      ApiEndpoints.updateService(id),
+      data: data,
+    );
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> deleteService(String id) async {
+    final response = await ApiClient.dio.delete(ApiEndpoints.deleteService(id));
     return response.data;
   }
 }
