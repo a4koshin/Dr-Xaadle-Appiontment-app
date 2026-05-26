@@ -6,6 +6,7 @@ import '../../controllers/appointmentController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../widgets/patientBottomNav.dart';
 
 class AppointmentsPage extends StatefulWidget {
   const AppointmentsPage({super.key});
@@ -96,7 +97,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
           ],
         );
       }),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 1),
     );
   }
 
