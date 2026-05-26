@@ -15,6 +15,8 @@ export const FcmTitles = {
   PRESCRIPTION_READY: "Prescription Ready 💊",
   CALL_REMINDER: "Your Call is Starting Soon 📞",
   PAYMENT_CONFIRMED: "Payment Confirmed 🎉",
+  REMINDER_1H: "Appointment in 1 Hour ⏰",
+  REMINDER_15M: "Appointment Starting Soon 🔔",
 } as const;
 
 export async function sendPushNotification(
