@@ -49,6 +49,18 @@ dependencies:
   # Real-time
   socket_io_client: ^2.0.3+1
 
+  # Sharing
+  share_plus: ^10.0.0
+
+  # Connectivity
+  connectivity_plus: ^6.0.0
+
+  # Toast notifications
+  fluttertoast: ^8.2.10
+
+  # Ringtone for incoming calls
+  flutter_ringtone_player: ^4.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
