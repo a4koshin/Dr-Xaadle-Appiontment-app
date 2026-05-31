@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../controllers/paymentController.dart';
+import '../../data/models/paymentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 
@@ -23,6 +25,27 @@ class _ReceiptPageState extends State<ReceiptPage> {
     if (appointmentId != null) {
       _paymentController.fetchReceipt(appointmentId!);
     }
+  }
+
+  void _shareReceipt(PaymentModel receipt) {
+    final method =
+        receipt.method == 'EVC_PLUS' ? 'Hormuud EVC+' : 'Somtel E-Dahab';
+    final date = receipt.paidAt != null
+        ? DateFormat('MMM d, yyyy – hh:mm a').format(receipt.paidAt!)
+        : 'N/A';
+    final txId = receipt.transactionId ?? 'N/A';
+    final text = '''Dr. Xaadle – Consultation Receipt
+
+Reference:      ${receipt.reference.substring(0, 12).toUpperCase()}
+Payment Method: $method
+Phone:          ${receipt.phone}
+Date:           $date
+Transaction ID: $txId
+Status:         ${receipt.status}
+Total Paid:     \$${receipt.amount.toStringAsFixed(2)}
+
+Thank you for choosing Dr. Xaadle.''';
+    Share.share(text, subject: 'Dr. Xaadle Receipt');
   }
 
   @override
@@ -232,6 +255,29 @@ class _ReceiptPageState extends State<ReceiptPage> {
               ),
 
               const SizedBox(height: 28),
+
+              // Share button
+              OutlinedButton.icon(
+                onPressed: () => _shareReceipt(receipt),
+                icon: const Icon(Icons.share_rounded, size: 18),
+                label: Text(
+                  'Share Receipt',
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  minimumSize: const Size(double.infinity, 54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  side: const BorderSide(color: AppColors.primary),
+                ),
+              ),
+
+              const SizedBox(height: 12),
 
               // Go home button
               ElevatedButton(
