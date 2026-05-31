@@ -37,13 +37,28 @@ export type UpdateServiceInput = z.infer<typeof UpdateServiceSchema>;
 
 export const doctorService = {
   getProfile: async () => {
-    const doctor = await prisma.user.findFirst({
+    const doctorUser = await prisma.user.findFirst({
       where: { role: "DOCTOR" },
+      select: { id: true },
+    });
+
+    if (!doctorUser) throw new Error("Doctor profile not found.");
+
+    await prisma.doctorProfile.upsert({
+      where: { userId: doctorUser.id },
+      create: { userId: doctorUser.id, specialization: "General Practice" },
+      update: {},
+    });
+
+    const doctor = await prisma.user.findUnique({
+      where: { id: doctorUser.id },
       select: {
         id: true,
         fullName: true,
         phone: true,
         email: true,
+        role: true,
+        createdAt: true,
         doctorProfile: {
           include: {
             availability: { where: { isActive: true } },
@@ -53,15 +68,16 @@ export const doctorService = {
       },
     });
 
-    if (!doctor) throw new Error("Doctor profile not found.");
-    return doctor;
+    return doctor!;
   },
 
   getAvailableSlots: async (dateStr: string) => {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime()))
+    const parts = dateStr.split("-").map(Number);
+    if (parts.length !== 3 || parts.some(isNaN))
       throw new Error("Invalid date format. Use YYYY-MM-DD.");
 
+    // Create local midnight to avoid UTC-offset day-shift
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
     const dayName = date
       .toLocaleDateString("en-US", { weekday: "long" })
       .toUpperCase() as DayOfWeek;
@@ -151,14 +167,17 @@ export const doctorService = {
   },
 
   updateProfile: async (doctorUserId: string, input: UpdateProfileInput) => {
-    const profile = await prisma.doctorProfile.findUnique({
+    return prisma.doctorProfile.upsert({
       where: { userId: doctorUserId },
-    });
-    if (!profile) throw new Error("Doctor profile not found.");
-
-    return prisma.doctorProfile.update({
-      where: { id: profile.id },
-      data: input,
+      create: {
+        userId: doctorUserId,
+        specialization: input.specialization ?? "General Practice",
+        bio: input.bio,
+        experienceYears: input.experienceYears ?? 0,
+        consultationFee: input.consultationFee ?? 5.0,
+        avatarUrl: input.avatarUrl,
+      },
+      update: input,
     });
   },
 
