@@ -17,6 +17,7 @@ class PaymentController extends GetxController {
   final paymentPhone = ''.obs;
   final paymentReference = ''.obs;
   final otp = ''.obs;
+  final currentAppointmentId = ''.obs;
 
   void selectMethod(String method) {
     selectedMethod.value = method;
@@ -31,6 +32,7 @@ class PaymentController extends GetxController {
   }
 
   Future<void> initiatePayment(String appointmentId) async {
+    currentAppointmentId.value = appointmentId;
     isSubmitting.value = true;
     errorMessage.value = '';
 
@@ -72,12 +74,10 @@ class PaymentController extends GetxController {
       final data = res['data'];
 
       if (data['status'] == 'SUCCESS') {
-        Get.snackbar(
-          'Payment Confirmed',
-          'Your payment was successful!',
-          snackPosition: SnackPosition.BOTTOM,
+        Get.offAllNamed(
+          AppRoutes.appointmentStatus,
+          arguments: currentAppointmentId.value,
         );
-        Get.offAllNamed(AppRoutes.patientHome);
       } else {
         errorMessage.value = 'Payment failed. Please try again.';
       }
