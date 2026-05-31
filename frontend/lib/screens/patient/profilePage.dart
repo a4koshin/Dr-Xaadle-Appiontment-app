@@ -5,6 +5,7 @@ import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/patientBottomNav.dart';
+import '../../controllers/navigationController.dart';
 
 class PatientProfilePage extends StatefulWidget {
   const PatientProfilePage({super.key});
@@ -166,13 +167,13 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
                     _buildMenuItem(
                       icon: Icons.calendar_today_outlined,
                       label: 'My Appointments',
-                      onTap: () => Get.offAllNamed(AppRoutes.appointments),
+                      onTap: () => Get.find<NavigationController>().patientTabIndex.value = 1,
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
                       icon: Icons.notifications_outlined,
                       label: 'Notifications',
-                      onTap: () => Get.offAllNamed(AppRoutes.notifications),
+                      onTap: () => Get.find<NavigationController>().patientTabIndex.value = 3,
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
@@ -256,7 +257,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
           ),
         );
       }),
-      bottomNavigationBar: const PatientBottomNav(currentIndex: 3),
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 4),
     );
   }
 
