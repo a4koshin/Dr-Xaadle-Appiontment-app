@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:dio/dio.dart';
 import '../data/repositories/appointmentRepository.dart';
 import '../data/models/appointmentModel.dart';
 import '../app/routes/appRoutes.dart';
@@ -7,8 +8,11 @@ class AppointmentController extends GetxController {
   final AppointmentRepository _repository = AppointmentRepository();
 
   final isLoading = false.obs;
+  final isDetailLoading = false.obs;
   final isSubmitting = false.obs;
   final errorMessage = ''.obs;
+
+  bool _myApptsLoaded = false;
 
   final appointments = <AppointmentModel>[].obs;
   final pendingAppointments = <AppointmentModel>[].obs;
@@ -27,7 +31,7 @@ class AppointmentController extends GetxController {
   }
 
   Future<void> fetchMyAppointments() async {
-    isLoading.value = true;
+    if (!_myApptsLoaded) isLoading.value = true;
     errorMessage.value = '';
 
     try {
@@ -35,6 +39,7 @@ class AppointmentController extends GetxController {
       final list = res['data'] as List<dynamic>;
       appointments.value =
           list.map((e) => AppointmentModel.fromJson(e)).toList();
+      _myApptsLoaded = true;
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
@@ -75,7 +80,7 @@ class AppointmentController extends GetxController {
   }
 
   Future<void> fetchAppointmentById(String id) async {
-    isLoading.value = true;
+    isDetailLoading.value = true;
     errorMessage.value = '';
 
     try {
@@ -84,7 +89,7 @@ class AppointmentController extends GetxController {
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
-      isLoading.value = false;
+      isDetailLoading.value = false;
     }
   }
 
@@ -118,7 +123,7 @@ class AppointmentController extends GetxController {
 
     try {
       await _repository.approveAppointment(id);
-      await fetchPendingAppointments();
+      await Future.wait([fetchPendingAppointments(), fetchAllAppointments()]);
       Get.snackbar(
         'Approved',
         'Appointment approved.',
@@ -205,7 +210,10 @@ class AppointmentController extends GetxController {
 
   String _parseError(dynamic e) {
     try {
-      return e.response?.data['message'] ?? 'Something went wrong.';
+      if (e is DioException) {
+        return e.response?.data['message'] ?? 'Something went wrong.';
+      }
+      return e.toString();
     } catch (_) {
       return 'Something went wrong. Please try again.';
     }
