@@ -11,6 +11,7 @@ router.post(
   doctorOnly("DOCTOR"),
   prescriptionController.create,
 );
+router.get("/:appointmentId/pdf", authMiddleware, prescriptionController.getPdf);
 router.get("/:appointmentId", authMiddleware, prescriptionController.get);
 
 export default router;
