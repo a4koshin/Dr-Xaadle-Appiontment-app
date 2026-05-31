@@ -1,13 +1,23 @@
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import '../data/repositories/homeRepository.dart';
+import '../data/repositories/doctorRepository.dart';
 import '../data/models/appointmentModel.dart';
 import '../data/models/prescriptionModel.dart';
 
 class HomeController extends GetxController {
   final HomeRepository _repository = HomeRepository();
+  final DoctorRepository _doctorRepository = DoctorRepository();
 
   final isLoading = false.obs;
   final errorMessage = ''.obs;
+
+  bool _doctorLoaded = false;
+  bool _patientLoaded = false;
+
+  // Today's available slots (patient home)
+  final todaySlots = <Map<String, dynamic>>[].obs;
+  final isTodaySlotsLoading = false.obs;
 
   // Patient home
   final upcomingAppointment = Rxn<AppointmentModel>();
@@ -24,7 +34,7 @@ class HomeController extends GetxController {
 
 
   Future<void> fetchPatientHome() async {
-    isLoading.value = true;
+    if (!_patientLoaded) isLoading.value = true;
     errorMessage.value = '';
 
     try {
@@ -42,15 +52,35 @@ class HomeController extends GetxController {
       unreadNotificationCount.value = data['unreadNotificationCount'] ?? 0;
 
       countdownMs.value = data['countdownMs'];
+      _patientLoaded = true;
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
       isLoading.value = false;
     }
+
+    fetchTodaySlots();
+  }
+
+  Future<void> fetchTodaySlots() async {
+    isTodaySlotsLoading.value = true;
+    try {
+      final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      final res = await _doctorRepository.getAvailableSlots(today);
+      final slots = res['data']['slots'] as List<dynamic>;
+      todaySlots.value = slots
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((s) => s['available'] == true)
+          .toList();
+    } catch (_) {
+      todaySlots.value = [];
+    } finally {
+      isTodaySlotsLoading.value = false;
+    }
   }
 
   Future<void> fetchDoctorHome() async {
-    isLoading.value = true;
+    if (!_doctorLoaded) isLoading.value = true;
     errorMessage.value = '';
 
     try {
@@ -67,6 +97,7 @@ class HomeController extends GetxController {
       todayAppointments.value = list
           .map((e) => AppointmentModel.fromJson(e))
           .toList();
+      _doctorLoaded = true;
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
