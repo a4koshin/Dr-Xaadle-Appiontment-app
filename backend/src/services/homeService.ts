@@ -80,7 +80,7 @@ export const homeService = {
     const todayAppointments = await prisma.appointment.findMany({
       where: {
         status: { in: ["APPROVED", "PENDING"] },
-        scheduledAt: { gte: startOfDay, lte: endOfDay },
+        scheduledAt: { gte: startOfDay },
       },
       include: {
         patient: { select: { id: true, fullName: true, phone: true } },
