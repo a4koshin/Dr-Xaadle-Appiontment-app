@@ -4,6 +4,10 @@ class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
 
+  // Auth (continued)
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String resetPassword = '/auth/reset-password';
+
   // Patient
   static const String patientHome = '/patient/home';
   static const String doctorProfile = '/patient/doctor-profile';
@@ -17,6 +21,10 @@ class AppRoutes {
   static const String prescription = '/patient/prescription';
   static const String patientProfile = '/patient/profile';
   static const String patientCall = '/patient/call';
+  static const String review = '/patient/review';
+  static const String prescriptionHistory = '/patient/prescription-history';
+  static const String paymentHistory = '/patient/payment-history';
+  static const String appointmentStatus = '/patient/appointment-status';
 
   // Doctor
   static const String doctorHome = '/doctor/home';
@@ -24,6 +32,7 @@ class AppRoutes {
   static const String doctorPatientDetail = '/doctor/patient-detail';
   static const String doctorCall = '/doctor/call';
   static const String writePrescription = '/doctor/write-prescription';
+  static const String prescriptionReceipt = '/doctor/prescription-receipt';
   static const String doctorSchedule = '/doctor/schedule';
   static const String doctorProfile2 = '/doctor/profile';
   static const String doctorServices = '/doctor/services';
