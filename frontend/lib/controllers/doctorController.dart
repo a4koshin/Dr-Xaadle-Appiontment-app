@@ -6,6 +6,7 @@ class DoctorController extends GetxController {
   final DoctorRepository _repository = DoctorRepository();
 
   final isLoading = false.obs;
+  final isSlotsLoading = false.obs;
   final isUpdating = false.obs;
   final errorMessage = ''.obs;
 
@@ -17,7 +18,6 @@ class DoctorController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchDoctorProfile();
   }
 
   Future<void> fetchDoctorProfile() async {
@@ -35,7 +35,7 @@ class DoctorController extends GetxController {
   }
 
   Future<void> fetchAvailableSlots(String date) async {
-    isLoading.value = true;
+    isSlotsLoading.value = true;
     errorMessage.value = '';
     selectedDate.value = date;
     availableSlots.clear();
@@ -49,7 +49,7 @@ class DoctorController extends GetxController {
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
-      isLoading.value = false;
+      isSlotsLoading.value = false;
     }
   }
 
@@ -57,25 +57,28 @@ class DoctorController extends GetxController {
     selectedSlot.value = time;
   }
 
-  Future<void> updateAvailability(List<Map<String, dynamic>> slots) async {
+  Future<bool> updateAvailability(List<Map<String, dynamic>> slots) async {
     isUpdating.value = true;
     errorMessage.value = '';
 
     try {
       await _repository.updateAvailability(slots);
+      await fetchDoctorProfile();
       Get.snackbar(
-        'Success',
-        'Availability updated successfully.',
+        'Saved',
+        'Schedule updated successfully.',
         snackPosition: SnackPosition.BOTTOM,
       );
+      return true;
     } catch (e) {
       errorMessage.value = _parseError(e);
+      return false;
     } finally {
       isUpdating.value = false;
     }
   }
 
-  Future<void> updateProfile(Map<String, dynamic> data) async {
+  Future<bool> updateProfile(Map<String, dynamic> data) async {
     isUpdating.value = true;
     errorMessage.value = '';
 
@@ -83,12 +86,14 @@ class DoctorController extends GetxController {
       await _repository.updateProfile(data);
       await fetchDoctorProfile();
       Get.snackbar(
-        'Success',
+        'Saved',
         'Profile updated successfully.',
         snackPosition: SnackPosition.BOTTOM,
       );
+      return true;
     } catch (e) {
       errorMessage.value = _parseError(e);
+      return false;
     } finally {
       isUpdating.value = false;
     }
