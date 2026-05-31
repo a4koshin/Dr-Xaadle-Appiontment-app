@@ -22,15 +22,42 @@ class AuthController extends GetxController {
 
   Future<void> checkAuth() async {
     final isLoggedIn = await AppStorage.isLoggedIn();
-    if (isLoggedIn) {
-      final isDoctor = await AppStorage.isDoctor();
-      if (isDoctor) {
-        Get.offAllNamed(AppRoutes.doctorHome);
-      } else {
-        Get.offAllNamed(AppRoutes.patientHome);
-      }
-    } else {
+    if (!isLoggedIn) {
       Get.offAllNamed(AppRoutes.login);
+      return;
+    }
+
+    // Read all fields atomically before any controller can clear storage
+    final results = await Future.wait([
+      AppStorage.getUserId(),
+      AppStorage.getUserRole(),
+      AppStorage.getUserName(),
+      AppStorage.getUserPhone(),
+      AppStorage.getUserEmail(),
+    ]);
+
+    final id = results[0];
+    final role = results[1];
+    final name = results[2];
+    final phone = results[3];
+    final email = results[4];
+
+    if (id != null && role != null && name != null && phone != null) {
+      user.value = UserModel(
+        id: id,
+        fullName: name,
+        phone: phone,
+        role: role,
+        email: email,
+        createdAt: DateTime.now(),
+      );
+      SocketClient.instance.connect(id);
+    }
+
+    if (role == 'DOCTOR') {
+      Get.offAllNamed(AppRoutes.doctorHome);
+    } else {
+      Get.offAllNamed(AppRoutes.patientHome);
     }
   }
 
@@ -141,11 +168,7 @@ class AuthController extends GetxController {
 
     try {
       await _repository.forgotPassword(email);
-      Get.snackbar(
-        'Success',
-        'Reset code sent to your email.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      Get.toNamed(AppRoutes.resetPassword, arguments: email);
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
