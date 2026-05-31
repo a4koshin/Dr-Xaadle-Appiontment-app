@@ -13,12 +13,14 @@ class DoctorProfilePage extends StatefulWidget {
 }
 
 class _DoctorProfilePageState extends State<DoctorProfilePage> {
-  final DoctorController _doctorController = Get.put(DoctorController());
+  final DoctorController _doctorController = Get.find<DoctorController>();
 
   @override
   void initState() {
     super.initState();
-    _doctorController.fetchDoctorProfile();
+    if (_doctorController.doctorProfile.value == null) {
+      _doctorController.fetchDoctorProfile();
+    }
   }
 
   @override
