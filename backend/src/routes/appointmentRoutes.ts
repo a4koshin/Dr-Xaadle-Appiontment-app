@@ -2,10 +2,12 @@ import { Router } from "express";
 import { appointmentController } from "../controllers/appointmentController";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { doctorOnly } from "../middlewares/roleMiddleware";
+import { validate } from "../middlewares/validateMiddleware";
+import { CreateAppointmentSchema } from "../services/appointmentService";
 
 const router = Router();
 
-router.post("/", authMiddleware, doctorOnly("PATIENT"), appointmentController.create);
+router.post("/", authMiddleware, doctorOnly("PATIENT"), validate(CreateAppointmentSchema), appointmentController.create);
 router.get("/my", authMiddleware, doctorOnly("PATIENT"), appointmentController.getMy);
 router.get("/pending", authMiddleware, doctorOnly("DOCTOR"), appointmentController.getPending);
 router.get("/all", authMiddleware, doctorOnly("DOCTOR"), appointmentController.getAll);
