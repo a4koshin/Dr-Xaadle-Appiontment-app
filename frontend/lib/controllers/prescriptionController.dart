@@ -7,6 +7,7 @@ class PrescriptionController extends GetxController {
   final PrescriptionRepository _repository = PrescriptionRepository();
 
   final isLoading = false.obs;
+  final isDetailLoading = false.obs;
   final isSubmitting = false.obs;
   final errorMessage = ''.obs;
 
@@ -25,7 +26,7 @@ class PrescriptionController extends GetxController {
   final medicationNotes = ''.obs;
 
   Future<void> fetchPrescription(String appointmentId) async {
-    isLoading.value = true;
+    isDetailLoading.value = true;
     errorMessage.value = '';
 
     try {
@@ -34,7 +35,7 @@ class PrescriptionController extends GetxController {
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
-      isLoading.value = false;
+      isDetailLoading.value = false;
     }
   }
 
@@ -57,13 +58,7 @@ class PrescriptionController extends GetxController {
 
       prescription.value = PrescriptionModel.fromJson(res['data']);
 
-      Get.snackbar(
-        'Success',
-        'Prescription sent to patient.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-
-      Get.offAllNamed(AppRoutes.doctorHome);
+      Get.offAllNamed(AppRoutes.prescriptionReceipt);
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
