@@ -17,9 +17,8 @@ class PrescriptionPage extends StatefulWidget {
 }
 
 class _PrescriptionPageState extends State<PrescriptionPage> {
-  final PrescriptionController _prescriptionController = Get.put(
-    PrescriptionController(),
-  );
+  final PrescriptionController _prescriptionController =
+      Get.find<PrescriptionController>();
   final String? appointmentId = Get.arguments as String?;
 
   @override
@@ -224,7 +223,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
         ],
       ),
       body: Obx(() {
-        if (_prescriptionController.isLoading.value) {
+        if (_prescriptionController.isDetailLoading.value) {
           return const Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           );
@@ -234,9 +233,32 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
 
         if (prescription == null) {
           return Center(
-            child: Text(
-              'No prescription found.',
-              style: GoogleFonts.inter(color: AppColors.textSecondary),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline_rounded,
+                    size: 48, color: AppColors.textHint),
+                const SizedBox(height: 12),
+                Text(
+                  'Could not load prescription.',
+                  style: GoogleFonts.inter(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    if (appointmentId != null) {
+                      _prescriptionController.fetchPrescription(appointmentId!);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('Retry'),
+                ),
+              ],
             ),
           );
         }
