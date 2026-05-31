@@ -89,6 +89,27 @@ export const prescriptionService = {
     return prescription;
   },
 
+  getPrescriptionForPdf: async (appointmentId: string, requesterId: string) => {
+    const appt = await prisma.appointment.findUnique({
+      where: { id: appointmentId },
+      include: { patient: { select: { fullName: true } } },
+    });
+    if (!appt) throw new Error("Appointment not found.");
+    if (appt.patientId !== requesterId) throw new Error("Access denied.");
+
+    const prescription = await prisma.prescription.findUnique({
+      where: { appointmentId },
+      include: { medications: true },
+    });
+    if (!prescription) throw new Error("No prescription found for this appointment.");
+
+    return {
+      prescription,
+      patientName: appt.patient.fullName,
+      scheduledAt: appt.scheduledAt,
+    };
+  },
+
   getPrescription: async (
     appointmentId: string,
     requesterId: string,
