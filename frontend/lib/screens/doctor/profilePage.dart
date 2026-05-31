@@ -6,6 +6,7 @@ import '../../controllers/doctorController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/doctorBottomNav.dart';
+import '../../controllers/navigationController.dart';
 
 class DoctorProfileEditPage extends StatefulWidget {
   const DoctorProfileEditPage({super.key});
@@ -23,14 +24,15 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
   final _experienceController = TextEditingController();
   final _feeController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _isEditing = false;
 
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _doctorController.fetchDoctorProfile();
   }
 
-  void _loadProfile() {
+  void _enterEditMode() {
     final profile = _doctorController.doctorProfile.value?.doctorProfile;
     if (profile != null) {
       _bioController.text = profile.bio ?? '';
@@ -38,6 +40,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
       _experienceController.text = profile.experienceYears.toString();
       _feeController.text = profile.consultationFee.toStringAsFixed(2);
     }
+    setState(() => _isEditing = true);
   }
 
   void _saveProfile() {
@@ -50,6 +53,8 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
           'experienceYears': int.tryParse(_experienceController.text),
         if (_feeController.text.isNotEmpty)
           'consultationFee': double.tryParse(_feeController.text),
+      }).then((success) {
+        if (success && mounted) setState(() => _isEditing = false);
       });
     }
   }
@@ -71,7 +76,13 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
         backgroundColor: AppColors.white,
         elevation: 0,
         leading: GestureDetector(
-          onTap: () => Get.back(),
+          onTap: () {
+            if (Navigator.of(context).canPop()) {
+              Get.back();
+            } else {
+              Get.find<NavigationController>().doctorTabIndex.value = 0;
+            }
+          },
           child: const Icon(
             Icons.arrow_back_ios_rounded,
             color: AppColors.dark,
@@ -191,159 +202,14 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
 
               const SizedBox(height: 12),
 
-              // Edit form
+              // About / Edit section
               Container(
                 width: double.infinity,
                 color: AppColors.white,
                 padding: const EdgeInsets.all(20),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Edit Profile',
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.dark,
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      _buildLabel('Specialization'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _specializationController,
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          color: AppColors.dark,
-                        ),
-                        decoration: const InputDecoration(
-                          hintText: 'e.g. General Practitioner',
-                          prefixIcon: Icon(
-                            Icons.medical_services_outlined,
-                            color: AppColors.textHint,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      _buildLabel('Bio'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _bioController,
-                        maxLines: 3,
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          color: AppColors.dark,
-                        ),
-                        decoration: const InputDecoration(
-                          hintText: 'Tell patients about yourself...',
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildLabel('Experience (years)'),
-                                const SizedBox(height: 8),
-                                TextFormField(
-                                  controller: _experienceController,
-                                  keyboardType: TextInputType.number,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 14,
-                                    color: AppColors.dark,
-                                  ),
-                                  decoration: const InputDecoration(
-                                    hintText: '0',
-                                    prefixIcon: Icon(
-                                      Icons.work_outline_rounded,
-                                      color: AppColors.textHint,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildLabel('Consultation Fee (\$)'),
-                                const SizedBox(height: 8),
-                                TextFormField(
-                                  controller: _feeController,
-                                  keyboardType: TextInputType.number,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 14,
-                                    color: AppColors.dark,
-                                  ),
-                                  decoration: const InputDecoration(
-                                    hintText: '5.00',
-                                    prefixIcon: Icon(
-                                      Icons.attach_money_rounded,
-                                      color: AppColors.textHint,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Save button
-                      Obx(
-                        () => ElevatedButton(
-                          onPressed: _doctorController.isUpdating.value
-                              ? null
-                              : _saveProfile,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: AppColors.white,
-                            minimumSize: const Size.fromHeight(54),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            disabledBackgroundColor: AppColors.primary
-                                .withOpacity(0.5),
-                          ),
-                          child: _doctorController.isUpdating.value
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: AppColors.white,
-                                  ),
-                                )
-                              : Text(
-                                  'Save Changes',
-                                  style: GoogleFonts.spaceGrotesk(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                child: _isEditing
+                    ? _buildEditForm()
+                    : _buildProfileView(profile),
               ),
 
               const SizedBox(height: 12),
@@ -448,9 +314,273 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
           ),
         );
       }),
-      bottomNavigationBar: const DoctorBottomNav(
-        currentIndex: 0,
-      ), // change index per page
+      bottomNavigationBar: const DoctorBottomNav(currentIndex: 4),
+    );
+  }
+
+  Widget _buildProfileView(dynamic profile) {
+    final bio = profile?.bio ?? '';
+    final specialization = profile?.specialization ?? '';
+    final experience = profile?.experienceYears ?? 0;
+    final fee = profile?.consultationFee ?? 5.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'About',
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.dark,
+              ),
+            ),
+            GestureDetector(
+              onTap: _enterEditMode,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.edit_rounded,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Edit',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Bio
+        if (bio.isNotEmpty)
+          Text(
+            bio,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+              height: 1.55,
+            ),
+          )
+        else
+          Text(
+            'No bio added yet. Tap Edit to add one.',
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              color: AppColors.textHint,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        const SizedBox(height: 20),
+        const Divider(color: AppColors.border, height: 1),
+        _buildInfoRow(Icons.medical_services_outlined, 'Specialization',
+            specialization.isNotEmpty ? specialization : '—'),
+        const Divider(color: AppColors.border, height: 1),
+        _buildInfoRow(Icons.work_outline_rounded, 'Experience',
+            '$experience years'),
+        const Divider(color: AppColors.border, height: 1),
+        _buildInfoRow(Icons.attach_money_rounded, 'Consultation Fee',
+            '\$${fee.toStringAsFixed(2)}'),
+      ],
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AppColors.textHint),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.dark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditForm() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Edit Profile',
+                style: GoogleFonts.spaceGrotesk(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.dark,
+                ),
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _isEditing = false),
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          _buildLabel('Specialization'),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _specializationController,
+            style: GoogleFonts.inter(fontSize: 14, color: AppColors.dark),
+            decoration: const InputDecoration(
+              hintText: 'e.g. General Practitioner',
+              prefixIcon: Icon(Icons.medical_services_outlined,
+                  color: AppColors.textHint, size: 20),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _buildLabel('Bio'),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _bioController,
+            maxLines: 3,
+            style: GoogleFonts.inter(fontSize: 14, color: AppColors.dark),
+            decoration: const InputDecoration(
+              hintText: 'Tell patients about yourself...',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel('Experience (years)'),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _experienceController,
+                      keyboardType: TextInputType.number,
+                      style: GoogleFonts.inter(
+                          fontSize: 14, color: AppColors.dark),
+                      decoration: const InputDecoration(
+                        hintText: '0',
+                        prefixIcon: Icon(Icons.work_outline_rounded,
+                            color: AppColors.textHint, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel('Fee (\$)'),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _feeController,
+                      keyboardType: TextInputType.number,
+                      style: GoogleFonts.inter(
+                          fontSize: 14, color: AppColors.dark),
+                      decoration: const InputDecoration(
+                        hintText: '5.00',
+                        prefixIcon: Icon(Icons.attach_money_rounded,
+                            color: AppColors.textHint, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          Obx(() {
+            final err = _doctorController.errorMessage.value;
+            if (err.isEmpty) return const SizedBox.shrink();
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.error.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(err,
+                  style: GoogleFonts.inter(
+                      fontSize: 13, color: AppColors.error)),
+            );
+          }),
+
+          Obx(
+            () => ElevatedButton(
+              onPressed:
+                  _doctorController.isUpdating.value ? null : _saveProfile,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                disabledBackgroundColor:
+                    AppColors.primary.withOpacity(0.5),
+              ),
+              child: _doctorController.isUpdating.value
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.5, color: AppColors.white),
+                    )
+                  : Text(
+                      'Save Changes',
+                      style: GoogleFonts.spaceGrotesk(
+                          fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -548,52 +678,4 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
     );
   }
 
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Get.offAllNamed(AppRoutes.doctorHome);
-              break;
-            case 1:
-              Get.toNamed(AppRoutes.doctorPatients);
-              break;
-            case 2:
-              Get.toNamed(AppRoutes.doctorSchedule);
-              break;
-            case 3:
-              break;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.people_outline_rounded),
-            activeIcon: Icon(Icons.people_rounded),
-            label: 'Patients',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today_rounded),
-            label: 'Schedule',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
-      ),
-    );
-  }
 }
