@@ -41,6 +41,8 @@ class ApiEndpoints {
       '/prescriptions/$appointmentId';
   static String getPrescription(String appointmentId) =>
       '/prescriptions/$appointmentId';
+  static String prescriptionPdf(String appointmentId) =>
+      '/prescriptions/$appointmentId/pdf';
 
   // Calls
   static String callToken(String appointmentId) =>
@@ -54,6 +56,7 @@ class ApiEndpoints {
   // Notifications
   static const String notifications = '/notifications';
   static const String markNotificationsRead = '/notifications/read-all';
+  static String markNotificationRead(String id) => '/notifications/$id/read';
 
   // Reviews
   static const String reviews = '/reviews';
