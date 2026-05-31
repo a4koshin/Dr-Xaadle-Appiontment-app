@@ -7,6 +7,7 @@ import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/doctorBottomNav.dart';
+import '../../controllers/navigationController.dart';
 class DoctorPatientsPage extends StatefulWidget {
   const DoctorPatientsPage({super.key});
 
@@ -42,7 +43,13 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
         backgroundColor: AppColors.white,
         elevation: 0,
         leading: GestureDetector(
-          onTap: () => Get.back(),
+          onTap: () {
+            if (Navigator.of(context).canPop()) {
+              Get.back();
+            } else {
+              Get.find<NavigationController>().doctorTabIndex.value = 0;
+            }
+          },
           child: const Icon(
             Icons.arrow_back_ios_rounded,
             color: AppColors.dark,
@@ -85,9 +92,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
           children: [_buildPendingList(), _buildAllList()],
         );
       }),
-      bottomNavigationBar: const DoctorBottomNav(
-        currentIndex: 0,
-      ), // change index per page
+      bottomNavigationBar: const DoctorBottomNav(currentIndex: 1),
     );
   }
 
@@ -295,6 +300,39 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
               ],
             ),
 
+            // Prescription indicator
+            if (appointment.prescription != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.medication_rounded,
+                            size: 12, color: AppColors.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Prescription written',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
             // Approve / Decline buttons
             if (showActions) ...[
               const SizedBox(height: 14),
@@ -405,7 +443,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
         onTap: (index) {
           switch (index) {
             case 0:
-              Get.offAllNamed(AppRoutes.doctorHome);
+              Get.find<NavigationController>().doctorTabIndex.value = 0;
               break;
             case 1:
               break;
