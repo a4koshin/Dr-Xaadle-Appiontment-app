@@ -172,7 +172,7 @@ class _AvailabilityPickerPageState extends State<AvailabilityPickerPage> {
 
   Widget _buildSlots() {
     return Obx(() {
-      if (_doctorController.isLoading.value) {
+      if (_doctorController.isSlotsLoading.value) {
         return const Center(
           child: CircularProgressIndicator(color: AppColors.primary),
         );
