@@ -2,8 +2,10 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import '../constants/appConstants.dart';
 import '../../controllers/appointmentController.dart';
+import '../../controllers/authController.dart';
 import '../../controllers/doctorHomeController.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../app/theme/appColors.dart';
@@ -15,6 +17,16 @@ class SocketClient {
   IO.Socket? _socket;
 
   void connect(String userId) {
+    // If already connected, just (re-)join the user's room
+    if (_socket != null && _socket!.connected) {
+      _socket!.emit('join', {'userId': userId});
+      return;
+    }
+
+    // Dispose any stale socket before creating a new one
+    _socket?.disconnect();
+    _socket?.dispose();
+
     final socketUrl = AppConstants.baseUrl.replaceFirst('/api', '');
 
     _socket = IO.io(socketUrl, <String, dynamic>{
@@ -161,21 +173,47 @@ class SocketClient {
   }
 
   void _onCallIncoming(dynamic data) {
-    try {
-      final appointmentId = data['appointmentId'] as String?;
-      if (appointmentId == null) return;
+    final appointmentId = data['appointmentId'] as String?;
+    if (appointmentId == null) return;
 
-      Get.dialog(
-        _IncomingCallDialog(appointmentId: appointmentId),
-        barrierDismissible: false,
-      );
+    final isDoctor = Get.isRegistered<AuthController>()
+        ? (Get.find<AuthController>().user.value?.isDoctor ?? false)
+        : false;
+
+    // asAlarm: true forces AVAudioSessionCategoryPlayback on iOS,
+    // bypassing the silent switch so the ringtone is always audible.
+    try {
+      FlutterRingtonePlayer().playRingtone(looping: true, asAlarm: true);
     } catch (_) {}
+
+    // Show dialog on the next frame so the navigator context is guaranteed ready.
+    // Separate try/catch so a ringtone failure never suppresses the visual alert.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        // Dismiss any stale incoming-call dialog before showing a new one
+        if (Get.isDialogOpen ?? false) Get.back();
+        Get.dialog(
+          _IncomingCallDialog(appointmentId: appointmentId, isDoctor: isDoctor),
+          barrierDismissible: false,
+        );
+      } catch (_) {}
+    });
   }
 }
 
 class _IncomingCallDialog extends StatelessWidget {
   final String appointmentId;
-  const _IncomingCallDialog({required this.appointmentId});
+  final bool isDoctor;
+  const _IncomingCallDialog({
+    required this.appointmentId,
+    required this.isDoctor,
+  });
+
+  void _stopRingtone() {
+    try {
+      FlutterRingtonePlayer().stop();
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +228,7 @@ class _IncomingCallDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Pulsing icon
             Container(
               width: 72,
               height: 72,
@@ -214,7 +253,9 @@ class _IncomingCallDialog extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'You have an incoming video call',
+              isDoctor
+                  ? 'Your patient is waiting for you'
+                  : 'Your doctor is calling you',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 14,
@@ -224,9 +265,13 @@ class _IncomingCallDialog extends StatelessWidget {
             const SizedBox(height: 32),
             Row(
               children: [
+                // Decline
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => Get.back(),
+                    onTap: () {
+                      _stopRingtone();
+                      Get.back();
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
@@ -256,11 +301,18 @@ class _IncomingCallDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
+                // Accept — routes to the correct call page for the user's role
                 Expanded(
                   child: GestureDetector(
                     onTap: () {
+                      _stopRingtone();
                       Get.back();
-                      Get.toNamed(AppRoutes.patientCall, arguments: appointmentId);
+                      Get.toNamed(
+                        isDoctor
+                            ? AppRoutes.doctorCall
+                            : AppRoutes.patientCall,
+                        arguments: appointmentId,
+                      );
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
