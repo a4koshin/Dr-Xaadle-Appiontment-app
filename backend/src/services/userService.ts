@@ -102,9 +102,14 @@ export const authService = {
         doctorProfile: {
           select: {
             id: true,
+            userId: true,
+            bio: true,
             specialization: true,
+            experienceYears: true,
             rating: true,
             consultationFee: true,
+            avatarUrl: true,
+            availability: { where: { isActive: true } },
           },
         },
       },
