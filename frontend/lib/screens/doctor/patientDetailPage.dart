@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/appointmentController.dart';
+import '../../data/models/prescriptionModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 
@@ -51,13 +52,51 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
         ),
       ),
       body: Obx(() {
-        if (_appointmentController.isLoading.value) {
+        final appointment = _appointmentController.selectedAppointment.value;
+        final isLoading = _appointmentController.isDetailLoading.value;
+        final isStale = appointment?.id != appointmentId;
+
+        if (isLoading) {
           return const Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           );
         }
 
-        final appointment = _appointmentController.selectedAppointment.value;
+        if (isStale) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 48,
+                  color: AppColors.textHint,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Failed to load appointment.',
+                  style: GoogleFonts.inter(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    if (appointmentId != null) {
+                      _appointmentController.fetchAppointmentById(appointmentId!);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          );
+        }
 
         if (appointment == null) {
           return Center(
@@ -150,9 +189,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                     _buildInfoRow(
                       Icons.calendar_today_outlined,
                       'Date',
-                      DateFormat(
-                        'EEEE, MMM d, yyyy',
-                      ).format(appointment.scheduledAt),
+                      DateFormat('EEEE, MMM d, yyyy').format(appointment.scheduledAt),
                     ),
                     const Divider(color: AppColors.border, height: 24),
                     _buildInfoRow(
@@ -186,7 +223,6 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Symptoms
                     Text(
                       'Symptoms',
                       style: GoogleFonts.inter(
@@ -207,7 +243,6 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
 
                     const Divider(color: AppColors.border, height: 24),
 
-                    // Severity
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -225,9 +260,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _getSeverityColor(
-                              appointment.severity,
-                            ).withOpacity(0.1),
+                            color: _getSeverityColor(appointment.severity).withOpacity(0.1),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
@@ -244,14 +277,12 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
 
                     const Divider(color: AppColors.border, height: 24),
 
-                    // Duration
                     _buildInfoRow(
                       Icons.timer_outlined,
                       'Duration of symptoms',
                       appointment.duration,
                     ),
 
-                    // Notes
                     if (appointment.notes != null) ...[
                       const Divider(color: AppColors.border, height: 24),
                       Text(
@@ -320,6 +351,14 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                 const SizedBox(height: 20),
               ],
 
+              // Prescription
+              if (appointment.prescription != null) ...[
+                _buildSectionTitle('Prescription'),
+                const SizedBox(height: 10),
+                _buildPrescriptionCard(appointment.prescription!),
+                const SizedBox(height: 20),
+              ],
+
               // Action buttons
               if (appointment.isPending) ...[
                 Row(
@@ -327,9 +366,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () {
-                          _appointmentController.declineAppointment(
-                            appointment.id,
-                          );
+                          _appointmentController.declineAppointment(appointment.id);
                           Get.back();
                         },
                         style: OutlinedButton.styleFrom(
@@ -353,9 +390,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          _appointmentController.approveAppointment(
-                            appointment.id,
-                          );
+                          _appointmentController.approveAppointment(appointment.id);
                           Get.back();
                         },
                         style: ElevatedButton.styleFrom(
@@ -407,7 +442,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                 const SizedBox(height: 12),
               ],
 
-              // Write prescription button
+              // Write / View prescription button
               if (appointment.isApproved || appointment.isCompleted) ...[
                 OutlinedButton.icon(
                   onPressed: () => Get.toNamed(
@@ -417,7 +452,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                   icon: const Icon(Icons.edit_note_rounded, size: 22),
                   label: Text(
                     appointment.prescription != null
-                        ? 'View Prescription'
+                        ? 'Edit Prescription'
                         : 'Write Prescription',
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 16,
@@ -441,6 +476,222 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
           ),
         );
       }),
+    );
+  }
+
+  Widget _buildPrescriptionCard(PrescriptionModel prescription) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withOpacity(0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.06),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.description_outlined,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        prescription.diagnosis,
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.dark,
+                        ),
+                      ),
+                      Text(
+                        DateFormat('MMM d, yyyy').format(prescription.createdAt),
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Instructions
+          if (prescription.instructions != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Instructions',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    prescription.instructions!,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: AppColors.dark,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // Medications
+          if (prescription.medications.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Text(
+                'Medications',
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textHint,
+                ),
+              ),
+            ),
+            ...prescription.medications.asMap().entries.map((entry) {
+              final i = entry.key;
+              final med = entry.value;
+              final isLast = i == prescription.medications.length - 1;
+
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          margin: const EdgeInsets.only(top: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              '${i + 1}',
+                              style: GoogleFonts.spaceGrotesk(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                med.name,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.dark,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
+                                  _buildMedChip(Icons.medication_outlined, med.dosage),
+                                  _buildMedChip(Icons.schedule_outlined, med.frequency),
+                                  _buildMedChip(Icons.hourglass_bottom_outlined, med.duration),
+                                ],
+                              ),
+                              if (med.notes != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  med.notes!,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isLast)
+                    const Divider(
+                      color: AppColors.border,
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
+                ],
+              );
+            }),
+          ],
+
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMedChip(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: AppColors.textHint),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
