@@ -45,18 +45,23 @@ export const callService = {
       privilegeExpire,
     );
 
-    // Upsert CallSession; detect first join to notify the other party
+    // Upsert CallSession; notify the other party when a new call is initiated
+    // (no session yet, OR previous session already ended — i.e. a fresh call attempt)
     const existingSession = await prisma.callSession.findUnique({
       where: { appointmentId },
     });
 
+    const isNewCall = !existingSession || existingSession.endedAt !== null;
+
     await prisma.callSession.upsert({
       where: { appointmentId },
-      create: { appointmentId },
-      update: {},
+      create: { appointmentId, startedAt: new Date() },
+      update: isNewCall
+        ? { startedAt: new Date(), endedAt: null, durationSec: null }
+        : {},
     });
 
-    if (!existingSession) {
+    if (isNewCall) {
       try {
         if (requesterRole === 'PATIENT') {
           const doctor = await prisma.user.findFirst({
