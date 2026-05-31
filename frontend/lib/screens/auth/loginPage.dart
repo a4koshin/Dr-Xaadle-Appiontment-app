@@ -178,7 +178,7 @@ class _LoginPageState extends State<LoginPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () => Get.toNamed(AppRoutes.login),
+                    onPressed: () => Get.toNamed(AppRoutes.forgotPassword),
                     child: Text(
                       'Forgot password?',
                       style: GoogleFonts.inter(
