@@ -18,9 +18,8 @@ class _TriageFormPageState extends State<TriageFormPage> {
   final _durationController = TextEditingController();
   final _notesController = TextEditingController();
 
-  final AppointmentController _appointmentController = Get.put(
-    AppointmentController(),
-  );
+  final AppointmentController _appointmentController =
+      Get.find<AppointmentController>();
   final DoctorController _doctorController = Get.find<DoctorController>();
 
   int _severity = 5;
