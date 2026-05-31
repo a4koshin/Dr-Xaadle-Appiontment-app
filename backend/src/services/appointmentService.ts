@@ -45,7 +45,7 @@ export const appointmentService = {
         notes: data.notes,
       },
       include: {
-        patient: { select: { fullName: true, phone: true } },
+        patient: { select: { id: true, fullName: true, phone: true } },
       },
     });
 
@@ -98,6 +98,7 @@ export const appointmentService = {
       include: {
         payment: true,
         prescription: { include: { medications: true } },
+        review: { select: { id: true } },
       },
       orderBy: { scheduledAt: 'desc' },
     });
