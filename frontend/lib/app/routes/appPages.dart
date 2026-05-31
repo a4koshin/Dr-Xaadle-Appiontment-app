@@ -2,7 +2,10 @@ import 'package:get/get.dart';
 import '../../screens/splash/splashPage.dart';
 import '../../screens/auth/loginPage.dart';
 import '../../screens/auth/registerPage.dart';
-import '../../screens/patient/homePage.dart';
+import '../../screens/auth/forgotPasswordPage.dart';
+import '../../screens/auth/resetPasswordPage.dart';
+import '../../screens/patient/patientShellPage.dart';
+import '../../screens/doctor/doctorShellPage.dart';
 import '../../screens/patient/doctorProfilePage.dart';
 import '../../screens/patient/availabilityPickerPage.dart';
 import '../../screens/patient/triageFormPage.dart';
@@ -14,11 +17,15 @@ import '../../screens/patient/notificationsPage.dart';
 import '../../screens/patient/prescriptionPage.dart';
 import '../../screens/patient/profilePage.dart';
 import '../../screens/patient/callPage.dart';
-import '../../screens/doctor/homePage.dart';
+import '../../screens/patient/reviewPage.dart';
+import '../../screens/patient/prescriptionHistoryPage.dart';
+import '../../screens/patient/paymentHistoryPage.dart';
+import '../../screens/patient/appointmentStatusPage.dart';
 import '../../screens/doctor/patientsPage.dart';
 import '../../screens/doctor/patientDetailPage.dart';
 import '../../screens/doctor/callPage.dart';
 import '../../screens/doctor/writePrescriptionPage.dart';
+import '../../screens/doctor/prescriptionReceiptPage.dart';
 import '../../screens/doctor/schedulePage.dart';
 import '../../screens/doctor/profilePage.dart';
 import '../../screens/doctor/servicesManagerPage.dart';
@@ -29,9 +36,11 @@ class AppPages {
     GetPage(name: AppRoutes.splash, page: () => const SplashPage()),
     GetPage(name: AppRoutes.login, page: () => const LoginPage()),
     GetPage(name: AppRoutes.register, page: () => const RegisterPage()),
+    GetPage(name: AppRoutes.forgotPassword, page: () => const ForgotPasswordPage()),
+    GetPage(name: AppRoutes.resetPassword, page: () => const ResetPasswordPage()),
 
     // Patient
-    GetPage(name: AppRoutes.patientHome, page: () => const PatientHomePage()),
+    GetPage(name: AppRoutes.patientHome, page: () => const PatientShellPage()),
     GetPage(
       name: AppRoutes.doctorProfile,
       page: () => const DoctorProfilePage(),
@@ -55,9 +64,22 @@ class AppPages {
       page: () => const PatientProfilePage(),
     ),
     GetPage(name: AppRoutes.patientCall, page: () => const PatientCallPage()),
+    GetPage(name: AppRoutes.review, page: () => const ReviewPage()),
+    GetPage(
+      name: AppRoutes.prescriptionHistory,
+      page: () => const PrescriptionHistoryPage(),
+    ),
+    GetPage(
+      name: AppRoutes.paymentHistory,
+      page: () => const PaymentHistoryPage(),
+    ),
+    GetPage(
+      name: AppRoutes.appointmentStatus,
+      page: () => const AppointmentStatusPage(),
+    ),
 
     // Doctor
-    GetPage(name: AppRoutes.doctorHome, page: () => const DoctorHomePage()),
+    GetPage(name: AppRoutes.doctorHome, page: () => const DoctorShellPage()),
     GetPage(
       name: AppRoutes.doctorPatients,
       page: () => const DoctorPatientsPage(),
@@ -70,6 +92,10 @@ class AppPages {
     GetPage(
       name: AppRoutes.writePrescription,
       page: () => const WritePrescriptionPage(),
+    ),
+    GetPage(
+      name: AppRoutes.prescriptionReceipt,
+      page: () => const PrescriptionReceiptPage(),
     ),
     GetPage(name: AppRoutes.doctorSchedule, page: () => const SchedulePage()),
     GetPage(
