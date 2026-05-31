@@ -26,6 +26,13 @@ export const notificationService = {
       data: { isRead: true },
     });
   },
+
+  markOneRead: async (id: string, userId: string) => {
+    const notification = await prisma.notification.findUnique({ where: { id } });
+    if (!notification) throw new Error('Notification not found.');
+    if (notification.userId !== userId) throw new Error('Access denied.');
+    return prisma.notification.update({ where: { id }, data: { isRead: true } });
+  },
 };
 
 export const createNotification = notificationService.createNotification;
