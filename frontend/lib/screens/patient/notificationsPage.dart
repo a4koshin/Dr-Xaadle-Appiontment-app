@@ -7,6 +7,7 @@ import '../../data/models/notificationModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/patientBottomNav.dart';
+import '../../controllers/navigationController.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -16,9 +17,8 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  final NotificationController _notificationController = Get.put(
-    NotificationController(),
-  );
+  final NotificationController _notificationController =
+      Get.find<NotificationController>();
 
   @override
   void initState() {
@@ -34,14 +34,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       appBar: AppBar(
         backgroundColor: AppColors.white,
         elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Get.back(),
-          child: const Icon(
-            Icons.arrow_back_ios_rounded,
-            color: AppColors.dark,
-            size: 20,
-          ),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(
           'Notifications',
           style: GoogleFonts.spaceGrotesk(
@@ -95,7 +88,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         );
       }),
-      bottomNavigationBar: const PatientBottomNav(currentIndex: 2),
+      bottomNavigationBar: const PatientBottomNav(currentIndex: 3),
     );
   }
 
@@ -222,52 +215,4 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return DateFormat('MMM d').format(dateTime);
   }
 
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: 2,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Get.offAllNamed(AppRoutes.patientHome);
-              break;
-            case 1:
-              Get.toNamed(AppRoutes.appointments);
-              break;
-            case 2:
-              break;
-            case 3:
-              Get.toNamed(AppRoutes.patientProfile);
-              break;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today_rounded),
-            label: 'Appointments',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_outlined),
-            activeIcon: Icon(Icons.notifications_rounded),
-            label: 'Notifications',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
-      ),
-    );
-  }
 }
