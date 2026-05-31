@@ -21,7 +21,9 @@ class _DoctorCallPageState extends State<DoctorCallPage> {
   void initState() {
     super.initState();
     if (appointmentId != null) {
-      _callController.fetchTokenAndJoin(appointmentId!);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _callController.fetchTokenAndJoin(appointmentId!);
+      });
     }
   }
 
@@ -129,7 +131,8 @@ class _DoctorCallPageState extends State<DoctorCallPage> {
 
   Widget _buildLocalVideo() {
     return Obx(() {
-      if (!_callController.isJoined.value || _callController.isVideoOff.value) {
+      if (!_callController.isPreviewReady.value ||
+          _callController.isVideoOff.value) {
         return const SizedBox.shrink();
       }
 
@@ -137,14 +140,21 @@ class _DoctorCallPageState extends State<DoctorCallPage> {
         top: 100,
         right: 16,
         child: Container(
-          width: 100,
-          height: 140,
+          width: 110,
+          height: 155,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: AppColors.white.withOpacity(0.3),
-              width: 1.5,
+              color: AppColors.primary.withOpacity(0.7),
+              width: 2,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
