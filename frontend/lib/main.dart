@@ -13,6 +13,8 @@ import 'controllers/callController.dart';
 import 'controllers/homeController.dart';
 import 'controllers/notificationController.dart';
 import 'controllers/doctorHomeController.dart';
+import 'controllers/reviewController.dart';
+import 'controllers/navigationController.dart';
 import 'core/network/apiClient.dart';
 
 void main() async {
@@ -43,6 +45,8 @@ class MyApp extends StatelessWidget {
         Get.put(HomeController());
         Get.put(NotificationController());
         Get.put(DoctorHomeController());
+        Get.put(ReviewController());
+        Get.put(NavigationController());
       }),
     );
   }
