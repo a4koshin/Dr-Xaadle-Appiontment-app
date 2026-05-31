@@ -14,7 +14,7 @@ class PaymentPage extends StatefulWidget {
 }
 
 class _PaymentPageState extends State<PaymentPage> {
-  final PaymentController _paymentController = Get.put(PaymentController());
+  final PaymentController _paymentController = Get.find<PaymentController>();
   final AppointmentController _appointmentController =
       Get.find<AppointmentController>();
 
