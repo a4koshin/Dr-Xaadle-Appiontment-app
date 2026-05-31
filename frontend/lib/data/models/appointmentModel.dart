@@ -18,6 +18,7 @@ class AppointmentModel {
   final PrescriptionModel? prescription;
   final PatientMinimal? patient;
   final CallSessionModel? callSession;
+  final bool hasReview;
 
   AppointmentModel({
     required this.id,
@@ -35,6 +36,7 @@ class AppointmentModel {
     this.prescription,
     this.patient,
     this.callSession,
+    this.hasReview = false,
   });
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
@@ -62,6 +64,7 @@ class AppointmentModel {
       callSession: json['callSession'] != null
           ? CallSessionModel.fromJson(json['callSession'])
           : null,
+      hasReview: json['review'] != null,
     );
   }
 
