@@ -11,4 +11,10 @@ class HomeRepository {
     final response = await ApiClient.dio.get(ApiEndpoints.doctorHome);
     return response.data;
   }
+
+  Future<Map<String, dynamic>> getDoctorEarnings(String period) async {
+    final response =
+        await ApiClient.dio.get(ApiEndpoints.doctorEarnings(period));
+    return response.data;
+  }
 }
