@@ -66,4 +66,10 @@ class AppointmentRepository {
         await ApiClient.dio.patch(ApiEndpoints.completeAppointment(id));
     return response.data;
   }
+
+  Future<Map<String, dynamic>> getPatientHistory(String patientId) async {
+    final response =
+        await ApiClient.dio.get(ApiEndpoints.patientHistory(patientId));
+    return response.data;
+  }
 }
