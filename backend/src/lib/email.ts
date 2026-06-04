@@ -147,6 +147,41 @@ export const sendDoctorReminderEmail = async (
   });
 };
 
+export const sendAppointmentConfirmationEmail = async (
+  email: string,
+  fullName: string,
+  scheduledAt: string,
+  doctorName: string,
+) => {
+  await transporter.sendMail({
+    from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
+    to: email,
+    subject: "Appointment Confirmed — Dr-xaadle",
+    html: `
+      <div style="margin:0;padding:20px;background:#f5f7fb;font-family:Arial,sans-serif;">
+        <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:35px 28px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
+          <h1 style="margin:0;font-size:26px;font-weight:800;color:#1e2b3c;">
+            Appointment Confirmed
+          </h1>
+
+          <p style="margin:20px 0;font-size:16px;line-height:1.6;color:#6b7280;">
+            Dear ${fullName}, your appointment with <strong>Dr. ${doctorName}</strong> has been approved.
+          </p>
+
+          <div style="background:#f0f4ff;border-radius:10px;padding:16px;margin:24px 0;text-align:left;">
+            <p style="margin:0 0 8px;font-size:14px;color:#6b7280;"><strong>Date &amp; time</strong></p>
+            <p style="margin:0;font-size:18px;font-weight:800;color:#1e2b3c;">${scheduledAt}</p>
+          </div>
+
+          <p style="font-size:14px;color:#9aa4b2;margin:0;">
+            Open the Dr-xaadle app when it's time for your video consultation.
+          </p>
+        </div>
+      </div>
+    `,
+  });
+};
+
 export const sendNewAppointmentEmail = async (
   doctorEmail: string,
   patientName: string,
