@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/doctorController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
-import '../../widgets/doctorBottomNav.dart';
 import '../../controllers/navigationController.dart';
 
 class SchedulePage extends StatefulWidget {
@@ -189,7 +188,6 @@ class _SchedulePageState extends State<SchedulePage> {
         padding: const EdgeInsets.all(20),
         child: _isEditing ? _buildEditMode() : _buildViewMode(),
       ),
-      bottomNavigationBar: const DoctorBottomNav(currentIndex: 3),
     );
   }
 
