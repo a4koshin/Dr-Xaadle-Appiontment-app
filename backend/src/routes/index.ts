@@ -8,6 +8,8 @@ import callRoutes from "./callRoutes";
 import homeRoutes from "./homeRoutes";
 import notificationRoutes from "./notificationRoutes";
 import reviewRoutes from "./reviewRoutes";
+import uploadRoutes from "./uploadRoutes";
+import patientRoutes from "./patientRoutes";
 
 const router = Router();
 
@@ -20,5 +22,7 @@ router.use("/calls", callRoutes);
 router.use("/home", homeRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/reviews", reviewRoutes);
+router.use("/upload", uploadRoutes);
+router.use("/patients", patientRoutes);
 
 export default router;
