@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
 import prisma from '../config/prisma';
+import { env } from '../config/env';
 import { hashPassword, comparePassword } from '../lib/password';
 import { generateToken, generateRefreshToken } from '../lib/jwt';
 import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
 import { Role } from '../generated/prisma/enums';
+
+const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
 export const RegisterSchema = z.object({
   fullName: z.string().min(2).max(100),
@@ -41,6 +46,11 @@ export const RefreshTokenSchema = z.object({
 
 export const LogoutSchema = z.object({
   refreshToken: z.string().min(1).optional(),
+  logoutAll: z.boolean().optional(),
+});
+
+export const GoogleAuthSchema = z.object({
+  idToken: z.string().min(1),
 });
 
 export type RegisterInput = z.infer<typeof RegisterSchema>;
@@ -84,9 +94,15 @@ export const authService = {
     const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
     const { token: refreshToken, expiresAt } = generateRefreshToken();
 
-    await prisma.refreshToken.create({
-      data: { userId: user.id, token: refreshToken, expiresAt },
-    });
+    await prisma.$transaction([
+      prisma.refreshToken.create({
+        data: { userId: user.id, token: refreshToken, expiresAt },
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { lastToken: accessToken },
+      }),
+    ]);
 
     if (user.email) {
       sendWelcomeEmail(user.email, user.fullName);
@@ -123,18 +139,47 @@ export const authService = {
     const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
     const { token: refreshToken, expiresAt } = generateRefreshToken();
 
-    await prisma.refreshToken.create({
-      data: { userId: user.id, token: refreshToken, expiresAt },
-    });
+    await prisma.$transaction([
+      prisma.refreshToken.create({
+        data: { userId: user.id, token: refreshToken, expiresAt },
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { lastToken: accessToken },
+      }),
+    ]);
 
     const { password: _pw, ...safeUser } = user;
     return { user: safeUser, accessToken, refreshToken };
   },
 
-  logout: async (refreshToken?: string) => {
-    if (refreshToken) {
+  logout: async (
+    userId: string,
+    accessToken?: string,
+    refreshToken?: string,
+    logoutAll?: boolean,
+  ) => {
+    const tokensToBlacklist = new Set<string>();
+    if (accessToken) tokensToBlacklist.add(accessToken);
+
+    if (logoutAll) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { lastToken: true },
+      });
+      if (user?.lastToken) tokensToBlacklist.add(user.lastToken);
+      await prisma.refreshToken.deleteMany({ where: { userId } });
+    } else if (refreshToken) {
       await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
     }
+
+    if (tokensToBlacklist.size > 0) {
+      await prisma.tokenBlacklist.createMany({
+        data: [...tokensToBlacklist].map((token) => ({ userId, token })),
+        skipDuplicates: true,
+      });
+    }
+
     return null;
   },
 
@@ -250,5 +295,109 @@ export const authService = {
     });
 
     return { message: 'Password reset successfully.' };
+  },
+
+  googleAuth: async (idToken: string) => {
+    if (!env.GOOGLE_CLIENT_ID) {
+      throw new Error('Google sign-in is not configured.');
+    }
+
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken,
+        audience: env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      throw new Error('Invalid Google token.');
+    }
+
+    if (!payload?.email) {
+      throw new Error('Google account must have a verified email.');
+    }
+
+    const email = payload.email.toLowerCase();
+    const fullName = payload.name?.trim() || email.split('@')[0];
+
+    let user = await prisma.user.findUnique({
+      where: { email },
+      include: {
+        doctorProfile: {
+          select: {
+            id: true,
+            userId: true,
+            bio: true,
+            specialization: true,
+            experienceYears: true,
+            rating: true,
+            consultationFee: true,
+            avatarUrl: true,
+            availability: { where: { isActive: true } },
+          },
+        },
+      },
+    });
+
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const hashedPassword = await hashPassword(randomPassword);
+
+      user = await prisma.user.create({
+        data: {
+          fullName,
+          email,
+          phone: '',
+          password: hashedPassword,
+          role: Role.PATIENT,
+        },
+        include: {
+          doctorProfile: {
+            select: {
+              id: true,
+              userId: true,
+              bio: true,
+              specialization: true,
+              experienceYears: true,
+              rating: true,
+              consultationFee: true,
+              avatarUrl: true,
+              availability: { where: { isActive: true } },
+            },
+          },
+        },
+      });
+
+      sendWelcomeEmail(email, fullName);
+    }
+
+    const token = generateToken({
+      id: user.id,
+      role: user.role,
+      phone: user.phone,
+    });
+    const { token: refreshToken, expiresAt } = generateRefreshToken();
+
+    await prisma.$transaction([
+      prisma.refreshToken.create({
+        data: { userId: user.id, token: refreshToken, expiresAt },
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { lastToken: token },
+      }),
+    ]);
+
+    const { password: _pw, ...safeUser } = user;
+
+    return {
+      user: safeUser,
+      token,
+      refreshToken,
+      isNewUser,
+    };
   },
 };
