@@ -3,10 +3,16 @@ import { reviewController } from "../controllers/reviewController";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { doctorOnly } from "../middlewares/roleMiddleware";
 import { validate } from "../middlewares/validateMiddleware";
-import { CreateReviewSchema } from "../services/reviewService";
+import { CreateReviewSchema, ReportReviewSchema } from "../services/reviewService";
 
 const router = Router();
 
+router.get(
+  "/reported",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  reviewController.getReported,
+);
 router.get("/", reviewController.getAll);
 router.post(
   "/",
@@ -14,6 +20,13 @@ router.post(
   doctorOnly("PATIENT"),
   validate(CreateReviewSchema),
   reviewController.create,
+);
+router.post(
+  "/:reviewId/report",
+  authMiddleware,
+  doctorOnly("PATIENT"),
+  validate(ReportReviewSchema),
+  reviewController.report,
 );
 
 export default router;
