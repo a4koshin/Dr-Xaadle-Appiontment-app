@@ -12,6 +12,12 @@ router.get(
   homeController.patientHome,
 );
 router.get(
+  "/doctor/earnings",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  homeController.doctorEarnings,
+);
+router.get(
   "/doctor",
   authMiddleware,
   doctorOnly("DOCTOR"),
