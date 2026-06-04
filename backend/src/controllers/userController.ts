@@ -38,7 +38,16 @@ export const authController = {
 
   logout: async (req: Request, res: Response) => {
     try {
-      await authService.logout(req.body?.refreshToken);
+      const authHeader = req.headers.authorization;
+      const accessToken =
+        authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : undefined;
+
+      await authService.logout(
+        req.user!.id,
+        accessToken,
+        req.body?.refreshToken,
+        req.body?.logoutAll === true,
+      );
 
       return res.status(200).json({
         success: true,
@@ -129,6 +138,25 @@ export const authController = {
       return res.status(200).json({
         success: true,
         message: result.message,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  googleAuth: async (req: Request, res: Response) => {
+    try {
+      const result = await authService.googleAuth(req.body.idToken);
+
+      return res.status(200).json({
+        success: true,
+        message: result.isNewUser
+          ? "Account created with Google."
+          : "Google sign-in successful.",
+        data: result,
       });
     } catch (error: any) {
       return res.status(400).json({
