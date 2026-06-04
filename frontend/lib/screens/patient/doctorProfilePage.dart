@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/doctorController.dart';
+import '../../controllers/reviewController.dart';
+import '../../core/network/apiClient.dart';
+import '../../core/network/apiEndpoints.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 
@@ -14,6 +17,10 @@ class DoctorProfilePage extends StatefulWidget {
 
 class _DoctorProfilePageState extends State<DoctorProfilePage> {
   final DoctorController _doctorController = Get.find<DoctorController>();
+  final ReviewController _reviewController = Get.find<ReviewController>();
+
+  final _reviewsLoading = false.obs;
+  final _reviews = <Map<String, dynamic>>[].obs;
 
   @override
   void initState() {
@@ -21,6 +28,68 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
     if (_doctorController.doctorProfile.value == null) {
       _doctorController.fetchDoctorProfile();
     }
+    _loadReviews();
+  }
+
+  Future<void> _loadReviews() async {
+    _reviewsLoading.value = true;
+    try {
+      final res = await ApiClient.dio.get(ApiEndpoints.reviews);
+      _reviews.value = (res.data['data'] as List<dynamic>)
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      _reviews.clear();
+    } finally {
+      _reviewsLoading.value = false;
+    }
+  }
+
+  void _showReportDialog(String reviewId) {
+    final reasonController = TextEditingController();
+
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Report Review',
+          style: GoogleFonts.spaceGrotesk(
+            fontWeight: FontWeight.w700,
+            color: AppColors.dark,
+          ),
+        ),
+        content: TextField(
+          controller: reasonController,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: 'Reason for report',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              final reason = reasonController.text.trim();
+              if (reason.length < 3) return;
+              Get.back();
+              final ok = await _reviewController.reportReview(
+                reviewId: reviewId,
+                reason: reason,
+              );
+              if (ok) await _loadReviews();
+            },
+            child: Text(
+              'Submit',
+              style: GoogleFonts.inter(
+                color: AppColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -228,6 +297,116 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                       value:
                           '\$${profile?.consultationFee.toStringAsFixed(2) ?? '5.00'}',
                     ),
+                  ],
+                ),
+              ),
+
+              // Reviews
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Patient Reviews',
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.dark,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Obx(() {
+                      if (_reviewsLoading.value) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (_reviews.isEmpty) {
+                        return Text(
+                          'No reviews yet.',
+                          style: GoogleFonts.inter(
+                            color: AppColors.textSecondary,
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        children: _reviews.map((review) {
+                          final patient = review['patient'] as Map?;
+                          return Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        patient?['fullName']?.toString() ??
+                                            'Patient',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.dark,
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      children: List.generate(
+                                        5,
+                                        (i) => Icon(
+                                          i < (review['rating'] as int? ?? 0)
+                                              ? Icons.star_rounded
+                                              : Icons.star_outline_rounded,
+                                          size: 16,
+                                          color: AppColors.warning,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      onPressed: () => _showReportDialog(
+                                        review['id'] as String,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.flag_outlined,
+                                        size: 18,
+                                        color: AppColors.error,
+                                      ),
+                                      tooltip: 'Report',
+                                    ),
+                                  ],
+                                ),
+                                if (review['comment'] != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    review['comment'].toString(),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    }),
                   ],
                 ),
               ),
