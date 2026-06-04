@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import prisma from '../config/prisma';
 import { sendPushNotification, FcmTitles } from '../lib/fcm';
-import { sendNewAppointmentEmail } from '../lib/email';
+import {
+  sendNewAppointmentEmail,
+  sendAppointmentConfirmationEmail,
+  sendAppointmentReminderEmail,
+} from '../lib/email';
 import { createNotification } from './notificationService';
 import { getIO } from '../config/socket';
+import { paymentService } from './paymentService';
 
 export const CreateAppointmentSchema = z.object({
   scheduledAt: z.string().datetime(),
@@ -13,7 +18,12 @@ export const CreateAppointmentSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
+export const RescheduleAppointmentSchema = z.object({
+  scheduledAt: z.string().datetime(),
+});
+
 export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
+export type RescheduleAppointmentInput = z.infer<typeof RescheduleAppointmentSchema>;
 
 export const appointmentService = {
   createAppointment: async (patientId: string, data: CreateAppointmentInput) => {
@@ -158,7 +168,7 @@ export const appointmentService = {
     const appt = await prisma.appointment.findUnique({
       where: { id },
       include: {
-        patient: { select: { fullName: true, fcmToken: true } },
+        patient: { select: { fullName: true, fcmToken: true, email: true } },
       },
     });
 
@@ -167,12 +177,40 @@ export const appointmentService = {
       throw new Error('Only pending appointments can be approved.');
     }
 
+    const doctor = await prisma.user.findFirst({
+      where: { role: 'DOCTOR' },
+      select: { fullName: true },
+    });
+
     const updated = await prisma.appointment.update({
       where: { id },
       data: { status: 'APPROVED' },
     });
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+    const doctorName = doctor?.fullName ?? 'Xaadle';
+
+    if (appt.patient.email) {
+      sendAppointmentConfirmationEmail(
+        appt.patient.email,
+        appt.patient.fullName,
+        scheduledStr,
+        doctorName,
+      ).catch(() => {});
+    }
+
+    const oneHourBefore =
+      appt.scheduledAt.getTime() - Date.now() - 60 * 60 * 1000;
+    if (oneHourBefore > 0 && appt.patient.email) {
+      setTimeout(() => {
+        sendAppointmentReminderEmail(
+          appt.patient.email!,
+          appt.patient.fullName,
+          scheduledStr,
+          60,
+        ).catch(() => {});
+      }, oneHourBefore);
+    }
 
     if (appt.patient.fcmToken) {
       sendPushNotification({
@@ -205,6 +243,7 @@ export const appointmentService = {
       where: { id },
       include: {
         patient: { select: { fullName: true, fcmToken: true } },
+        payment: { select: { status: true } },
       },
     });
 
@@ -239,6 +278,13 @@ export const appointmentService = {
     try {
       getIO().to(appt.patientId).emit('appointment:declined', { appointmentId: id });
     } catch (_) {}
+
+    // Auto-refund if payment was already collected
+    if (appt.payment?.status === 'SUCCESS') {
+      paymentService.refundPayment(id).catch((err) =>
+        console.error(`Auto-refund failed for appointment ${id}:`, err),
+      );
+    }
 
     return updated;
   },
@@ -311,5 +357,71 @@ export const appointmentService = {
       where: { id },
       data: { status: 'COMPLETED' },
     });
+  },
+
+  rescheduleAppointment: async (
+    id: string,
+    patientId: string,
+    data: RescheduleAppointmentInput,
+  ) => {
+    const appt = await prisma.appointment.findUnique({ where: { id } });
+
+    if (!appt) throw new Error('Appointment not found.');
+    if (appt.patientId !== patientId) throw new Error('Access denied.');
+    if (!['PENDING', 'APPROVED'].includes(appt.status)) {
+      throw new Error('Only pending or approved appointments can be rescheduled.');
+    }
+
+    const newScheduledAt = new Date(data.scheduledAt);
+
+    const conflict = await prisma.appointment.findFirst({
+      where: {
+        scheduledAt: newScheduledAt,
+        status: { in: ['PENDING', 'APPROVED'] },
+        NOT: { id },
+      },
+    });
+    if (conflict) throw new Error('This time slot is already booked.');
+
+    const updated = await prisma.appointment.update({
+      where: { id },
+      data: { scheduledAt: newScheduledAt, status: 'PENDING' },
+    });
+
+    const newScheduledStr = newScheduledAt.toLocaleString();
+
+    // Notify doctor (fire and forget)
+    (async () => {
+      const doctor = await prisma.user.findFirst({
+        where: { role: 'DOCTOR' },
+        select: { id: true, fcmToken: true },
+      });
+      if (!doctor) return;
+
+      if (doctor.fcmToken) {
+        sendPushNotification({
+          token: doctor.fcmToken,
+          title: FcmTitles.APPOINTMENT_RESCHEDULED,
+          body: `Appointment rescheduled to ${newScheduledStr}.`,
+          data: { appointmentId: id, type: 'APPOINTMENT_RESCHEDULED' },
+        });
+      }
+
+      createNotification({
+        userId: doctor.id,
+        appointmentId: id,
+        title: FcmTitles.APPOINTMENT_RESCHEDULED,
+        body: `Appointment rescheduled to ${newScheduledStr}.`,
+      });
+
+      try {
+        getIO().to(doctor.id).emit('appointment:rescheduled', {
+          appointmentId: id,
+          scheduledAt: newScheduledAt.toISOString(),
+        });
+      } catch (_) {}
+    })();
+
+    return updated;
   },
 };
