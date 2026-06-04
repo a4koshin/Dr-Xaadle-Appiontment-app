@@ -7,6 +7,10 @@ export const CreateReviewSchema = z.object({
   comment: z.string().max(1000).optional(),
 });
 
+export const ReportReviewSchema = z.object({
+  reason: z.string().min(3).max(500),
+});
+
 export type CreateReviewInput = z.infer<typeof CreateReviewSchema>;
 
 export const reviewService = {
@@ -62,5 +66,45 @@ export const reviewService = {
       },
       orderBy: { createdAt: "desc" },
     });
+  },
+
+  reportReview: async (
+    reviewId: string,
+    reportedBy: string,
+    reason: string,
+  ) => {
+    const review = await prisma.review.findUnique({ where: { id: reviewId } });
+    if (!review) throw new Error("Review not found.");
+
+    const existing = await prisma.report.findFirst({
+      where: { reviewId, reportedBy },
+    });
+    if (existing) throw new Error("You have already reported this review.");
+
+    return prisma.report.create({
+      data: { reviewId, reportedBy, reason },
+    });
+  },
+
+  getReportedReviews: async () => {
+    const reports = await prisma.report.findMany({
+      include: {
+        review: {
+          include: {
+            patient: { select: { id: true, fullName: true } },
+          },
+        },
+        reporter: { select: { id: true, fullName: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return reports.map((r) => ({
+      reportId: r.id,
+      reason: r.reason,
+      reportedAt: r.createdAt,
+      reportedBy: r.reporter,
+      review: r.review,
+    }));
   },
 };
