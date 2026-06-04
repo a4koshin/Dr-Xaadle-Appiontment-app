@@ -11,10 +11,12 @@ export const FcmTitles = {
   APPOINTMENT_APPROVED: "Appointment Approved ✅",
   APPOINTMENT_DECLINED: "Appointment Declined ❌",
   APPOINTMENT_CANCELLED: "Appointment Cancelled 🚫",
+  APPOINTMENT_RESCHEDULED: "Appointment Rescheduled 📅",
   NEW_APPOINTMENT: "New Appointment Booked 📅",
   PRESCRIPTION_READY: "Prescription Ready 💊",
   CALL_REMINDER: "Your Call is Starting Soon 📞",
   PAYMENT_CONFIRMED: "Payment Confirmed 🎉",
+  PAYMENT_REFUNDED: "Payment Refunded 💸",
   REMINDER_1H: "Appointment in 1 Hour ⏰",
   REMINDER_15M: "Appointment Starting Soon 🔔",
 } as const;
