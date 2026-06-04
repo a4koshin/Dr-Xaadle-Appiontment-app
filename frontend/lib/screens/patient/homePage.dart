@@ -6,7 +6,6 @@ import '../../controllers/homeController.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
-import '../../widgets/patientBottomNav.dart';
 import '../../widgets/connectivityBanner.dart';
 
 class PatientHomePage extends StatefulWidget {
@@ -138,7 +137,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
                       _buildTodaySlots(),
                       const SizedBox(height: 24),
                       _buildRecentPrescription(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 96),
                     ],
                   ),
                 ),
@@ -147,7 +146,6 @@ class _PatientHomePageState extends State<PatientHomePage> {
           ),
         ],
       ),
-      bottomNavigationBar: const PatientBottomNav(currentIndex: 0),
     );
   }
 
