@@ -7,7 +7,6 @@ import '../../controllers/authController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
-import '../../widgets/doctorBottomNav.dart';
 
 class DoctorHomePage extends StatefulWidget {
   const DoctorHomePage({super.key});
@@ -54,16 +53,13 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
                   _buildStatsRow(),
                   const SizedBox(height: 24),
                   _buildTodayAppointments(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 96),
                 ],
               ),
             ),
           );
         }),
       ),
-      bottomNavigationBar: const DoctorBottomNav(
-        currentIndex: 0,
-      ), // change index per page
     );
   }
 
