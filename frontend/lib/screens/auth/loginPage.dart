@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../widgets/socialLoginButton.dart';
+import '../../widgets/authFieldDecoration.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -48,73 +50,34 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 48),
-
-                // Logo
-                Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: AppColors.dark,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/images/logo.jpg',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ),
-
+                const SizedBox(height: 8),
+                authBackButton(onTap: () => Get.back()),
                 const SizedBox(height: 32),
-
-                // Title
                 Text(
-                  'Welcome back',
+                  'Welcome Back',
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                     color: AppColors.dark,
+                    height: 1.2,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
-                  'Sign in to your account',
+                  'Sign in to continue',
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     color: AppColors.textSecondary,
                   ),
                 ),
-
-                const SizedBox(height: 40),
-
-                // Phone field
-                Text(
-                  'Phone Number',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
-                  ),
-                ),
+                const SizedBox(height: 36),
+                authFieldLabel('Phone Number'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: InputDecoration(
-                    hintText: 'Enter your phone number',
-                    prefixIcon: const Icon(
-                      Icons.phone_outlined,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                  ),
+                  decoration: authFieldDecoration('+252-61XXXXXXX'),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Phone number is required';
@@ -125,45 +88,30 @@ class _LoginPageState extends State<LoginPage> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // Password field
-                Text(
-                  'Password',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
-                  ),
-                ),
+                authFieldLabel('Password'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: InputDecoration(
-                    hintText: 'Enter your password',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                    suffixIcon: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: AppColors.textHint,
-                        size: 20,
+                  decoration: authFieldDecoration('Enter your password')
+                      .copyWith(
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            );
+                          },
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: AppColors.textHint,
+                            size: 22,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Password is required';
@@ -171,16 +119,18 @@ class _LoginPageState extends State<LoginPage> {
                     return null;
                   },
                 ),
-
-                const SizedBox(height: 12),
-
-                // Forgot password
+                const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => Get.toNamed(AppRoutes.forgotPassword),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: Text(
-                      'Forgot password?',
+                      'Forgot Password?',
                       style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -189,66 +139,71 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 24),
-
-                // Error message
+                const SizedBox(height: 16),
                 Obx(() {
                   if (_authController.errorMessage.value.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.error.withOpacity(0.3),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.3),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      _authController.errorMessage.value,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: AppColors.error,
+                      child: Text(
+                        _authController.errorMessage.value,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: AppColors.error,
+                        ),
                       ),
                     ),
                   );
                 }),
-
-                // Login button
                 Obx(
-                  () => ElevatedButton(
-                    onPressed: _authController.isLoading.value ? null : _login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.dark,
-                      foregroundColor: AppColors.white,
-                      minimumSize: const Size(double.infinity, 54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  () => SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: _authController.isLoading.value
+                          ? null
+                          : _login,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        disabledBackgroundColor: AppColors.primary.withValues(
+                          alpha: 0.5,
+                        ),
                       ),
-                      disabledBackgroundColor: AppColors.dark.withOpacity(0.5),
-                    ),
-                    child: _authController.isLoading.value
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.white,
+                      child: _authController.isLoading.value
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.white,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              'Sign In',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          )
-                        : Text(
-                            'Sign In',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                    ),
                   ),
                 ),
 
@@ -274,40 +229,18 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 24),
 
-                // Google sign in button
-                OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 54),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset(
-                        'assets/images/google.png',
-                        width: 22,
-                        height: 22,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Continue with Google',
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.dark,
-                        ),
-                      ),
-                    ],
+                Obx(
+                  () => SocialLoginButton(
+                    onPressed: _authController.isLoading.value
+                        ? () {}
+                        : _authController.googleLogin,
+                    iconAsset: 'assets/images/google.svg',
+                    label: 'Continue with Google',
                   ),
                 ),
 
                 const SizedBox(height: 32),
 
-                // Register link
                 Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -326,7 +259,7 @@ class _LoginPageState extends State<LoginPage> {
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: AppColors.dark,
                           ),
                         ),
                       ),
