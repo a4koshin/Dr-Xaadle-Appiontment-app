@@ -2,6 +2,7 @@ class ApiEndpoints {
   // Auth
   static const String register = '/auth/register';
   static const String login = '/auth/login';
+  static const String googleAuth = '/auth/google';
   static const String logout = '/auth/logout';
   static const String refreshToken = '/auth/refresh';
   static const String me = '/auth/me';
@@ -17,6 +18,10 @@ class ApiEndpoints {
   static const String doctorServices = '/doctor/services';
   static String updateService(String id) => '/doctor/services/$id';
   static String deleteService(String id) => '/doctor/services/$id';
+
+  // Patients
+  static String patientHistory(String patientId) =>
+      '/patients/$patientId/history';
 
   // Appointments
   static const String createAppointment = '/appointments';
@@ -52,6 +57,8 @@ class ApiEndpoints {
   // Home
   static const String patientHome = '/home/patient';
   static const String doctorHome = '/home/doctor';
+  static String doctorEarnings(String period) =>
+      '/home/doctor/earnings?period=$period';
 
   // Notifications
   static const String notifications = '/notifications';
@@ -60,4 +67,6 @@ class ApiEndpoints {
 
   // Reviews
   static const String reviews = '/reviews';
+  static const String reportedReviews = '/reviews/reported';
+  static String reportReview(String reviewId) => '/reviews/$reviewId/report';
 }
