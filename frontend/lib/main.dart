@@ -14,6 +14,7 @@ import 'controllers/homeController.dart';
 import 'controllers/notificationController.dart';
 import 'controllers/doctorHomeController.dart';
 import 'controllers/reviewController.dart';
+import 'controllers/chatController.dart';
 import 'controllers/navigationController.dart';
 import 'core/network/apiClient.dart';
 
@@ -36,7 +37,7 @@ class MyApp extends StatelessWidget {
       initialRoute: AppRoutes.splash,
       getPages: AppPages.pages,
       initialBinding: BindingsBuilder(() {
-        Get.put(AuthController());
+        Get.put(AuthController(), permanent: true);
         Get.put(AppointmentController());
         Get.put(DoctorController());
         Get.put(PaymentController());
@@ -46,6 +47,7 @@ class MyApp extends StatelessWidget {
         Get.put(NotificationController());
         Get.put(DoctorHomeController());
         Get.put(ReviewController());
+        Get.put(ChatController(), permanent: true);
         Get.put(NavigationController());
       }),
     );
