@@ -3,7 +3,7 @@ import { appointmentController } from "../controllers/appointmentController";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { doctorOnly } from "../middlewares/roleMiddleware";
 import { validate } from "../middlewares/validateMiddleware";
-import { CreateAppointmentSchema } from "../services/appointmentService";
+import { CreateAppointmentSchema, RescheduleAppointmentSchema } from "../services/appointmentService";
 
 const router = Router();
 
@@ -16,5 +16,6 @@ router.patch("/:id/approve", authMiddleware, doctorOnly("DOCTOR"), appointmentCo
 router.patch("/:id/decline", authMiddleware, doctorOnly("DOCTOR"), appointmentController.decline);
 router.patch("/:id/cancel", authMiddleware, doctorOnly("PATIENT"), appointmentController.cancel);
 router.patch("/:id/complete", authMiddleware, doctorOnly("DOCTOR"), appointmentController.complete);
+router.patch("/:id/reschedule", authMiddleware, doctorOnly("PATIENT"), validate(RescheduleAppointmentSchema), appointmentController.reschedule);
 
 export default router;
