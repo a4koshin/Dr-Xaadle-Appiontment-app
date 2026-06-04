@@ -6,7 +6,6 @@ import '../../controllers/appointmentController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
-import '../../widgets/doctorBottomNav.dart';
 import '../../controllers/navigationController.dart';
 class DoctorPatientsPage extends StatefulWidget {
   const DoctorPatientsPage({super.key});
@@ -92,7 +91,6 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
           children: [_buildPendingList(), _buildAllList()],
         );
       }),
-      bottomNavigationBar: const DoctorBottomNav(currentIndex: 1),
     );
   }
 
