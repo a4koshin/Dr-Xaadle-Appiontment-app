@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import '../core/constants/appConstants.dart';
 import '../data/repositories/authRepository.dart';
 import '../data/models/userModel.dart';
 import '../core/storage/appStorage.dart';
@@ -9,6 +12,10 @@ import '../core/network/socketClient.dart';
 
 class AuthController extends GetxController {
   final AuthRepository _repository = AuthRepository();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    clientId: AppConstants.googleIosClientId,
+  );
 
   final isLoading = false.obs;
   final errorMessage = ''.obs;
@@ -17,7 +24,7 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    checkAuth();
+    // Splash (or login) calls checkAuth — avoid navigating twice on startup.
   }
 
   Future<void> checkAuth() async {
@@ -42,11 +49,11 @@ class AuthController extends GetxController {
     final phone = results[3];
     final email = results[4];
 
-    if (id != null && role != null && name != null && phone != null) {
+    if (id != null && role != null && name != null) {
       user.value = UserModel(
         id: id,
         fullName: name,
-        phone: phone,
+        phone: phone ?? '',
         role: role,
         email: email,
         createdAt: DateTime.now(),
@@ -111,26 +118,9 @@ class AuthController extends GetxController {
 
     try {
       final res = await _repository.login(phone: phone, password: password);
+      await _handleAuthResponse(res['data']);
 
-      final data = res['data'];
-      final token = data['accessToken'];
-      final refreshToken = data['refreshToken'];
-      final userData = UserModel.fromJson(data['user']);
-
-      await AppStorage.saveToken(token);
-      await AppStorage.saveRefreshToken(refreshToken);
-      await AppStorage.saveUser(
-        id: userData.id,
-        role: userData.role,
-        fullName: userData.fullName,
-        phone: userData.phone,
-        email: userData.email,
-      );
-
-      ApiClient.init();
-      user.value = userData;
-      SocketClient.instance.connect(userData.id);
-
+      final userData = user.value!;
       if (userData.isDoctor) {
         Get.offAllNamed(AppRoutes.doctorHome);
       } else {
@@ -143,9 +133,65 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<void> logout() async {
+  Future<void> googleLogin() async {
+    isLoading.value = true;
+    errorMessage.value = '';
+
     try {
-      await _repository.logout();
+      await _googleSignIn.signOut();
+
+      final account = await _googleSignIn.signIn();
+      if (account == null) {
+        isLoading.value = false;
+        return;
+      }
+
+      final googleAuth = await account.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw Exception('Could not get Google ID token.');
+      }
+
+      final res = await _repository.googleLogin(idToken);
+      await _handleAuthResponse(res['data']);
+
+      Get.offAllNamed(AppRoutes.patientHome);
+    } on PlatformException catch (e) {
+      if (e.code != 'sign_in_canceled') {
+        errorMessage.value = _parseError(e);
+      }
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> _handleAuthResponse(Map<String, dynamic> data) async {
+    final token = data['token'] as String? ?? data['accessToken'] as String;
+    final refreshToken = data['refreshToken'] as String?;
+    final userData = UserModel.fromJson(data['user']);
+
+    await AppStorage.saveToken(token);
+    if (refreshToken != null) {
+      await AppStorage.saveRefreshToken(refreshToken);
+    }
+    await AppStorage.saveUser(
+      id: userData.id,
+      role: userData.role,
+      fullName: userData.fullName,
+      phone: userData.phone,
+      email: userData.email,
+    );
+
+    ApiClient.init();
+    user.value = userData;
+    SocketClient.instance.connect(userData.id);
+  }
+
+  Future<void> logout({bool logoutAll = false}) async {
+    try {
+      await _repository.logout(logoutAll: logoutAll);
     } catch (_) {}
     SocketClient.instance.disconnect();
     await AppStorage.clearAll();
