@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../app/theme/appColors.dart';
 import '../../controllers/navigationController.dart';
+import '../../widgets/doctorBottomNav.dart';
 import 'homePage.dart';
 import 'patientsPage.dart';
 import 'schedulePage.dart';
@@ -20,7 +22,6 @@ class _DoctorShellPageState extends State<DoctorShellPage> {
   void initState() {
     super.initState();
     _nav = Get.find<NavigationController>();
-    _nav.doctorTabIndex.value = 0;
   }
 
   int _toStackIndex(int navIndex) {
@@ -39,15 +40,23 @@ class _DoctorShellPageState extends State<DoctorShellPage> {
   @override
   Widget build(BuildContext context) {
     return Obx(
-      () => IndexedStack(
-        index: _toStackIndex(_nav.doctorTabIndex.value),
-        children: const [
-          DoctorHomePage(),
-          DoctorPatientsPage(),
-          SchedulePage(),
-          DoctorProfileEditPage(),
-        ],
-      ),
+      () {
+        final tab = _nav.doctorTabIndex.value;
+        return Scaffold(
+          extendBody: true,
+          backgroundColor: AppColors.background,
+          body: IndexedStack(
+            index: _toStackIndex(tab),
+            children: const [
+              DoctorHomePage(),
+              DoctorPatientsPage(),
+              SchedulePage(),
+              DoctorProfileEditPage(),
+            ],
+          ),
+          bottomNavigationBar: DoctorBottomNav(currentIndex: tab),
+        );
+      },
     );
   }
 }
