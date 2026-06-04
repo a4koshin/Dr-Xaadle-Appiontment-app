@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "11321564602",
+    "project_id": "dr-xaadle-b980d",
+    "storage_bucket": "dr-xaadle-b980d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:11321564602:android:98a6d286b378c6c4349183",
+        "android_client_info": {
+          "package_name": "com.kooshin.drxaadle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbSW1TScxIvNdefnXIRjesVjeMqiDHYWM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
