@@ -10,13 +10,26 @@ import {
   ForgotPasswordSchema,
   ResetPasswordSchema,
   RefreshTokenSchema,
+  LogoutSchema,
+  GoogleAuthSchema,
 } from "../services/userService";
 
 const router = Router();
 
 router.post("/register", authRateLimit, validate(RegisterSchema), authController.register);
 router.post("/login", authRateLimit, validate(LoginSchema), authController.login);
-router.post("/logout", authController.logout);
+router.post(
+  "/google",
+  authRateLimit,
+  validate(GoogleAuthSchema),
+  authController.googleAuth,
+);
+router.post(
+  "/logout",
+  authMiddleware,
+  validate(LogoutSchema),
+  authController.logout,
+);
 router.post("/refresh", validate(RefreshTokenSchema), authController.refresh);
 router.get("/me", authMiddleware, authController.getMe);
 router.patch("/fcm-token", authMiddleware, validate(FcmTokenSchema), authController.updateFcmToken);
