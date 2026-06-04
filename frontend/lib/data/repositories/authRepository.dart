@@ -1,5 +1,6 @@
 import '../../core/network/apiClient.dart';
 import '../../core/network/apiEndpoints.dart';
+import '../../core/storage/appStorage.dart';
 
 class AuthRepository {
   Future<Map<String, dynamic>> register({
@@ -31,13 +32,28 @@ class AuthRepository {
     return response.data;
   }
 
+  Future<Map<String, dynamic>> googleLogin(String idToken) async {
+    final response = await ApiClient.dio.post(
+      ApiEndpoints.googleAuth,
+      data: {'idToken': idToken},
+    );
+    return response.data;
+  }
+
   Future<Map<String, dynamic>> getMe() async {
     final response = await ApiClient.dio.get(ApiEndpoints.me);
     return response.data;
   }
 
-  Future<void> logout() async {
-    await ApiClient.dio.post(ApiEndpoints.logout);
+  Future<void> logout({bool logoutAll = false}) async {
+    final refreshToken = await AppStorage.getRefreshToken();
+    await ApiClient.dio.post(
+      ApiEndpoints.logout,
+      data: {
+        if (refreshToken != null) 'refreshToken': refreshToken,
+        'logoutAll': logoutAll,
+      },
+    );
   }
 
   Future<void> updateFcmToken(String token) async {
