@@ -3,18 +3,21 @@ model User {
   fullName  String
   phone     String   @unique
   email     String?  @unique
-  password  String
-  role      Role     @default(PATIENT)
-  fcmToken  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  password   String
+  role       Role     @default(PATIENT)
+  fcmToken   String?
+  lastToken  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  doctorProfile DoctorProfile?
-  appointments  Appointment[]  @relation("PatientAppointments")
-  payments      Payment[]
-  notifications Notification[]
-  refreshTokens RefreshToken[]
-  reviews       Review[]       @relation("PatientReviews")
+  doctorProfile  DoctorProfile?
+  appointments   Appointment[]      @relation("PatientAppointments")
+  payments       Payment[]
+  notifications  Notification[]
+  refreshTokens  RefreshToken[]
+  reviews        Review[]           @relation("PatientReviews")
+  reports        Report[]           @relation("UserReports")
+  tokenBlacklist TokenBlacklist[]
 
   @@map("users")
 }
