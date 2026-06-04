@@ -71,4 +71,23 @@ export const paymentController = {
       });
     }
   },
+
+  refund: async (req: Request, res: Response) => {
+    try {
+      const result = await paymentService.refundPayment(
+        req.params.appointmentId as string,
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Payment refunded.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
 };
