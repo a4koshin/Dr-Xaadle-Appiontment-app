@@ -99,4 +99,43 @@ export const homeService = {
       todayAppointments,
     };
   },
+
+  getDoctorEarnings: async (period: "week" | "month" | "all") => {
+    const now = new Date();
+    let paidAtGte: Date | undefined;
+
+    if (period === "week") {
+      paidAtGte = new Date(now);
+      paidAtGte.setDate(paidAtGte.getDate() - 7);
+    } else if (period === "month") {
+      paidAtGte = new Date(now);
+      paidAtGte.setMonth(paidAtGte.getMonth() - 1);
+    }
+
+    const payments = await prisma.payment.findMany({
+      where: {
+        status: "SUCCESS",
+        paidAt: {
+          not: null,
+          ...(paidAtGte ? { gte: paidAtGte } : {}),
+        },
+      },
+      include: {
+        patient: { select: { fullName: true } },
+      },
+      orderBy: { paidAt: "desc" },
+    });
+
+    const breakdown = payments.map((p) => ({
+      date: p.paidAt!,
+      amount: p.amount,
+      patientName: p.patient.fullName,
+    }));
+
+    return {
+      totalEarnings: payments.reduce((sum, p) => sum + p.amount, 0),
+      appointmentCount: payments.length,
+      breakdown,
+    };
+  },
 };
