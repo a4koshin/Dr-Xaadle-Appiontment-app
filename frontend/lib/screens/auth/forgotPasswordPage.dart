@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
+import '../../widgets/authFieldDecoration.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -40,187 +41,57 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 16),
-
-                // Back button
-                GestureDetector(
-                  onTap: () => Get.back(),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_rounded,
-                      color: AppColors.dark,
-                      size: 18,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 40),
-
-                // Icon
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Icon(
-                    Icons.lock_reset_rounded,
-                    color: AppColors.primary,
-                    size: 30,
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                Text(
-                  'Forgot Password?',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.dark,
-                  ),
-                ),
-
                 const SizedBox(height: 8),
-
+                authBackButton(onTap: () => Get.back()),
+                const SizedBox(height: 32),
+                Text('Forgot Password?', style: authTitleStyle),
+                const SizedBox(height: 8),
                 Text(
-                  'Enter your email address and we\'ll send\nyou a 6-digit reset code.',
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    color: AppColors.textSecondary,
-                    height: 1.5,
-                  ),
+                  'Enter your email address and we\'ll send you a 6-digit reset code.',
+                  style: authSubtitleStyle,
                 ),
-
-                const SizedBox(height: 40),
-
-                // Email field label
-                Text(
-                  'Email Address',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
-                  ),
-                ),
+                const SizedBox(height: 36),
+                authFieldLabel('Email'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your email address',
-                    prefixIcon: Icon(
-                      Icons.email_outlined,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    color: AppColors.dark,
                   ),
+                  decoration: authFieldDecoration('your@email.com'),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Email is required';
                     }
-                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+                    if (!GetUtils.isEmail(value)) {
                       return 'Enter a valid email address';
                     }
                     return null;
                   },
                 ),
-
-                const SizedBox(height: 24),
-
-                // Error message
+                const SizedBox(height: 28),
                 Obx(() {
                   if (_authController.errorMessage.value.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.error.withOpacity(0.3)),
-                    ),
-                    child: Text(
-                      _authController.errorMessage.value,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: AppColors.error,
-                      ),
-                    ),
-                  );
+                  return authErrorBanner(_authController.errorMessage.value);
                 }),
-
-                // Send button
                 Obx(
-                  () => ElevatedButton(
-                    onPressed: _authController.isLoading.value ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.dark,
-                      foregroundColor: AppColors.white,
-                      minimumSize: const Size(double.infinity, 54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      disabledBackgroundColor: AppColors.dark.withOpacity(0.5),
-                    ),
-                    child: _authController.isLoading.value
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.white,
-                              ),
-                            ),
-                          )
-                        : Text(
-                            'Send Reset Code',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  () => authPrimaryButton(
+                    isLoading: _authController.isLoading.value,
+                    onPressed: _submit,
+                    label: 'Send Reset Code',
                   ),
                 ),
-
                 const SizedBox(height: 32),
-
-                Center(
-                  child: GestureDetector(
-                    onTap: () => Get.back(),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.arrow_back_rounded,
-                          size: 16,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Back to Sign In',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                authFooterLink(
+                  prompt: 'Remember your password? ',
+                  action: 'Sign In',
+                  onTap: () => Get.back(),
                 ),
+                const SizedBox(height: 32),
               ],
             ),
           ),
