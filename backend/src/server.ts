@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import app from './app';
 import { initIO } from './config/socket';
 import { initSocket } from './socket/socketHandler';
+import { initChatSocket } from './socket/chatHandler';
 import { startReminderJobs } from './jobs/reminderJob';
 
 dotenv.config();
@@ -21,6 +22,7 @@ const io = new Server(server, {
 
 initIO(io);
 initSocket(io);
+initChatSocket(io);
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
