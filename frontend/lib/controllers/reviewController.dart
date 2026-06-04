@@ -43,6 +43,34 @@ class ReviewController extends GetxController {
     }
   }
 
+  Future<bool> reportReview({
+    required String reviewId,
+    required String reason,
+  }) async {
+    isSubmitting.value = true;
+    errorMessage.value = '';
+
+    try {
+      await ApiClient.dio.post(
+        ApiEndpoints.reportReview(reviewId),
+        data: {'reason': reason},
+      );
+      Get.snackbar(
+        'Reported',
+        'Thank you. This review has been reported.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.dark,
+        colorText: AppColors.white,
+      );
+      return true;
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+      return false;
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
   String _parseError(dynamic e) {
     try {
       return e.response?.data['message'] ?? 'Something went wrong.';
