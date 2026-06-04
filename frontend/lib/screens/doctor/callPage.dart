@@ -3,8 +3,11 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import '../../controllers/callController.dart';
+import '../../controllers/chatController.dart';
+import '../../controllers/authController.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../app/theme/appColors.dart';
+import '../../widgets/callChatPanel.dart';
 
 class DoctorCallPage extends StatefulWidget {
   const DoctorCallPage({super.key});
@@ -15,6 +18,8 @@ class DoctorCallPage extends StatefulWidget {
 
 class _DoctorCallPageState extends State<DoctorCallPage> {
   final CallController _callController = Get.find<CallController>();
+  final ChatController _chatController = Get.find<ChatController>();
+  final AuthController _authController = Get.find<AuthController>();
   final String? appointmentId = Get.arguments as String?;
 
   @override
@@ -23,8 +28,18 @@ class _DoctorCallPageState extends State<DoctorCallPage> {
     if (appointmentId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _callController.fetchTokenAndJoin(appointmentId!);
+        final userId = _authController.user.value?.id;
+        if (userId != null) {
+          _chatController.connect(appointmentId!, userId);
+        }
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _chatController.disconnect();
+    super.dispose();
   }
 
   @override
@@ -61,6 +76,8 @@ class _DoctorCallPageState extends State<DoctorCallPage> {
 
             // Bottom controls
             _buildControls(),
+
+            const CallChatPanel(),
           ],
         );
       }),
@@ -280,6 +297,16 @@ class _DoctorCallPageState extends State<DoctorCallPage> {
                         color: AppColors.white,
                         size: 28,
                       ),
+                    ),
+                  ),
+
+                  // Chat
+                  Obx(
+                    () => _buildControlButton(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      label: 'Chat',
+                      onTap: _chatController.togglePanel,
+                      isActive: _chatController.isPanelOpen.value,
                     ),
                   ),
 
