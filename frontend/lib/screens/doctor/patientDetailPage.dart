@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/appointmentController.dart';
+import '../../data/models/appointmentModel.dart';
 import '../../data/models/prescriptionModel.dart';
+import '../../data/repositories/appointmentRepository.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 
@@ -17,13 +19,39 @@ class PatientDetailPage extends StatefulWidget {
 class _PatientDetailPageState extends State<PatientDetailPage> {
   final AppointmentController _appointmentController =
       Get.find<AppointmentController>();
+  final AppointmentRepository _appointmentRepository = AppointmentRepository();
   final String? appointmentId = Get.arguments as String?;
+
+  final _historyLoading = false.obs;
+  final _patientHistory = <AppointmentModel>[].obs;
 
   @override
   void initState() {
     super.initState();
     if (appointmentId != null) {
-      _appointmentController.fetchAppointmentById(appointmentId!);
+      _appointmentController.fetchAppointmentById(appointmentId!).then((_) {
+        final patientId =
+            _appointmentController.selectedAppointment.value?.patientId;
+        if (patientId != null) {
+          _loadPatientHistory(patientId);
+        }
+      });
+    }
+  }
+
+  Future<void> _loadPatientHistory(String patientId) async {
+    _historyLoading.value = true;
+    try {
+      final res = await _appointmentRepository.getPatientHistory(patientId);
+      final list = res['data'] as List<dynamic>;
+      _patientHistory.value = list
+          .map((e) => AppointmentModel.fromJson(e as Map<String, dynamic>))
+          .where((a) => a.prescription != null)
+          .toList();
+    } catch (_) {
+      _patientHistory.clear();
+    } finally {
+      _historyLoading.value = false;
     }
   }
 
@@ -309,6 +337,57 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
 
               const SizedBox(height: 20),
 
+              // Medical history
+              _buildSectionTitle('Medical History'),
+              const SizedBox(height: 10),
+              Obx(() {
+                if (_historyLoading.value) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  );
+                }
+
+                if (_patientHistory.isEmpty) {
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      'No past prescriptions on record.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: _patientHistory.map((past) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildHistoryPrescriptionCard(
+                        past.prescription!,
+                        past.scheduledAt,
+                      ),
+                    );
+                  }).toList(),
+                );
+              }),
+
+              const SizedBox(height: 20),
+
               // Payment info
               if (appointment.payment != null) ...[
                 _buildSectionTitle('Payment'),
@@ -476,6 +555,93 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
           ),
         );
       }),
+    );
+  }
+
+  Widget _buildHistoryPrescriptionCard(
+    PrescriptionModel prescription,
+    DateTime appointmentDate,
+  ) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.history_rounded,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        prescription.diagnosis,
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.dark,
+                        ),
+                      ),
+                      Text(
+                        DateFormat('EEEE, MMM d, yyyy').format(appointmentDate),
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (prescription.medications.isNotEmpty) ...[
+            const Divider(color: AppColors.border, height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Medications',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...prescription.medications.map(
+                    (med) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        '• ${med.name} — ${med.dosage}, ${med.frequency}',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: AppColors.dark,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
