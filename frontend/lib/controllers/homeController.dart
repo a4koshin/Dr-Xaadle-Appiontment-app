@@ -32,6 +32,13 @@ class HomeController extends GetxController {
   final dailyEarnings = 0.0.obs;
   final todayAppointments = <AppointmentModel>[].obs;
 
+  // Doctor earnings dashboard
+  final earningsPeriod = 'week'.obs;
+  final isEarningsLoading = false.obs;
+  final totalEarnings = 0.0.obs;
+  final earningsAppointmentCount = 0.obs;
+  final earningsBreakdown = <Map<String, dynamic>>[].obs;
+
 
   Future<void> fetchPatientHome() async {
     if (!_patientLoaded) isLoading.value = true;
@@ -79,6 +86,26 @@ class HomeController extends GetxController {
     }
   }
 
+  Future<void> fetchDoctorEarnings([String? period]) async {
+    final p = period ?? earningsPeriod.value;
+    earningsPeriod.value = p;
+    isEarningsLoading.value = true;
+
+    try {
+      final res = await _repository.getDoctorEarnings(p);
+      final data = res['data'];
+      totalEarnings.value = (data['totalEarnings'] ?? 0.0).toDouble();
+      earningsAppointmentCount.value = data['appointmentCount'] ?? 0;
+      earningsBreakdown.value = (data['breakdown'] as List<dynamic>? ?? [])
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+    } finally {
+      isEarningsLoading.value = false;
+    }
+  }
+
   Future<void> fetchDoctorHome() async {
     if (!_doctorLoaded) isLoading.value = true;
     errorMessage.value = '';
@@ -98,6 +125,7 @@ class HomeController extends GetxController {
           .map((e) => AppointmentModel.fromJson(e))
           .toList();
       _doctorLoaded = true;
+      fetchDoctorEarnings(earningsPeriod.value);
     } catch (e) {
       errorMessage.value = _parseError(e);
     } finally {
