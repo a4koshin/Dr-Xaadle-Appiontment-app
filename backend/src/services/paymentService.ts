@@ -220,4 +220,59 @@ export const paymentService = {
 
     return payment;
   },
+
+  refundPayment: async (appointmentId: string) => {
+    const payment = await prisma.payment.findUnique({
+      where: { appointmentId },
+      include: {
+        patient: { select: { id: true, fcmToken: true } },
+      },
+    });
+
+    if (!payment) throw new Error('Payment not found.');
+    if (payment.status !== 'SUCCESS') {
+      throw new Error('Only successful payments can be refunded.');
+    }
+
+    /**
+     * ── REFUND GATEWAY INTEGRATION POINT ───────────────────────────────────
+     *
+     * Hormuud EVC+:
+     *   POST https://api.hormuud.com/api/EvcPlus/reversal
+     *   Body: { transactionId: payment.transactionId, amount: payment.amount }
+     *
+     * Somtel E-Dahab:
+     *   POST https://api.somtel.com/edahab/refund
+     *   Body: { transactionRef: payment.reference, amount: payment.amount }
+     *
+     * ───────────────────────────────────────────────────────────────────────
+     */
+
+    const updated = await prisma.payment.update({
+      where: { appointmentId },
+      data: { status: 'REFUNDED' },
+    });
+
+    if (payment.patient.fcmToken) {
+      sendPushNotification({
+        token: payment.patient.fcmToken,
+        title: FcmTitles.PAYMENT_REFUNDED,
+        body: `Your payment of $${payment.amount} has been refunded.`,
+        data: { appointmentId, type: 'PAYMENT_REFUNDED' },
+      });
+    }
+
+    createNotification({
+      userId: payment.patient.id,
+      appointmentId,
+      title: FcmTitles.PAYMENT_REFUNDED,
+      body: `Your payment of $${payment.amount} has been refunded.`,
+    });
+
+    try {
+      getIO().to(payment.patient.id).emit('payment:refunded', { appointmentId });
+    } catch (_) {}
+
+    return updated;
+  },
 };
