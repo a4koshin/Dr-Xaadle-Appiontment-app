@@ -7,6 +7,7 @@ import '../app/routes/appRoutes.dart';
 import '../controllers/appointmentController.dart';
 import '../controllers/navigationController.dart';
 import '../data/models/appointmentModel.dart';
+import 'glassBottomNavShell.dart';
 
 class DoctorBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -46,112 +47,40 @@ class DoctorBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: const Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.dark.withOpacity(0.07),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
+    return GlassBottomNavShell(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          glassNavTab(
+            active: currentIndex == 0,
+            outIcon: Icons.home_outlined,
+            inIcon: Icons.home_rounded,
+            label: 'Home',
+            onTap: () => _navigate(0),
+          ),
+          glassNavTab(
+            active: currentIndex == 1,
+            outIcon: Icons.people_outline_rounded,
+            inIcon: Icons.people_rounded,
+            label: 'Patients',
+            onTap: () => _navigate(1),
+          ),
+          glassNavCallTab(onTap: _onCallTap),
+          glassNavTab(
+            active: currentIndex == 3,
+            outIcon: Icons.calendar_today_outlined,
+            inIcon: Icons.calendar_today_rounded,
+            label: 'Schedule',
+            onTap: () => _navigate(3),
+          ),
+          glassNavTab(
+            active: currentIndex == 4,
+            outIcon: Icons.person_outline_rounded,
+            inIcon: Icons.person_rounded,
+            label: 'Profile',
+            onTap: () => _navigate(4),
           ),
         ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              _buildItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-              _buildItem(1, Icons.people_outline_rounded, Icons.people_rounded, 'Patients'),
-              _buildCallButton(),
-              _buildItem(3, Icons.calendar_today_outlined, Icons.calendar_today_rounded, 'Schedule'),
-              _buildItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildItem(int index, IconData outIcon, IconData inIcon, String label) {
-    final active = currentIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _navigate(index),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-              decoration: BoxDecoration(
-                color: active ? AppColors.primary.withOpacity(0.1) : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Icon(
-                active ? inIcon : outIcon,
-                color: active ? AppColors.primary : AppColors.textHint,
-                size: 22,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                color: active ? AppColors.primary : AppColors.textHint,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCallButton() {
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _onCallTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.38),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.videocam_rounded,
-                color: AppColors.white,
-                size: 25,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Call',
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
