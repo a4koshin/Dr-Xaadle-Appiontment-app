@@ -6,7 +6,6 @@ import '../../controllers/appointmentController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
-import '../../widgets/patientBottomNav.dart';
 
 class PrescriptionHistoryPage extends StatefulWidget {
   const PrescriptionHistoryPage({super.key});
@@ -115,7 +114,6 @@ class _PrescriptionHistoryPageState extends State<PrescriptionHistoryPage> {
           ),
         );
       }),
-      bottomNavigationBar: const PatientBottomNav(currentIndex: 0),
     );
   }
 
