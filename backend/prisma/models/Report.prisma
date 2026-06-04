@@ -1,0 +1,12 @@
+model Report {
+  id         String   @id @default(cuid())
+  reviewId   String
+  reportedBy String
+  reason     String
+  createdAt  DateTime @default(now())
+
+  review   Review @relation(fields: [reviewId], references: [id])
+  reporter User   @relation("UserReports", fields: [reportedBy], references: [id])
+
+  @@map("reports")
+}
