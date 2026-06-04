@@ -34,5 +34,11 @@ router.get(
   doctorOnly("PATIENT"),
   paymentController.getReceipt,
 );
+router.post(
+  "/:appointmentId/refund",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  paymentController.refund,
+);
 
 export default router;
