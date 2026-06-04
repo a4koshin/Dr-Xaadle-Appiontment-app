@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
+import '../../widgets/authFieldDecoration.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -47,6 +48,20 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     }
   }
 
+  Widget _visibilityToggle({
+    required bool obscure,
+    required VoidCallback onToggle,
+  }) {
+    return IconButton(
+      onPressed: onToggle,
+      icon: Icon(
+        obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        color: AppColors.textHint,
+        size: 22,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -59,89 +74,29 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 16),
-
-                // Back button
-                GestureDetector(
-                  onTap: () => Get.back(),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_rounded,
-                      color: AppColors.dark,
-                      size: 18,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 40),
-
-                // Icon
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Icon(
-                    Icons.mark_email_read_outlined,
-                    color: AppColors.success,
-                    size: 30,
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                Text(
-                  'Check your email',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.dark,
-                  ),
-                ),
-
                 const SizedBox(height: 8),
-
+                authBackButton(onTap: () => Get.back()),
+                const SizedBox(height: 32),
+                Text('Reset Password', style: authTitleStyle),
+                const SizedBox(height: 8),
                 RichText(
                   text: TextSpan(
-                    style: GoogleFonts.inter(
-                      fontSize: 15,
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
+                    style: authSubtitleStyle,
                     children: [
-                      const TextSpan(text: 'We sent a 6-digit code to\n'),
+                      const TextSpan(text: 'We sent a 6-digit code to '),
                       TextSpan(
-                        text: _email,
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
+                        text: _email.isNotEmpty ? _email : 'your email',
+                        style: authSubtitleStyle.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.dark,
                         ),
                       ),
+                      const TextSpan(text: '. Enter it below with your new password.'),
                     ],
                   ),
                 ),
-
-                const SizedBox(height: 40),
-
-                // Reset code field
-                Text(
-                  'Reset Code',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
-                  ),
-                ),
+                const SizedBox(height: 36),
+                authFieldLabel('Reset Code'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _codeController,
@@ -151,20 +106,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     LengthLimitingTextInputFormatter(6),
                   ],
                   style: GoogleFonts.spaceGrotesk(
-                    fontSize: 22,
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: AppColors.dark,
-                    letterSpacing: 6,
+                    letterSpacing: 8,
                   ),
                   textAlign: TextAlign.center,
-                  decoration: const InputDecoration(
-                    hintText: '000000',
-                    prefixIcon: Icon(
-                      Icons.pin_outlined,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                  ),
+                  decoration: authFieldDecoration('000000'),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Reset code is required';
@@ -175,41 +123,19 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // New password field
-                Text(
-                  'New Password',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
-                  ),
-                ),
+                authFieldLabel('New Password'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: InputDecoration(
-                    hintText: 'Enter new password',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                    suffixIcon: IconButton(
-                      onPressed: () {
+                  decoration: authFieldDecoration('Create a password').copyWith(
+                    suffixIcon: _visibilityToggle(
+                      obscure: _obscurePassword,
+                      onToggle: () {
                         setState(() => _obscurePassword = !_obscurePassword);
                       },
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: AppColors.textHint,
-                        size: 20,
-                      ),
                     ),
                   ),
                   validator: (value) {
@@ -219,44 +145,29 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters';
                     }
+                    if (!value.contains(RegExp(r'[A-Z]'))) {
+                      return 'Must contain at least one uppercase letter';
+                    }
+                    if (!value.contains(RegExp(r'[0-9]'))) {
+                      return 'Must contain at least one number';
+                    }
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // Confirm password field
-                Text(
-                  'Confirm Password',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
-                  ),
-                ),
+                authFieldLabel('Confirm Password'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _confirmController,
                   obscureText: _obscureConfirm,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: InputDecoration(
-                    hintText: 'Confirm your new password',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                    suffixIcon: IconButton(
-                      onPressed: () {
+                  decoration: authFieldDecoration('Confirm your password')
+                      .copyWith(
+                    suffixIcon: _visibilityToggle(
+                      obscure: _obscureConfirm,
+                      onToggle: () {
                         setState(() => _obscureConfirm = !_obscureConfirm);
                       },
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: AppColors.textHint,
-                        size: 20,
-                      ),
                     ),
                   ),
                   validator: (value) {
@@ -269,81 +180,28 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     return null;
                   },
                 ),
-
-                const SizedBox(height: 24),
-
-                // Error message
+                const SizedBox(height: 28),
                 Obx(() {
                   if (_authController.errorMessage.value.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: AppColors.error.withOpacity(0.3)),
-                    ),
-                    child: Text(
-                      _authController.errorMessage.value,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: AppColors.error,
-                      ),
-                    ),
-                  );
+                  return authErrorBanner(_authController.errorMessage.value);
                 }),
-
-                // Reset button
                 Obx(
-                  () => ElevatedButton(
-                    onPressed: _authController.isLoading.value ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.dark,
-                      foregroundColor: AppColors.white,
-                      minimumSize: const Size(double.infinity, 54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      disabledBackgroundColor: AppColors.dark.withOpacity(0.5),
-                    ),
-                    child: _authController.isLoading.value
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.white,
-                              ),
-                            ),
-                          )
-                        : Text(
-                            'Reset Password',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  () => authPrimaryButton(
+                    isLoading: _authController.isLoading.value,
+                    onPressed: _submit,
+                    label: 'Reset Password',
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                // Didn't receive code
                 Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         "Didn't receive the code? ",
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: authSubtitleStyle.copyWith(fontSize: 14),
                       ),
                       GestureDetector(
                         onTap: () {
@@ -362,7 +220,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 32),
               ],
             ),
