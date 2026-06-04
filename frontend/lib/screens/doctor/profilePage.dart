@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
+import '../../widgets/logoutDialog.dart';
 import '../../controllers/doctorController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
-import '../../widgets/doctorBottomNav.dart';
 import '../../controllers/navigationController.dart';
 
 class DoctorProfileEditPage extends StatefulWidget {
@@ -259,53 +259,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                   iconColor: AppColors.error,
                   labelColor: AppColors.error,
                   showArrow: false,
-                  onTap: () {
-                    Get.dialog(
-                      AlertDialog(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        title: Text(
-                          'Logout',
-                          style: GoogleFonts.spaceGrotesk(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.dark,
-                          ),
-                        ),
-                        content: Text(
-                          'Are you sure you want to logout?',
-                          style: GoogleFonts.inter(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Get.back(),
-                            child: Text(
-                              'Cancel',
-                              style: GoogleFonts.inter(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Get.back();
-                              _authController.logout();
-                            },
-                            child: Text(
-                              'Logout',
-                              style: GoogleFonts.inter(
-                                color: AppColors.error,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                  onTap: () => showLogoutDialog(_authController),
                 ),
               ),
 
@@ -314,7 +268,6 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
           ),
         );
       }),
-      bottomNavigationBar: const DoctorBottomNav(currentIndex: 4),
     );
   }
 
