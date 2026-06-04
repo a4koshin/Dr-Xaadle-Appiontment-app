@@ -3,7 +3,8 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
-import '../../app/routes/appRoutes.dart';
+import '../../widgets/socialLoginButton.dart';
+import '../../widgets/authFieldDecoration.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -15,22 +16,19 @@ class RegisterPage extends StatefulWidget {
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _fullNameController = TextEditingController();
-  final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _obscureConfirm = true;
 
   final AuthController _authController = Get.find<AuthController>();
 
   @override
   void dispose() {
     _fullNameController.dispose();
-    _phoneController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -59,66 +57,34 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 48),
-
-                // Logo
-                Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: AppColors.dark,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/images/logo.jpg',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ),
-
+                const SizedBox(height: 8),
+                authBackButton(onTap: () => Get.back()),
                 const SizedBox(height: 32),
-
-                // Title
                 Text(
-                  'Create account',
+                  'Create Account',
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                     color: AppColors.dark,
+                    height: 1.2,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
-                  'Book your first appointment today',
+                  'Sign up to get started',
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     color: AppColors.textSecondary,
                   ),
                 ),
-
-                const SizedBox(height: 40),
-
-                // Full name
-                _buildLabel('Full Name'),
+                const SizedBox(height: 36),
+                authFieldLabel('Full Name'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _fullNameController,
                   textCapitalization: TextCapitalization.words,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your full name',
-                    prefixIcon: Icon(
-                      Icons.person_outline_rounded,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                  ),
+                  decoration: authFieldDecoration('John Doe'),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Full name is required';
@@ -129,24 +95,31 @@ class _RegisterPageState extends State<RegisterPage> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // Phone
-                _buildLabel('Phone Number'),
+                authFieldLabel('Email'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
+                  decoration: authFieldDecoration('your@email.com'),
+                  validator: (value) {
+                    if (value != null &&
+                        value.isNotEmpty &&
+                        !GetUtils.isEmail(value)) {
+                      return 'Enter a valid email address';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 20),
+                authFieldLabel('Phone Number'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your phone number',
-                    prefixIcon: Icon(
-                      Icons.phone_outlined,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                  ),
+                  decoration: authFieldDecoration('+252-610000000'),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Phone number is required';
@@ -157,62 +130,24 @@ class _RegisterPageState extends State<RegisterPage> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // Email (optional)
-                _buildLabel('Email Address (optional)'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your email address',
-                    prefixIcon: Icon(
-                      Icons.email_outlined,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value != null &&
-                        value.isNotEmpty &&
-                        !GetUtils.isEmail(value)) {
-                      return 'Enter a valid email address';
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 20),
-
-                // Password
-                _buildLabel('Password'),
+                authFieldLabel('Password'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: InputDecoration(
-                    hintText: 'Create a strong password',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
+                  decoration: authFieldDecoration('Create a password').copyWith(
                     suffixIcon: IconButton(
                       onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
+                        setState(() => _obscurePassword = !_obscurePassword);
                       },
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
                         color: AppColors.textHint,
-                        size: 20,
+                        size: 22,
                       ),
                     ),
                   ),
@@ -232,112 +167,69 @@ class _RegisterPageState extends State<RegisterPage> {
                     return null;
                   },
                 ),
-
-                const SizedBox(height: 20),
-
-                // Confirm password
-                _buildLabel('Confirm Password'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _confirmPasswordController,
-                  obscureText: _obscureConfirm,
-                  style: GoogleFonts.inter(fontSize: 15, color: AppColors.dark),
-                  decoration: InputDecoration(
-                    hintText: 'Confirm your password',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                      color: AppColors.textHint,
-                      size: 20,
-                    ),
-                    suffixIcon: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _obscureConfirm = !_obscureConfirm;
-                        });
-                      },
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: AppColors.textHint,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please confirm your password';
-                    }
-                    if (value != _passwordController.text) {
-                      return 'Passwords do not match';
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 32),
-
-                // Error message
+                const SizedBox(height: 28),
                 Obx(() {
                   if (_authController.errorMessage.value.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.error.withOpacity(0.3),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.3),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      _authController.errorMessage.value,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: AppColors.error,
+                      child: Text(
+                        _authController.errorMessage.value,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: AppColors.error,
+                        ),
                       ),
                     ),
                   );
                 }),
-
-                // Register button
                 Obx(
-                  () => ElevatedButton(
-                    onPressed: _authController.isLoading.value
-                        ? null
-                        : _register,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.white,
-                      minimumSize: const Size(double.infinity, 54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  () => SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed:
+                          _authController.isLoading.value ? null : _register,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        disabledBackgroundColor:
+                            AppColors.primary.withValues(alpha: 0.5),
                       ),
-                      disabledBackgroundColor: AppColors.primary.withOpacity(
-                        0.5,
-                      ),
-                    ),
-                    child: _authController.isLoading.value
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.white,
+                      child: _authController.isLoading.value
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.white,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              'Create Account',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          )
-                        : Text(
-                            'Create Account',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                    ),
                   ),
                 ),
 
@@ -363,40 +255,18 @@ class _RegisterPageState extends State<RegisterPage> {
 
                 const SizedBox(height: 24),
 
-                // Google sign in
-                OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 54),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset(
-                        'assets/images/google.png',
-                        width: 22,
-                        height: 22,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Continue with Google',
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.dark,
-                        ),
-                      ),
-                    ],
+                Obx(
+                  () => SocialLoginButton(
+                    onPressed: _authController.isLoading.value
+                        ? () {}
+                        : _authController.googleLogin,
+                    iconAsset: 'assets/images/google.svg',
+                    label: 'Continue with Google',
                   ),
                 ),
 
                 const SizedBox(height: 32),
 
-                // Login link
                 Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -409,13 +279,13 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                       ),
                       GestureDetector(
-                        onTap: () => Get.toNamed(AppRoutes.login),
+                        onTap: () => Get.back(),
                         child: Text(
                           'Sign In',
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: AppColors.dark,
                           ),
                         ),
                       ),
@@ -428,17 +298,6 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.dark,
       ),
     );
   }
