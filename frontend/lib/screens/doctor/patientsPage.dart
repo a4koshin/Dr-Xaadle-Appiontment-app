@@ -7,6 +7,8 @@ import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../controllers/navigationController.dart';
+import '../../widgets/doctorBottomNav.dart';
+import '../../app/theme/appIcons.dart';
 class DoctorPatientsPage extends StatefulWidget {
   const DoctorPatientsPage({super.key});
 
@@ -50,7 +52,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
             }
           },
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -104,7 +106,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                Icons.pending_actions_rounded,
+                AppIcons.pending,
                 size: 52,
                 color: AppColors.textHint,
               ),
@@ -125,7 +127,12 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
         color: AppColors.primary,
         onRefresh: _appointmentController.fetchPendingAppointments,
         child: ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            DoctorBottomNav.scrollBottomClearance(context),
+          ),
           itemCount: pending.length,
           itemBuilder: (context, index) {
             return _buildPatientCard(pending[index], showActions: true);
@@ -145,7 +152,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                Icons.people_outline_rounded,
+                AppIcons.people,
                 size: 52,
                 color: AppColors.textHint,
               ),
@@ -166,7 +173,12 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
         color: AppColors.primary,
         onRefresh: _appointmentController.fetchAllAppointments,
         child: ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            DoctorBottomNav.scrollBottomClearance(context),
+          ),
           itemCount: all.length,
           itemBuilder: (context, index) {
             return _buildPatientCard(all[index], showActions: false);
@@ -256,7 +268,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
             Row(
               children: [
                 const Icon(
-                  Icons.calendar_today_outlined,
+                  AppIcons.calendar,
                   size: 14,
                   color: AppColors.textHint,
                 ),
@@ -279,7 +291,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
             Row(
               children: [
                 const Icon(
-                  Icons.sick_outlined,
+                  AppIcons.health,
                   size: 14,
                   color: AppColors.textHint,
                 ),
@@ -313,7 +325,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.medication_rounded,
+                        const Icon(AppIcons.medication,
                             size: 12, color: AppColors.primary),
                         const SizedBox(width: 4),
                         Text(
@@ -426,55 +438,6 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage>
           fontWeight: FontWeight.w600,
           color: color,
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: 1,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Get.find<NavigationController>().doctorTabIndex.value = 0;
-              break;
-            case 1:
-              break;
-            case 2:
-              Get.toNamed(AppRoutes.doctorSchedule);
-              break;
-            case 3:
-              Get.toNamed(AppRoutes.doctorProfile2);
-              break;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.people_outline_rounded),
-            activeIcon: Icon(Icons.people_rounded),
-            label: 'Patients',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today_rounded),
-            label: 'Schedule',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
       ),
     );
   }
