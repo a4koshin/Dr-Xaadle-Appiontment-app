@@ -1,12 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/doctorController.dart';
+import '../../controllers/callInviteController.dart';
 import '../../controllers/reviewController.dart';
 import '../../core/network/apiClient.dart';
 import '../../core/network/apiEndpoints.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class DoctorProfilePage extends StatefulWidget {
   const DoctorProfilePage({super.key});
@@ -102,7 +105,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -157,15 +160,33 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                           width: 2,
                         ),
                       ),
-                      child: profile?.avatarUrl != null
+                      child: profile?.avatarUrl != null &&
+                              profile!.avatarUrl!.isNotEmpty
                           ? ClipOval(
-                              child: Image.network(
-                                profile!.avatarUrl!,
+                              child: CachedNetworkImage(
+                                imageUrl: profile.avatarUrl!,
+                                width: 90,
+                                height: 90,
                                 fit: BoxFit.cover,
+                                placeholder: (_, __) => const Center(
+                                  child: SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                                errorWidget: (_, __, ___) => const Icon(
+                                  AppIcons.personBold,
+                                  color: AppColors.primary,
+                                  size: 44,
+                                ),
                               ),
                             )
                           : const Icon(
-                              Icons.person_rounded,
+                              AppIcons.personBold,
                               color: AppColors.primary,
                               size: 44,
                             ),
@@ -201,7 +222,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _buildStatItem(
-                          icon: Icons.star_rounded,
+                          icon: AppIcons.starBold,
                           value:
                               profile?.rating.toStringAsFixed(1) ?? '0.0',
                           label: 'Rating',
@@ -209,14 +230,14 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                         ),
                         _buildDivider(),
                         _buildStatItem(
-                          icon: Icons.work_outline_rounded,
+                          icon: AppIcons.work,
                           value: '${profile?.experienceYears ?? 0}+',
                           label: 'Years',
                           color: AppColors.primary,
                         ),
                         _buildDivider(),
                         _buildStatItem(
-                          icon: Icons.attach_money_rounded,
+                          icon: AppIcons.money,
                           value:
                               '\$${profile?.consultationFee.toStringAsFixed(0) ?? '5'}',
                           label: 'Fee',
@@ -279,20 +300,25 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildInfoRow(
-                      icon: Icons.video_call_rounded,
-                      label: 'Consultation Type',
-                      value: 'Video / Audio Call',
+                    GestureDetector(
+                      onTap: () => Get.find<CallInviteController>()
+                          .showPatientCannotStartCallSnackbar(),
+                      behavior: HitTestBehavior.opaque,
+                      child: _buildInfoRow(
+                        icon: AppIcons.videoCall,
+                        label: 'Consultation Type',
+                        value: 'Video / Audio Call',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _buildInfoRow(
-                      icon: Icons.timer_outlined,
+                      icon: AppIcons.timer,
                       label: 'Duration',
                       value: '30 minutes',
                     ),
                     const SizedBox(height: 12),
                     _buildInfoRow(
-                      icon: Icons.payment_rounded,
+                      icon: AppIcons.payment,
                       label: 'Consultation Fee',
                       value:
                           '\$${profile?.consultationFee.toStringAsFixed(2) ?? '5.00'}',
@@ -370,8 +396,8 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                                         5,
                                         (i) => Icon(
                                           i < (review['rating'] as int? ?? 0)
-                                              ? Icons.star_rounded
-                                              : Icons.star_outline_rounded,
+                                              ? AppIcons.starBold
+                                              : AppIcons.starOutline,
                                           size: 16,
                                           color: AppColors.warning,
                                         ),
@@ -382,7 +408,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
                                         review['id'] as String,
                                       ),
                                       icon: const Icon(
-                                        Icons.flag_outlined,
+                                        AppIcons.flag,
                                         size: 18,
                                         color: AppColors.error,
                                       ),
