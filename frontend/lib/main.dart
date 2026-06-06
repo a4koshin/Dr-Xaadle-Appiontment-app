@@ -10,18 +10,23 @@ import 'controllers/doctorController.dart';
 import 'controllers/paymentController.dart';
 import 'controllers/prescriptionController.dart';
 import 'controllers/callController.dart';
+import 'controllers/callInviteController.dart';
 import 'controllers/homeController.dart';
 import 'controllers/notificationController.dart';
 import 'controllers/doctorHomeController.dart';
 import 'controllers/reviewController.dart';
 import 'controllers/chatController.dart';
 import 'controllers/navigationController.dart';
+import 'controllers/healthProfileController.dart';
+import 'controllers/renewalController.dart';
 import 'core/network/apiClient.dart';
+import 'core/services/pushNotificationService.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
   ApiClient.init();
+  await PushNotificationService.init();
   runApp(const MyApp());
 }
 
@@ -37,6 +42,7 @@ class MyApp extends StatelessWidget {
       initialRoute: AppRoutes.splash,
       getPages: AppPages.pages,
       initialBinding: BindingsBuilder(() {
+        Get.put(CallInviteController(), permanent: true);
         Get.put(AuthController(), permanent: true);
         Get.put(AppointmentController());
         Get.put(DoctorController());
@@ -49,6 +55,8 @@ class MyApp extends StatelessWidget {
         Get.put(ReviewController());
         Get.put(ChatController(), permanent: true);
         Get.put(NavigationController());
+        Get.put(HealthProfileController());
+        Get.put(RenewalController());
       }),
     );
   }
