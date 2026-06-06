@@ -5,6 +5,7 @@ import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../widgets/socialLoginButton.dart';
 import '../../widgets/authFieldDecoration.dart';
+import '../../app/theme/appIcons.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -144,8 +145,8 @@ class _RegisterPageState extends State<RegisterPage> {
                       },
                       icon: Icon(
                         _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                            ? AppIcons.eyeOff
+                            : AppIcons.eye,
                         color: AppColors.textHint,
                         size: 22,
                       ),
