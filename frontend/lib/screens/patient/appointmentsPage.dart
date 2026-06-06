@@ -3,10 +3,13 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/appointmentController.dart';
+import '../../controllers/callInviteController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/appToast.dart';
+import '../../widgets/glassBottomNavShell.dart';
+import '../../app/theme/appIcons.dart';
 
 class AppointmentsPage extends StatefulWidget {
   const AppointmentsPage({super.key});
@@ -161,7 +164,12 @@ class _AppointmentsPageState extends State<AppointmentsPage>
       color: AppColors.primary,
       onRefresh: _apptCtrl.fetchMyAppointments,
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          20,
+          16,
+          GlassBottomNavShell.scrollBottomClearance(context),
+        ),
         itemCount: appointments.length,
         itemBuilder: (context, index) {
           return _buildCard(appointments[index], type);
@@ -214,7 +222,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 onPressed: () => Get.toNamed(AppRoutes.doctorProfile),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(AppIcons.add, size: 18),
                 label: Text(
                   'Book Appointment',
                   style: GoogleFonts.inter(
@@ -246,21 +254,21 @@ class _AppointmentsPageState extends State<AppointmentsPage>
     switch (type) {
       case 'upcoming':
         return {
-          'icon': Icons.event_available_rounded,
+          'icon': AppIcons.eventAvailable,
           'color': AppColors.primary,
           'title': 'No upcoming appointments',
           'subtitle': 'Book a consultation and your\nconfirmed appointments show here.',
         };
       case 'pending':
         return {
-          'icon': Icons.hourglass_empty_rounded,
+          'icon': AppIcons.hourglass,
           'color': AppColors.warning,
           'title': 'No pending requests',
           'subtitle': 'When you book an appointment,\nit will appear here while awaiting approval.',
         };
       default:
         return {
-          'icon': Icons.history_rounded,
+          'icon': AppIcons.history,
           'color': AppColors.textHint,
           'title': 'No completed appointments',
           'subtitle': 'Your consultation history\nwill appear here.',
@@ -377,7 +385,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
               Row(
                 children: [
                   Icon(
-                    Icons.access_time_rounded,
+                    AppIcons.clock,
                     size: 13,
                     color: AppColors.textHint,
                   ),
@@ -391,7 +399,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
                   ),
                   const SizedBox(width: 8),
                   Icon(
-                    Icons.timer_outlined,
+                    AppIcons.timer,
                     size: 13,
                     color: AppColors.textHint,
                   ),
@@ -425,21 +433,21 @@ class _AppointmentsPageState extends State<AppointmentsPage>
       child: Column(
         children: [
           _buildMetaRow(
-            Icons.sick_outlined,
+            AppIcons.health,
             'Symptoms',
             appt.symptoms,
             maxLines: 2,
           ),
           const SizedBox(height: 8),
           _buildMetaRow(
-            Icons.warning_amber_rounded,
+            AppIcons.warning,
             'Severity',
             '${appt.severity}/10',
           ),
           if (appt.notes != null && appt.notes!.isNotEmpty) ...[
             const SizedBox(height: 8),
             _buildMetaRow(
-              Icons.notes_rounded,
+              AppIcons.note,
               'Notes',
               appt.notes!,
               maxLines: 2,
@@ -508,7 +516,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(
-            Icons.schedule_rounded,
+            AppIcons.schedule,
             size: 13,
             color: AppColors.primary,
           ),
@@ -537,10 +545,11 @@ class _AppointmentsPageState extends State<AppointmentsPage>
         if (appt.isApproved && appt.isUpcoming)
           _actionButton(
             label: 'Join Video Call',
-            icon: Icons.video_call_rounded,
+            icon: AppIcons.videoCall,
             backgroundColor: AppColors.dark,
             foregroundColor: AppColors.white,
-            onTap: () => Get.toNamed(AppRoutes.patientCall, arguments: appt.id),
+            onTap: () =>
+                Get.find<CallInviteController>().showPatientCannotStartCallSnackbar(),
           ),
 
         // View Prescription — completed with prescription
@@ -548,7 +557,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
           if (appt.isApproved && appt.isUpcoming) const SizedBox(height: 8),
           _actionButton(
             label: 'View Prescription',
-            icon: Icons.medication_rounded,
+            icon: AppIcons.medication,
             outlined: true,
             outlineColor: AppColors.primary,
             foregroundColor: AppColors.primary,
@@ -562,7 +571,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
           if (appt.prescription != null) const SizedBox(height: 8),
           _actionButton(
             label: 'Rate Consultation',
-            icon: Icons.star_rounded,
+            icon: AppIcons.starBold,
             backgroundColor: const Color(0xFFFFC107),
             foregroundColor: AppColors.dark,
             onTap: () => Get.toNamed(AppRoutes.review, arguments: appt.id),
@@ -574,7 +583,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
           if (appt.isApproved && appt.isUpcoming) const SizedBox(height: 8),
           Obx(() => _actionButton(
                 label: 'Cancel Appointment',
-                icon: Icons.cancel_outlined,
+                icon: AppIcons.cancelOutline,
                 outlined: true,
                 outlineColor: AppColors.error,
                 foregroundColor: AppColors.error,
@@ -670,7 +679,7 @@ class _AppointmentsPageState extends State<AppointmentsPage>
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.warning_rounded,
+                AppIcons.warning,
                 color: AppColors.error,
                 size: 18,
               ),
@@ -773,27 +782,27 @@ class _AppointmentsPageState extends State<AppointmentsPage>
       case 'APPROVED':
         color = AppColors.primary;
         label = 'Approved';
-        icon = Icons.check_circle_outline_rounded;
+        icon = AppIcons.successOutline;
         break;
       case 'PENDING':
         color = AppColors.warning;
         label = 'Pending';
-        icon = Icons.hourglass_empty_rounded;
+        icon = AppIcons.hourglass;
         break;
       case 'COMPLETED':
         color = AppColors.dark;
         label = 'Completed';
-        icon = Icons.task_alt_rounded;
+        icon = AppIcons.task;
         break;
       case 'DECLINED':
         color = AppColors.error;
         label = 'Declined';
-        icon = Icons.cancel_outlined;
+        icon = AppIcons.cancelOutline;
         break;
       default:
         color = AppColors.textHint;
         label = status;
-        icon = Icons.info_outline_rounded;
+        icon = AppIcons.info;
     }
 
     return Container(
