@@ -3,15 +3,26 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../app/theme/appColors.dart';
-import '../app/routes/appRoutes.dart';
 import '../controllers/appointmentController.dart';
+import '../controllers/authController.dart';
+import '../controllers/callInviteController.dart';
 import '../controllers/navigationController.dart';
 import '../data/models/appointmentModel.dart';
 import 'glassBottomNavShell.dart';
+import '../app/theme/appIcons.dart';
 
 class DoctorBottomNav extends StatelessWidget {
   final int currentIndex;
   const DoctorBottomNav({super.key, required this.currentIndex});
+
+  static const double _fabSize = 56;
+
+  static double scrollBottomClearance(BuildContext context) {
+    return GlassBottomNavShell.scrollBottomClearance(
+      context,
+      shellHeight: GlassBottomNavShell.fabShellHeight,
+    );
+  }
 
   void _onCallTap() {
     final ctrl = Get.find<AppointmentController>();
@@ -27,12 +38,11 @@ class DoctorBottomNav extends StatelessWidget {
         margin: const EdgeInsets.all(16),
         borderRadius: 12,
         duration: const Duration(seconds: 3),
-        icon: const Icon(Icons.info_outline_rounded, color: AppColors.white),
+        icon: const Icon(AppIcons.info, color: AppColors.white),
       );
       return;
     }
 
-    // Always show picker so doctor can choose which patient to call
     Get.bottomSheet(
       _PatientPickerSheet(appointments: list),
       backgroundColor: Colors.transparent,
@@ -47,40 +57,95 @@ class DoctorBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return GlassBottomNavShell(
+      shellHeight: GlassBottomNavShell.fabShellHeight,
+      overlay: Positioned(
+        bottom: bottomInset +
+            GlassBottomNavShell.barHeight -
+            _fabSize / 2 -
+            4,
+        child: _CenterCallButton(onTap: _onCallTap),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          glassNavTab(
+          dockNavItem(
             active: currentIndex == 0,
-            outIcon: Icons.home_outlined,
-            inIcon: Icons.home_rounded,
+            outIcon: AppIcons.home,
+            inIcon: AppIcons.homeBold,
             label: 'Home',
             onTap: () => _navigate(0),
           ),
-          glassNavTab(
+          dockNavItem(
             active: currentIndex == 1,
-            outIcon: Icons.people_outline_rounded,
-            inIcon: Icons.people_rounded,
+            outIcon: AppIcons.people,
+            inIcon: AppIcons.peopleBold,
             label: 'Patients',
             onTap: () => _navigate(1),
           ),
-          glassNavCallTab(onTap: _onCallTap),
-          glassNavTab(
+          const SizedBox(width: _fabSize),
+          dockNavItem(
             active: currentIndex == 3,
-            outIcon: Icons.calendar_today_outlined,
-            inIcon: Icons.calendar_today_rounded,
+            outIcon: AppIcons.calendar,
+            inIcon: AppIcons.calendarBold,
             label: 'Schedule',
             onTap: () => _navigate(3),
           ),
-          glassNavTab(
+          dockNavItem(
             active: currentIndex == 4,
-            outIcon: Icons.person_outline_rounded,
-            inIcon: Icons.person_rounded,
+            outIcon: AppIcons.profile,
+            inIcon: AppIcons.profileBold,
             label: 'Profile',
             onTap: () => _navigate(4),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CenterCallButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _CenterCallButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.white,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.25),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primary,
+              border: Border.all(
+                color: AppColors.white,
+                width: 3,
+              ),
+            ),
+            child: const Icon(
+              AppIcons.videoBold,
+              color: AppColors.white,
+              size: 24,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -101,7 +166,6 @@ class _PatientPickerSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Handle
           Container(
             width: 40,
             height: 4,
@@ -111,18 +175,16 @@ class _PatientPickerSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-
-          // Title
           Row(
             children: [
               Container(
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.videocam_rounded,
+                child: const Icon(AppIcons.videoBold,
                     color: AppColors.primary, size: 20),
               ),
               const SizedBox(width: 12),
@@ -146,11 +208,9 @@ class _PatientPickerSheet extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 16),
           const Divider(color: AppColors.border, height: 1),
           const SizedBox(height: 8),
-
           ...appointments.map((appt) => _buildPatientTile(appt)),
         ],
       ),
@@ -166,7 +226,14 @@ class _PatientPickerSheet extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         Get.back();
-        Get.toNamed(AppRoutes.doctorCall, arguments: appt.id);
+        final auth = Get.find<AuthController>();
+        final doctorName = auth.user.value?.fullName ?? 'Doctor';
+        Get.find<CallInviteController>().initiateCall(
+          appointmentId: appt.id,
+          patientId: appt.patientId,
+          doctorName: doctorName,
+          patientName: appt.patient?.fullName ?? 'Patient',
+        );
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -176,7 +243,7 @@ class _PatientPickerSheet extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
+                color: AppColors.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Center(
@@ -221,7 +288,7 @@ class _PatientPickerSheet extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.videocam_rounded,
+                  const Icon(AppIcons.videoBold,
                       color: AppColors.white, size: 16),
                   const SizedBox(width: 6),
                   Text(
