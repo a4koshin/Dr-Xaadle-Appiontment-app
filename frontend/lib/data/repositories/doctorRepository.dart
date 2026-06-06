@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../core/network/apiClient.dart';
 import '../../core/network/apiEndpoints.dart';
 
@@ -23,6 +24,21 @@ class DoctorRepository {
       data: {'slots': slots},
     );
     return response.data;
+  }
+
+  Future<String> uploadAvatar(String filePath) async {
+    final fileName = filePath.split('/').last;
+    final formData = FormData.fromMap({
+      'avatar': await MultipartFile.fromFile(
+        filePath,
+        filename: fileName,
+      ),
+    });
+    final response = await ApiClient.dio.post(
+      ApiEndpoints.uploadAvatar,
+      data: formData,
+    );
+    return response.data['data']['url'] as String;
   }
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
