@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/appointmentController.dart';
 import '../../controllers/doctorController.dart';
+import '../../controllers/healthProfileController.dart';
 import '../../app/theme/appColors.dart';
+import '../../app/theme/appIcons.dart';
 
 class TriageFormPage extends StatefulWidget {
   const TriageFormPage({super.key});
@@ -21,8 +23,29 @@ class _TriageFormPageState extends State<TriageFormPage> {
   final AppointmentController _appointmentController =
       Get.find<AppointmentController>();
   final DoctorController _doctorController = Get.find<DoctorController>();
+  final HealthProfileController _healthProfileController =
+      Get.find<HealthProfileController>();
 
   int _severity = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefillHealthNotes();
+  }
+
+  Future<void> _prefillHealthNotes() async {
+    if (_healthProfileController.profile.value == null) {
+      await _healthProfileController.fetchProfile();
+    }
+    final summary = _healthProfileController.profile.value?.triageSummary;
+    if (summary != null &&
+        summary.isNotEmpty &&
+        _notesController.text.isEmpty &&
+        mounted) {
+      setState(() => _notesController.text = summary);
+    }
+  }
 
   @override
   void dispose() {
@@ -55,7 +78,7 @@ class _TriageFormPageState extends State<TriageFormPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -88,7 +111,7 @@ class _TriageFormPageState extends State<TriageFormPage> {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.info_outline_rounded,
+                      AppIcons.info,
                       color: AppColors.primary,
                       size: 20,
                     ),
@@ -220,7 +243,7 @@ class _TriageFormPageState extends State<TriageFormPage> {
                 decoration: const InputDecoration(
                   hintText: 'e.g. 3 days, 1 week, 2 hours',
                   prefixIcon: Icon(
-                    Icons.timer_outlined,
+                    AppIcons.timer,
                     color: AppColors.textHint,
                     size: 20,
                   ),
