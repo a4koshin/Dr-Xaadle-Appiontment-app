@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import '../../widgets/authFieldDecoration.dart';
+import '../../app/theme/appIcons.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -55,7 +56,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     return IconButton(
       onPressed: onToggle,
       icon: Icon(
-        obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        obscure ? AppIcons.eyeOff : AppIcons.eye,
         color: AppColors.textHint,
         size: 22,
       ),
