@@ -1,12 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
-import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import '../constants/appConstants.dart';
+import '../services/pushNotificationService.dart';
 import '../../controllers/appointmentController.dart';
-import '../../controllers/authController.dart';
+import '../../controllers/doctorController.dart';
 import '../../controllers/doctorHomeController.dart';
+import '../../controllers/homeController.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../app/theme/appColors.dart';
 
@@ -15,29 +17,65 @@ class SocketClient {
   SocketClient._();
 
   IO.Socket? _socket;
+  String? _userId;
+  bool _handlersRegistered = false;
+  final Map<String, List<void Function(dynamic)>> _customHandlers = {};
+
+  bool get isConnected => _socket?.connected ?? false;
 
   void connect(String userId) {
-    // If already connected, just (re-)join the user's room
+    _userId = userId;
+    debugPrint('[Socket] connect requested for userId=$userId');
+
     if (_socket != null && _socket!.connected) {
-      _socket!.emit('join', {'userId': userId});
+      _joinUserRoom();
       return;
     }
 
-    // Dispose any stale socket before creating a new one
-    _socket?.disconnect();
-    _socket?.dispose();
+    if (_socket != null && !_socket!.connected) {
+      debugPrint('[Socket] reconnecting existing socket');
+      _socket!.connect();
+      return;
+    }
 
-    final socketUrl = AppConstants.baseUrl.replaceFirst('/api', '');
+    _socket = IO.io(
+      AppConstants.socketUrl,
+      IO.OptionBuilder()
+          .setTransports(['websocket'])
+          .disableAutoConnect()
+          .enableReconnection()
+          .setReconnectionAttempts(10)
+          .setReconnectionDelay(1000)
+          .build(),
+    );
 
-    _socket = IO.io(socketUrl, <String, dynamic>{
-      'transports': ['websocket'],
-      'autoConnect': false,
-    });
-
+    _registerCoreHandlers();
+    _reattachCustomHandlers();
     _socket!.connect();
+  }
+
+  void _registerCoreHandlers() {
+    if (_handlersRegistered || _socket == null) return;
+    _handlersRegistered = true;
 
     _socket!.onConnect((_) {
-      _socket!.emit('join', {'userId': userId});
+      debugPrint('[Socket] connected');
+      _joinUserRoom();
+      _reattachCustomHandlers();
+    });
+
+    _socket!.onReconnect((_) {
+      debugPrint('[Socket] reconnected');
+      _joinUserRoom();
+      _reattachCustomHandlers();
+    });
+
+    _socket!.onDisconnect((_) {
+      debugPrint('[Socket] disconnected');
+    });
+
+    _socket!.onConnectError((err) {
+      debugPrint('[Socket] connect error: $err');
     });
 
     _socket!.on('appointment:new', _onAppointmentNew);
@@ -46,12 +84,60 @@ class SocketClient {
     _socket!.on('appointment:cancelled', _onAppointmentCancelled);
     _socket!.on('payment:confirmed', _onPaymentConfirmed);
     _socket!.on('prescription:ready', _onPrescriptionReady);
-    _socket!.on('call:incoming', _onCallIncoming);
+    _socket!.on('availability:updated', _onAvailabilityUpdated);
+  }
+
+  void _joinUserRoom() {
+    if (_userId != null && _socket != null && _socket!.connected) {
+      _socket!.emit('join-user-room', {'userId': _userId});
+      debugPrint('[Socket] Emitted join-user-room for $_userId');
+    }
+  }
+
+  void _reattachCustomHandlers() {
+    if (_socket == null) return;
+    for (final entry in _customHandlers.entries) {
+      for (final handler in entry.value) {
+        _socket!.off(entry.key, handler);
+        _socket!.on(entry.key, handler);
+      }
+    }
   }
 
   void disconnect() {
     _socket?.disconnect();
+    _socket?.dispose();
     _socket = null;
+    _userId = null;
+    _handlersRegistered = false;
+  }
+
+  void emit(String event, dynamic data) {
+    if (_socket == null || !_socket!.connected) {
+      debugPrint('[Socket] cannot emit $event — socket not connected');
+      return;
+    }
+    debugPrint('[Socket] emit $event → $data');
+    _socket!.emit(event, data);
+  }
+
+  void on(String event, void Function(dynamic) handler) {
+    final handlers = _customHandlers.putIfAbsent(event, () => []);
+    if (!handlers.contains(handler)) {
+      handlers.add(handler);
+    }
+    _socket?.off(event, handler);
+    _socket?.on(event, handler);
+  }
+
+  void off(String event, [void Function(dynamic)? handler]) {
+    if (handler != null) {
+      _customHandlers[event]?.remove(handler);
+      _socket?.off(event, handler);
+      return;
+    }
+    _customHandlers.remove(event);
+    _socket?.off(event);
   }
 
   void _onAppointmentNew(dynamic data) {
@@ -62,9 +148,12 @@ class SocketClient {
         ctrl.fetchPendingAppointments();
       }
       final patientName = data['patientName'] ?? 'A patient';
+      const title = 'New Appointment';
+      final body = 'New appointment from $patientName';
+      PushNotificationService.showAlert(title: title, body: body);
       Get.snackbar(
-        'New Appointment',
-        'New appointment from $patientName',
+        title,
+        body,
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.dark,
         colorText: AppColors.white,
@@ -78,9 +167,12 @@ class SocketClient {
       if (Get.isRegistered<AppointmentController>()) {
         Get.find<AppointmentController>().fetchMyAppointments();
       }
+      const title = 'Appointment Approved';
+      const body = 'Your appointment has been approved!';
+      PushNotificationService.showAlert(title: title, body: body);
       Get.snackbar(
-        'Appointment Approved',
-        'Your appointment has been approved!',
+        title,
+        body,
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.primary,
         colorText: AppColors.white,
@@ -94,13 +186,23 @@ class SocketClient {
       if (Get.isRegistered<AppointmentController>()) {
         Get.find<AppointmentController>().fetchMyAppointments();
       }
+      String message =
+          'Your appointment was declined. We will refund your payment if one was made.';
+      if (data is Map) {
+        final custom = data['message']?.toString();
+        if (custom != null && custom.isNotEmpty) message = custom;
+      }
+      PushNotificationService.showAlert(
+        title: 'Appointment Declined',
+        body: message,
+      );
       Get.snackbar(
         'Appointment Declined',
-        'Appointment declined. Please rebook.',
+        message,
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.error,
         colorText: AppColors.white,
-        duration: const Duration(seconds: 4),
+        duration: const Duration(seconds: 5),
       );
     } catch (_) {}
   }
@@ -113,9 +215,12 @@ class SocketClient {
         ctrl.fetchPendingAppointments();
       }
       final patientName = data['patientName'] ?? 'A patient';
+      const title = 'Appointment Cancelled';
+      final body = '$patientName cancelled their appointment.';
+      PushNotificationService.showAlert(title: title, body: body);
       Get.snackbar(
-        'Appointment Cancelled',
-        '$patientName cancelled their appointment.',
+        title,
+        body,
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.warning,
         colorText: AppColors.white,
@@ -124,14 +229,33 @@ class SocketClient {
     } catch (_) {}
   }
 
+  void _onAvailabilityUpdated(dynamic _) {
+    try {
+      if (Get.isRegistered<DoctorController>()) {
+        final ctrl = Get.find<DoctorController>();
+        ctrl.fetchDoctorProfile();
+        final date = ctrl.selectedDate.value;
+        if (date.isNotEmpty) {
+          ctrl.fetchAvailableSlots(date);
+        }
+      }
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().fetchTodaySlots();
+      }
+    } catch (_) {}
+  }
+
   void _onPaymentConfirmed(dynamic data) {
     try {
       if (Get.isRegistered<AppointmentController>()) {
         Get.find<AppointmentController>().fetchMyAppointments();
       }
+      const title = 'Payment Confirmed';
+      const body = 'Payment confirmed! Awaiting doctor approval.';
+      PushNotificationService.showAlert(title: title, body: body);
       Get.snackbar(
-        'Payment Confirmed',
-        'Payment confirmed! Awaiting doctor approval.',
+        title,
+        body,
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.primary,
         colorText: AppColors.white,
@@ -143,9 +267,12 @@ class SocketClient {
   void _onPrescriptionReady(dynamic data) {
     try {
       final appointmentId = data['appointmentId'] as String?;
+      const title = 'Prescription Ready';
+      const body = 'Your prescription is ready.';
+      PushNotificationService.showAlert(title: title, body: body);
       Get.snackbar(
-        'Prescription Ready',
-        'Your prescription is ready.',
+        title,
+        body,
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.primary,
         colorText: AppColors.white,
@@ -170,183 +297,5 @@ class SocketClient {
             : null,
       );
     } catch (_) {}
-  }
-
-  void _onCallIncoming(dynamic data) {
-    final appointmentId = data['appointmentId'] as String?;
-    if (appointmentId == null) return;
-
-    final isDoctor = Get.isRegistered<AuthController>()
-        ? (Get.find<AuthController>().user.value?.isDoctor ?? false)
-        : false;
-
-    // asAlarm: true forces AVAudioSessionCategoryPlayback on iOS,
-    // bypassing the silent switch so the ringtone is always audible.
-    try {
-      FlutterRingtonePlayer().playRingtone(looping: true, asAlarm: true);
-    } catch (_) {}
-
-    // Show dialog on the next frame so the navigator context is guaranteed ready.
-    // Separate try/catch so a ringtone failure never suppresses the visual alert.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        // Dismiss any stale incoming-call dialog before showing a new one
-        if (Get.isDialogOpen ?? false) Get.back();
-        Get.dialog(
-          _IncomingCallDialog(appointmentId: appointmentId, isDoctor: isDoctor),
-          barrierDismissible: false,
-        );
-      } catch (_) {}
-    });
-  }
-}
-
-class _IncomingCallDialog extends StatelessWidget {
-  final String appointmentId;
-  final bool isDoctor;
-  const _IncomingCallDialog({
-    required this.appointmentId,
-    required this.isDoctor,
-  });
-
-  void _stopRingtone() {
-    try {
-      FlutterRingtonePlayer().stop();
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.all(28),
-        decoration: BoxDecoration(
-          color: AppColors.dark,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Pulsing icon
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.video_call_rounded,
-                color: AppColors.primary,
-                size: 36,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Incoming Call',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.white,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              isDoctor
-                  ? 'Your patient is waiting for you'
-                  : 'Your doctor is calling you',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: AppColors.textHint,
-              ),
-            ),
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                // Decline
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      _stopRingtone();
-                      Get.back();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.error.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.call_end_rounded,
-                            color: AppColors.error,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Decline',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Accept — routes to the correct call page for the user's role
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      _stopRingtone();
-                      Get.back();
-                      Get.toNamed(
-                        isDoctor
-                            ? AppRoutes.doctorCall
-                            : AppRoutes.patientCall,
-                        arguments: appointmentId,
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.call_rounded,
-                            color: AppColors.white,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Accept',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
