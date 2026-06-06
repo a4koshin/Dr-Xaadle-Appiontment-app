@@ -46,8 +46,10 @@ class AppStorage {
     await _storage.write(key: _userRoleKey, value: role);
     await _storage.write(key: _userNameKey, value: fullName);
     await _storage.write(key: _userPhoneKey, value: phone);
-    if (email != null) {
+    if (email != null && email.isNotEmpty) {
       await _storage.write(key: _userEmailKey, value: email);
+    } else {
+      await _storage.delete(key: _userEmailKey);
     }
   }
 
