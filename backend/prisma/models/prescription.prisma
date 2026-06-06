@@ -8,6 +8,7 @@ model Prescription {
 
   appointment Appointment  @relation(fields: [appointmentId], references: [id])
   medications Medication[]
+  renewalRequests PrescriptionRenewalRequest[]
 
   @@map("prescriptions")
 }
