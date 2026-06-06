@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../data/repositories/callRepository.dart';
+import 'callInviteController.dart';
 
 class CallController extends GetxController {
   final CallRepository _repository = CallRepository();
@@ -177,14 +178,23 @@ class CallController extends GetxController {
     await engine?.setEnableSpeakerphone(isSpeakerOn.value);
   }
 
-  Future<void> leaveChannel() async {
+  Future<void> leaveChannel({bool notifyRemote = true}) async {
     await engine?.leaveChannel();
     await engine?.release();
     engine = null;
     isJoined.value = false;
     isPreviewReady.value = false;
     remoteUid.value = null;
-    Get.back();
+
+    if (notifyRemote && Get.isRegistered<CallInviteController>()) {
+      Get.find<CallInviteController>().notifyCallEndedIfNeeded();
+    }
+
+    if (Get.isDialogOpen ?? false) Get.back();
+    if (Get.currentRoute == '/doctor/call' ||
+        Get.currentRoute == '/patient/call') {
+      Get.back();
+    }
   }
 
   @override
