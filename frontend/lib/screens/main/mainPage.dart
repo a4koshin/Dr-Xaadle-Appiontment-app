@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/authController.dart';
+import '../../app/theme/appIcons.dart';
 
 class MainPage extends StatelessWidget {
   const MainPage({super.key});
@@ -15,7 +16,7 @@ class MainPage extends StatelessWidget {
         actions: [
           IconButton(
             onPressed: () => authController.logout(),
-            icon: const Icon(Icons.logout),
+            icon: const Icon(AppIcons.logout),
           ),
         ],
       ),
