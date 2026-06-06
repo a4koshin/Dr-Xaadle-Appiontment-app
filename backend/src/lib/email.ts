@@ -1,18 +1,36 @@
 import nodemailer from "nodemailer";
+import type { SendMailOptions } from "nodemailer";
 import { env } from "../config/env";
 
-const transporter = nodemailer.createTransport({
-  host: "send.one.com",
-  port: 587,
-  secure: false,
-  auth: {
-    user: env.EMAIL_USER,
-    pass: env.EMAIL_PASS,
-  },
-});
+const isEmailConfigured = Boolean(env.EMAIL_USER && env.EMAIL_PASS);
+
+const transporter = isEmailConfigured
+  ? nodemailer.createTransport({
+      host: "send.one.com",
+      port: 587,
+      secure: false,
+      auth: {
+        user: env.EMAIL_USER,
+        pass: env.EMAIL_PASS,
+      },
+    })
+  : null;
+
+async function safeSendMail(options: SendMailOptions): Promise<void> {
+  if (!transporter) {
+    console.warn("Email skipped: EMAIL_USER or EMAIL_PASS not configured.");
+    return;
+  }
+
+  try {
+    await transporter.sendMail(options);
+  } catch (err) {
+    console.error("Email send failed:", err);
+  }
+}
 
 export const sendWelcomeEmail = async (email: string, fullName: string) => {
-  await transporter.sendMail({
+  await safeSendMail({
     from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
     to: email,
     subject: "Welcome to Dr-xaadle",
@@ -41,7 +59,7 @@ export const sendWelcomeEmail = async (email: string, fullName: string) => {
 };
 
 export const sendResetCodeEmail = async (email: string, code: string) => {
-  await transporter.sendMail({
+  await safeSendMail({
     from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
     to: email,
     subject: "Dr-xaadle Password Reset Verification Code",
@@ -75,7 +93,7 @@ export const sendAppointmentReminderEmail = async (
   scheduledAt: string,
   minutesBefore: number,
 ) => {
-  await transporter.sendMail({
+  await safeSendMail({
     from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
     to,
     subject: `Reminder: Your appointment is in ${minutesBefore} minutes — Dr-xaadle`,
@@ -114,7 +132,7 @@ export const sendDoctorReminderEmail = async (
   scheduledAt: string,
   minutesBefore: number,
 ) => {
-  await transporter.sendMail({
+  await safeSendMail({
     from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
     to,
     subject: `Upcoming appointment in ${minutesBefore} minutes — Dr-xaadle`,
@@ -153,7 +171,7 @@ export const sendAppointmentConfirmationEmail = async (
   scheduledAt: string,
   doctorName: string,
 ) => {
-  await transporter.sendMail({
+  await safeSendMail({
     from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
     to: email,
     subject: "Appointment Confirmed — Dr-xaadle",
@@ -187,7 +205,7 @@ export const sendNewAppointmentEmail = async (
   patientName: string,
   scheduledAt: string,
 ) => {
-  await transporter.sendMail({
+  await safeSendMail({
     from: `"Dr-xaadle" <${env.EMAIL_USER}>`,
     to: doctorEmail,
     subject: "New Appointment Booking — Dr-xaadle",
