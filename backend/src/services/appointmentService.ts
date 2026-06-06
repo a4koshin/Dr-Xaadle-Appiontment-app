@@ -8,7 +8,9 @@ import {
 } from '../lib/email';
 import { createNotification } from './notificationService';
 import { getIO } from '../config/socket';
+import { userRoom } from '../socket/roomUtils';
 import { paymentService } from './paymentService';
+import { notifyWaitlistForFreedSlot } from '../lib/waitlistNotify';
 
 export const CreateAppointmentSchema = z.object({
   scheduledAt: z.string().datetime(),
@@ -25,14 +27,53 @@ export const RescheduleAppointmentSchema = z.object({
 export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
 export type RescheduleAppointmentInput = z.infer<typeof RescheduleAppointmentSchema>;
 
+/** Appointments that block a patient from booking again or hold a time slot. */
+const holdsSlotWhere = {
+  OR: [
+    { status: 'APPROVED' as const },
+    {
+      status: 'PENDING' as const,
+      payment: { status: 'SUCCESS' as const },
+    },
+  ],
+};
+
+async function cancelUnpaidPendingAppointments(patientId: string) {
+  await prisma.appointment.updateMany({
+    where: {
+      patientId,
+      status: 'PENDING',
+      OR: [
+        { payment: { is: null } },
+        { payment: { status: { not: 'SUCCESS' } } },
+      ],
+    },
+    data: { status: 'CANCELLED' },
+  });
+}
+
+function buildDeclineMessage(
+  scheduledStr: string,
+  payment?: { status: string; amount: unknown } | null,
+): string {
+  const base = `Your appointment on ${scheduledStr} was declined.`;
+  if (payment?.status === 'SUCCESS') {
+    const amount = Number(payment.amount).toFixed(2);
+    return `${base} We will refund your payment of $${amount}. You will be notified once the refund is complete.`;
+  }
+  return `${base} Please book a new appointment when you are ready.`;
+}
+
 export const appointmentService = {
   createAppointment: async (patientId: string, data: CreateAppointmentInput) => {
     const scheduledAt = new Date(data.scheduledAt);
 
+    await cancelUnpaidPendingAppointments(patientId);
+
     const conflict = await prisma.appointment.findFirst({
       where: {
         scheduledAt,
-        status: { in: ['PENDING', 'APPROVED'] },
+        ...holdsSlotWhere,
       },
     });
     if (conflict) throw new Error('This time slot is already booked.');
@@ -40,7 +81,7 @@ export const appointmentService = {
     const existing = await prisma.appointment.findFirst({
       where: {
         patientId,
-        status: { in: ['PENDING', 'APPROVED'] },
+        ...holdsSlotWhere,
       },
     });
     if (existing) throw new Error('You already have an active appointment.');
@@ -61,42 +102,46 @@ export const appointmentService = {
 
     // Notify doctor (fire and forget)
     (async () => {
-      const doctor = await prisma.user.findFirst({
-        where: { role: 'DOCTOR' },
-        select: { id: true, email: true, fcmToken: true },
-      });
-      if (!doctor) return;
+      try {
+        const doctor = await prisma.user.findFirst({
+          where: { role: 'DOCTOR' },
+          select: { id: true, email: true, fcmToken: true },
+        });
+        if (!doctor) return;
 
-      const scheduledStr = new Date(scheduledAt).toLocaleString();
-      const patientName = appointment.patient.fullName;
+        const scheduledStr = new Date(scheduledAt).toLocaleString();
+        const patientName = appointment.patient.fullName;
 
-      if (doctor.fcmToken) {
-        sendPushNotification({
-          token: doctor.fcmToken,
+        if (doctor.fcmToken) {
+          sendPushNotification({
+            token: doctor.fcmToken,
+            title: FcmTitles.NEW_APPOINTMENT,
+            body: `New appointment from ${patientName} on ${scheduledStr}`,
+            data: { appointmentId: appointment.id, type: 'NEW_APPOINTMENT' },
+          });
+        }
+
+        createNotification({
+          userId: doctor.id,
+          appointmentId: appointment.id,
           title: FcmTitles.NEW_APPOINTMENT,
           body: `New appointment from ${patientName} on ${scheduledStr}`,
-          data: { appointmentId: appointment.id, type: 'NEW_APPOINTMENT' },
         });
+
+        if (doctor.email) {
+          await sendNewAppointmentEmail(doctor.email, patientName, scheduledStr);
+        }
+
+        try {
+          getIO().to(userRoom(doctor.id)).emit('appointment:new', {
+            appointmentId: appointment.id,
+            patientName,
+            scheduledAt: scheduledAt.toISOString(),
+          });
+        } catch (_) {}
+      } catch (err) {
+        console.error('Doctor notification failed after booking:', err);
       }
-
-      createNotification({
-        userId: doctor.id,
-        appointmentId: appointment.id,
-        title: FcmTitles.NEW_APPOINTMENT,
-        body: `New appointment from ${patientName} on ${scheduledStr}`,
-      });
-
-      if (doctor.email) {
-        sendNewAppointmentEmail(doctor.email, patientName, scheduledStr);
-      }
-
-      try {
-        getIO().to(doctor.id).emit('appointment:new', {
-          appointmentId: appointment.id,
-          patientName,
-          scheduledAt: scheduledAt.toISOString(),
-        });
-      } catch (_) {}
     })();
 
     return appointment;
@@ -229,7 +274,7 @@ export const appointmentService = {
     });
 
     try {
-      getIO().to(appt.patientId).emit('appointment:approved', {
+      getIO().to(userRoom(appt.patientId)).emit('appointment:approved', {
         appointmentId: id,
         scheduledAt: appt.scheduledAt.toISOString(),
       });
@@ -243,13 +288,13 @@ export const appointmentService = {
       where: { id },
       include: {
         patient: { select: { fullName: true, fcmToken: true } },
-        payment: { select: { status: true } },
+        payment: { select: { status: true, amount: true } },
       },
     });
 
     if (!appt) throw new Error('Appointment not found.');
-    if (appt.status !== 'PENDING') {
-      throw new Error('Only pending appointments can be declined.');
+    if (!['PENDING', 'APPROVED'].includes(appt.status)) {
+      throw new Error('Only pending or approved appointments can be declined.');
     }
 
     const updated = await prisma.appointment.update({
@@ -258,12 +303,13 @@ export const appointmentService = {
     });
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+    const declineMessage = buildDeclineMessage(scheduledStr, appt.payment);
 
     if (appt.patient.fcmToken) {
       sendPushNotification({
         token: appt.patient.fcmToken,
         title: FcmTitles.APPOINTMENT_DECLINED,
-        body: `Your appointment on ${scheduledStr} was declined. Please reschedule.`,
+        body: declineMessage,
         data: { appointmentId: id, type: 'APPOINTMENT_DECLINED' },
       });
     }
@@ -272,19 +318,27 @@ export const appointmentService = {
       userId: appt.patientId,
       appointmentId: id,
       title: FcmTitles.APPOINTMENT_DECLINED,
-      body: `Your appointment on ${scheduledStr} was declined. Please reschedule.`,
+      body: declineMessage,
     });
 
     try {
-      getIO().to(appt.patientId).emit('appointment:declined', { appointmentId: id });
+      getIO().to(userRoom(appt.patientId)).emit('appointment:declined', {
+        appointmentId: id,
+        message: declineMessage,
+      });
     } catch (_) {}
 
-    // Auto-refund if payment was already collected
     if (appt.payment?.status === 'SUCCESS') {
-      paymentService.refundPayment(id).catch((err) =>
-        console.error(`Auto-refund failed for appointment ${id}:`, err),
-      );
+      paymentService
+        .refundPayment(id, { skipNotification: true })
+        .catch((err) =>
+          console.error(`Auto-refund failed for appointment ${id}:`, err),
+        );
     }
+
+    notifyWaitlistForFreedSlot(appt.scheduledAt).catch((err) =>
+      console.error(`Waitlist notify failed for appointment ${id}:`, err),
+    );
 
     return updated;
   },
@@ -335,12 +389,16 @@ export const appointmentService = {
       });
 
       try {
-        getIO().to(doctor.id).emit('appointment:cancelled', {
+        getIO().to(userRoom(doctor.id)).emit('appointment:cancelled', {
           appointmentId: id,
           patientName: appt.patient.fullName,
         });
       } catch (_) {}
     })();
+
+    notifyWaitlistForFreedSlot(appt.scheduledAt).catch((err) =>
+      console.error(`Waitlist notify failed for appointment ${id}:`, err),
+    );
 
     return updated;
   },
@@ -377,7 +435,7 @@ export const appointmentService = {
     const conflict = await prisma.appointment.findFirst({
       where: {
         scheduledAt: newScheduledAt,
-        status: { in: ['PENDING', 'APPROVED'] },
+        ...holdsSlotWhere,
         NOT: { id },
       },
     });
@@ -415,7 +473,7 @@ export const appointmentService = {
       });
 
       try {
-        getIO().to(doctor.id).emit('appointment:rescheduled', {
+        getIO().to(userRoom(doctor.id)).emit('appointment:rescheduled', {
           appointmentId: id,
           scheduledAt: newScheduledAt.toISOString(),
         });
