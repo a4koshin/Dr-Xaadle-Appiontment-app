@@ -60,9 +60,12 @@ dependencies:
 
   # Ringtone for incoming calls
   flutter_ringtone_player: ^4.0.0
+  audioplayers: ^6.0.0
 
   # Google Sign-In
   google_sign_in: ^6.2.1
+  image_picker: ^1.2.2
+  iconsax_flutter: ^1.0.1
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +78,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/sounds/
 
 flutter_launcher_icons:
   android: true
