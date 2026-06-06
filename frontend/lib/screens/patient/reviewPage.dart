@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/reviewController.dart';
 import '../../app/theme/appColors.dart';
+import '../../app/theme/appIcons.dart';
 
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key});
@@ -34,7 +35,7 @@ class _ReviewPageState extends State<ReviewPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -63,7 +64,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.medical_services_rounded,
+                AppIcons.medical,
                 color: AppColors.primary,
                 size: 40,
               ),
@@ -104,8 +105,8 @@ class _ReviewPageState extends State<ReviewPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Icon(
                       star <= _selectedRating
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
+                          ? AppIcons.starBold
+                          : AppIcons.starEmpty,
                       size: 48,
                       color: star <= _selectedRating
                           ? const Color(0xFFFFC107)
