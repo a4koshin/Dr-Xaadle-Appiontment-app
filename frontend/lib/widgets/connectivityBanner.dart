@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../app/theme/appColors.dart';
+import '../app/theme/appIcons.dart';
 
 class ConnectivityBanner extends StatefulWidget {
   const ConnectivityBanner({super.key});
@@ -42,7 +43,7 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.wifi_off_rounded, color: Colors.white, size: 16),
+          const Icon(AppIcons.wifiOff, color: Colors.white, size: 16),
           const SizedBox(width: 8),
           Text(
             'You are offline',
