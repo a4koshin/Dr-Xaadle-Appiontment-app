@@ -44,12 +44,13 @@ class ApiClient {
               error.type == DioExceptionType.connectionTimeout ||
               error.type == DioExceptionType.receiveTimeout) {
             Get.snackbar(
-              'No Internet',
-              'No internet connection. Please check your network.',
+              'Cannot Reach Server',
+              'Unable to connect to ${AppConstants.baseUrl}. '
+              'Start the backend: cd backend && npm run dev',
               snackPosition: SnackPosition.TOP,
               backgroundColor: AppColors.error,
               colorText: AppColors.white,
-              duration: const Duration(seconds: 4),
+              duration: const Duration(seconds: 5),
             );
             return handler.next(error);
           }
