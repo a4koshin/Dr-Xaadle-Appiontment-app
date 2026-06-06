@@ -1,12 +1,16 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../controllers/authController.dart';
 import '../../widgets/logoutDialog.dart';
 import '../../controllers/doctorController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../controllers/navigationController.dart';
+import '../../widgets/doctorBottomNav.dart';
+import '../../app/theme/appIcons.dart';
 
 class DoctorProfileEditPage extends StatefulWidget {
   const DoctorProfileEditPage({super.key});
@@ -41,6 +45,176 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
       _feeController.text = profile.consultationFee.toStringAsFixed(2);
     }
     setState(() => _isEditing = true);
+  }
+
+  void _showAvatarPicker() {
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        decoration: const BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Update Profile Photo',
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.dark,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(AppIcons.gallery),
+              title: Text(
+                'Choose from Gallery',
+                style: GoogleFonts.inter(fontSize: 15),
+              ),
+              onTap: () {
+                Get.back();
+                _pickAvatar(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(AppIcons.camera),
+              title: Text(
+                'Take Photo',
+                style: GoogleFonts.inter(fontSize: 15),
+              ),
+              onTap: () {
+                Get.back();
+                _pickAvatar(ImageSource.camera);
+              },
+            ),
+          ],
+        ),
+      ),
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  Future<void> _pickAvatar(ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 85,
+    );
+    if (picked == null) return;
+    await _doctorController.uploadAvatar(picked.path);
+  }
+
+  Widget _buildAvatar({
+    required String? avatarUrl,
+    required String? fullName,
+  }) {
+    return Obx(() {
+      final uploading = _doctorController.isUploadingAvatar.value;
+
+      return GestureDetector(
+        onTap: uploading ? null : _showAvatarPicker,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.1),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.primary.withOpacity(0.3),
+                  width: 2,
+                ),
+              ),
+              child: ClipOval(
+                child: avatarUrl != null && avatarUrl.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: avatarUrl,
+                        fit: BoxFit.cover,
+                        width: 96,
+                        height: 96,
+                        placeholder: (_, __) => const Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        errorWidget: (_, __, ___) => _avatarFallback(fullName),
+                      )
+                    : _avatarFallback(fullName),
+              ),
+            ),
+            if (uploading)
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.35),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.white, width: 2),
+                ),
+                child: const Icon(
+                  AppIcons.camera,
+                  color: AppColors.white,
+                  size: 14,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _avatarFallback(String? fullName) {
+    return Center(
+      child: Text(
+        fullName?.isNotEmpty == true ? fullName![0].toUpperCase() : 'D',
+        style: GoogleFonts.spaceGrotesk(
+          fontSize: 36,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
   }
 
   void _saveProfile() {
@@ -84,7 +258,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
             }
           },
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -112,28 +286,16 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primary.withOpacity(0.3),
-                          width: 2,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          user?.fullName.isNotEmpty == true
-                              ? user!.fullName[0].toUpperCase()
-                              : 'D',
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                          ),
-                        ),
+                    _buildAvatar(
+                      avatarUrl: profile?.avatarUrl,
+                      fullName: user?.fullName,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tap photo to update',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: AppColors.textHint,
                       ),
                     ),
 
@@ -177,21 +339,21 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                         _buildStat(
                           profile?.rating.toStringAsFixed(1) ?? '0.0',
                           'Rating',
-                          Icons.star_rounded,
+                          AppIcons.starBold,
                           const Color(0xFFF5A623),
                         ),
                         _buildStatDivider(),
                         _buildStat(
                           '${profile?.experienceYears ?? 0}+',
                           'Years',
-                          Icons.work_outline_rounded,
+                          AppIcons.work,
                           AppColors.primary,
                         ),
                         _buildStatDivider(),
                         _buildStat(
                           '\$${profile?.consultationFee.toStringAsFixed(0) ?? '5'}',
                           'Fee',
-                          Icons.attach_money_rounded,
+                          AppIcons.money,
                           AppColors.dark,
                         ),
                       ],
@@ -221,27 +383,33 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                 child: Column(
                   children: [
                     _buildMenuItem(
-                      icon: Icons.people_outline_rounded,
+                      icon: AppIcons.people,
                       label: 'My Patients',
                       onTap: () => Get.toNamed(AppRoutes.doctorPatients),
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
-                      icon: Icons.medical_services_outlined,
+                      icon: AppIcons.medical,
                       label: 'Manage Services',
                       onTap: () => Get.toNamed(AppRoutes.doctorServices),
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
-                      icon: Icons.calendar_today_outlined,
+                      icon: AppIcons.calendar,
                       label: 'My Schedule',
                       onTap: () => Get.toNamed(AppRoutes.doctorSchedule),
                     ),
                     _buildMenuDivider(),
                     _buildMenuItem(
-                      icon: Icons.lock_outline_rounded,
+                      icon: AppIcons.refresh,
+                      label: 'Renewal Requests',
+                      onTap: () => Get.toNamed(AppRoutes.renewalRequests),
+                    ),
+                    _buildMenuDivider(),
+                    _buildMenuItem(
+                      icon: AppIcons.lock,
                       label: 'Change Password',
-                      onTap: () {},
+                      onTap: () => Get.toNamed(AppRoutes.changePassword),
                     ),
                   ],
                 ),
@@ -254,7 +422,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                 width: double.infinity,
                 color: AppColors.white,
                 child: _buildMenuItem(
-                  icon: Icons.logout_rounded,
+                  icon: AppIcons.logout,
                   label: 'Logout',
                   iconColor: AppColors.error,
                   labelColor: AppColors.error,
@@ -263,7 +431,9 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              SizedBox(
+                height: DoctorBottomNav.scrollBottomClearance(context),
+              ),
             ],
           ),
         );
@@ -302,7 +472,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.edit_rounded,
+                      AppIcons.edit,
                       size: 14,
                       color: AppColors.primary,
                     ),
@@ -343,13 +513,13 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
           ),
         const SizedBox(height: 20),
         const Divider(color: AppColors.border, height: 1),
-        _buildInfoRow(Icons.medical_services_outlined, 'Specialization',
+        _buildInfoRow(AppIcons.medical, 'Specialization',
             specialization.isNotEmpty ? specialization : '—'),
         const Divider(color: AppColors.border, height: 1),
-        _buildInfoRow(Icons.work_outline_rounded, 'Experience',
+        _buildInfoRow(AppIcons.work, 'Experience',
             '$experience years'),
         const Divider(color: AppColors.border, height: 1),
-        _buildInfoRow(Icons.attach_money_rounded, 'Consultation Fee',
+        _buildInfoRow(AppIcons.money, 'Consultation Fee',
             '\$${fee.toStringAsFixed(2)}'),
       ],
     );
@@ -422,7 +592,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
             style: GoogleFonts.inter(fontSize: 14, color: AppColors.dark),
             decoration: const InputDecoration(
               hintText: 'e.g. General Practitioner',
-              prefixIcon: Icon(Icons.medical_services_outlined,
+              prefixIcon: Icon(AppIcons.medical,
                   color: AppColors.textHint, size: 20),
             ),
           ),
@@ -456,7 +626,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                           fontSize: 14, color: AppColors.dark),
                       decoration: const InputDecoration(
                         hintText: '0',
-                        prefixIcon: Icon(Icons.work_outline_rounded,
+                        prefixIcon: Icon(AppIcons.work,
                             color: AppColors.textHint, size: 20),
                       ),
                     ),
@@ -477,7 +647,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
                           fontSize: 14, color: AppColors.dark),
                       decoration: const InputDecoration(
                         hintText: '5.00',
-                        prefixIcon: Icon(Icons.attach_money_rounded,
+                        prefixIcon: Icon(AppIcons.money,
                             color: AppColors.textHint, size: 20),
                       ),
                     ),
@@ -614,7 +784,7 @@ class _DoctorProfileEditPageState extends State<DoctorProfileEditPage> {
             ),
             if (showArrow)
               const Icon(
-                Icons.arrow_forward_ios_rounded,
+                AppIcons.forward,
                 size: 14,
                 color: AppColors.textHint,
               ),
