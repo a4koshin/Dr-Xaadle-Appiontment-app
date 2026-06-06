@@ -21,8 +21,14 @@ import '../../screens/patient/reviewPage.dart';
 import '../../screens/patient/prescriptionHistoryPage.dart';
 import '../../screens/patient/paymentHistoryPage.dart';
 import '../../screens/patient/appointmentStatusPage.dart';
+import '../../screens/patient/historyPage.dart';
+import '../../screens/patient/changePasswordPage.dart';
+import '../../screens/patient/helpSupportPage.dart';
+import '../../screens/patient/healthProfilePage.dart';
+import '../../screens/doctor/renewalRequestsPage.dart';
 import '../../screens/doctor/patientsPage.dart';
 import '../../screens/doctor/patientDetailPage.dart';
+import '../../screens/shared/callingPage.dart';
 import '../../screens/doctor/callPage.dart';
 import '../../screens/doctor/writePrescriptionPage.dart';
 import '../../screens/doctor/prescriptionReceiptPage.dart';
@@ -77,6 +83,22 @@ class AppPages {
       name: AppRoutes.appointmentStatus,
       page: () => const AppointmentStatusPage(),
     ),
+    GetPage(
+      name: AppRoutes.patientHistory,
+      page: () => const PatientHistoryPage(),
+    ),
+    GetPage(
+      name: AppRoutes.changePassword,
+      page: () => const ChangePasswordPage(),
+    ),
+    GetPage(
+      name: AppRoutes.helpSupport,
+      page: () => const HelpSupportPage(),
+    ),
+    GetPage(
+      name: AppRoutes.healthProfile,
+      page: () => const HealthProfilePage(),
+    ),
 
     // Doctor
     GetPage(name: AppRoutes.doctorHome, page: () => const DoctorShellPage()),
@@ -88,6 +110,7 @@ class AppPages {
       name: AppRoutes.doctorPatientDetail,
       page: () => const PatientDetailPage(),
     ),
+    GetPage(name: AppRoutes.calling, page: () => const CallingPage()),
     GetPage(name: AppRoutes.doctorCall, page: () => const DoctorCallPage()),
     GetPage(
       name: AppRoutes.writePrescription,
@@ -105,6 +128,10 @@ class AppPages {
     GetPage(
       name: AppRoutes.doctorServices,
       page: () => const ServicesManagerPage(),
+    ),
+    GetPage(
+      name: AppRoutes.renewalRequests,
+      page: () => const RenewalRequestsPage(),
     ),
   ];
 }
