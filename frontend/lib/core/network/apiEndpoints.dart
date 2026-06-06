@@ -3,12 +3,17 @@ class ApiEndpoints {
   static const String register = '/auth/register';
   static const String login = '/auth/login';
   static const String googleAuth = '/auth/google';
+  static const String googleConfig = '/auth/google-config';
   static const String logout = '/auth/logout';
   static const String refreshToken = '/auth/refresh';
   static const String me = '/auth/me';
+  static const String updateProfile = '/auth/me';
   static const String fcmToken = '/auth/fcm-token';
   static const String forgotPassword = '/auth/forgot-password';
   static const String resetPassword = '/auth/reset-password';
+
+  // Upload
+  static const String uploadAvatar = '/upload/avatar';
 
   // Doctor
   static const String doctorProfile = '/doctor/profile';
@@ -22,6 +27,27 @@ class ApiEndpoints {
   // Patients
   static String patientHistory(String patientId) =>
       '/patients/$patientId/history';
+
+  // Waitlist
+  static const String waitlist = '/waitlist';
+  static const String waitlistMy = '/waitlist/my';
+  static const String waitlistStatus = '/waitlist/status';
+  static String waitlistLeave(String date) => '/waitlist/$date';
+
+  // Health profile
+  static const String healthProfileMe = '/health-profile/me';
+  static String healthProfilePatient(String patientId) =>
+      '/health-profile/$patientId';
+
+  // Prescription renewals
+  static const String prescriptionRenewals = '/prescription-renewals';
+  static const String prescriptionRenewalsMy = '/prescription-renewals/my';
+  static const String prescriptionRenewalsPending =
+      '/prescription-renewals/pending';
+  static String approveRenewal(String id) =>
+      '/prescription-renewals/$id/approve';
+  static String declineRenewal(String id) =>
+      '/prescription-renewals/$id/decline';
 
   // Appointments
   static const String createAppointment = '/appointments';
