@@ -1,6 +1,7 @@
 import { z } from "zod";
 import prisma from "../config/prisma";
 import { DayOfWeek } from "../generated/prisma/enums";
+import { getIO } from "../config/socket";
 
 export const UpdateProfileSchema = z.object({
   bio: z.string().max(1000).optional(),
@@ -104,7 +105,10 @@ export const doctorService = {
     const booked = await prisma.appointment.findMany({
       where: {
         scheduledAt: { gte: dayStart, lte: dayEnd },
-        status: { in: ["PENDING", "APPROVED"] },
+        OR: [
+          { status: "APPROVED" },
+          { status: "PENDING", payment: { status: "SUCCESS" } },
+        ],
       },
       select: { scheduledAt: true },
     });
@@ -145,25 +149,45 @@ export const doctorService = {
     });
     if (!profile) throw new Error("Doctor profile not found.");
 
-    const upserts = input.slots.map((slot) =>
-      prisma.availability.upsert({
-        where: {
-          doctorId_dayOfWeek_startTime: {
-            doctorId: profile.id,
-            dayOfWeek: slot.dayOfWeek,
-            startTime: slot.startTime,
-          },
-        },
-        update: {
-          endTime: slot.endTime,
-          slotMinutes: slot.slotMinutes,
-          isActive: slot.isActive,
-        },
-        create: { doctorId: profile.id, ...slot },
-      }),
-    );
+    const activeSlots = input.slots.filter((slot) => slot.isActive);
 
-    return prisma.$transaction(upserts);
+    const result = await prisma.$transaction(async (tx) => {
+      // Turn off every day first so toggled-off days stop showing to patients.
+      await tx.availability.updateMany({
+        where: { doctorId: profile.id },
+        data: { isActive: false },
+      });
+
+      if (activeSlots.length === 0) return [];
+
+      return Promise.all(
+        activeSlots.map((slot) =>
+          tx.availability.upsert({
+            where: {
+              doctorId_dayOfWeek_startTime: {
+                doctorId: profile.id,
+                dayOfWeek: slot.dayOfWeek,
+                startTime: slot.startTime,
+              },
+            },
+            update: {
+              endTime: slot.endTime,
+              slotMinutes: slot.slotMinutes,
+              isActive: true,
+            },
+            create: { doctorId: profile.id, ...slot, isActive: true },
+          }),
+        ),
+      );
+    });
+
+    try {
+      getIO().emit("availability:updated", {
+        activeDays: activeSlots.map((s) => s.dayOfWeek),
+      });
+    } catch (_) {}
+
+    return result;
   },
 
   updateProfile: async (doctorUserId: string, input: UpdateProfileInput) => {
