@@ -3,10 +3,14 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import '../../controllers/callController.dart';
+import '../../controllers/callInviteController.dart';
 import '../../controllers/chatController.dart';
 import '../../controllers/authController.dart';
+import '../../core/network/socketClient.dart';
+import '../../app/routes/appRoutes.dart';
 import '../../app/theme/appColors.dart';
 import '../../widgets/callChatPanel.dart';
+import '../../app/theme/appIcons.dart';
 
 class PatientCallPage extends StatefulWidget {
   const PatientCallPage({super.key});
@@ -17,13 +21,36 @@ class PatientCallPage extends StatefulWidget {
 
 class _PatientCallPageState extends State<PatientCallPage> {
   final CallController _callController = Get.find<CallController>();
+  final CallInviteController _inviteController =
+      Get.find<CallInviteController>();
   final ChatController _chatController = Get.find<ChatController>();
   final AuthController _authController = Get.find<AuthController>();
   final String? appointmentId = Get.arguments as String?;
 
+  late final void Function(dynamic) _onCallEnded;
+
   @override
   void initState() {
     super.initState();
+    _onCallEnded = (_) {
+      Get.find<CallController>().leaveChannel(notifyRemote: false);
+      Get.offAllNamed(AppRoutes.patientHome);
+    };
+    SocketClient.instance.on('call-ended', _onCallEnded);
+
+    final id = appointmentId;
+    if (id == null || !_inviteController.canPatientJoinCall(id)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _inviteController.showPatientCannotStartCallSnackbar();
+        if (Get.key.currentState?.canPop() ?? false) {
+          Get.back();
+        } else {
+          Get.offAllNamed(AppRoutes.patientHome);
+        }
+      });
+      return;
+    }
+
     if (appointmentId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _callController.fetchTokenAndJoin(appointmentId!);
@@ -37,8 +64,24 @@ class _PatientCallPageState extends State<PatientCallPage> {
 
   @override
   void dispose() {
+    SocketClient.instance.off('call-ended', _onCallEnded);
     _chatController.disconnect();
     super.dispose();
+  }
+
+  void _endCall() {
+    final id = appointmentId ?? _inviteController.activeAppointmentId;
+    final otherUserId = _inviteController.activeOtherUserId;
+
+    if (id != null && otherUserId != null) {
+      _inviteController.endCall(
+        appointmentId: id,
+        otherUserId: otherUserId,
+      );
+    }
+
+    _callController.leaveChannel(notifyRemote: false);
+    Get.offAllNamed(AppRoutes.patientHome);
   }
 
   @override
@@ -117,7 +160,7 @@ class _PatientCallPageState extends State<PatientCallPage> {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.person_rounded,
+                AppIcons.personBold,
                 color: AppColors.primary,
                 size: 44,
               ),
@@ -207,7 +250,7 @@ class _PatientCallPageState extends State<PatientCallPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
-                    Icons.arrow_back_ios_rounded,
+                    AppIcons.back,
                     color: AppColors.white,
                     size: 18,
                   ),
@@ -267,59 +310,55 @@ class _PatientCallPageState extends State<PatientCallPage> {
             ),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              // Mute
-              Obx(
-                () => _buildControlButton(
-                  icon: _callController.isMuted.value
-                      ? Icons.mic_off_rounded
-                      : Icons.mic_rounded,
-                  label: _callController.isMuted.value ? 'Unmute' : 'Mute',
-                  onTap: _callController.toggleMute,
-                  isActive: _callController.isMuted.value,
-                ),
-              ),
-
-              // End call
-              GestureDetector(
-                onTap: () => _showEndCallDialog(),
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.call_end_rounded,
-                    color: AppColors.white,
-                    size: 28,
+              Expanded(
+                child: Center(
+                  child: Obx(
+                    () => _buildControlButton(
+                      icon: _callController.isMuted.value
+                          ? AppIcons.micOff
+                          : AppIcons.mic,
+                      label:
+                          _callController.isMuted.value ? 'Unmute' : 'Mute',
+                      onTap: _callController.toggleMute,
+                      isActive: _callController.isMuted.value,
+                    ),
                   ),
                 ),
               ),
-
-              // Chat
-              Obx(
-                () => _buildControlButton(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: 'Chat',
-                  onTap: _chatController.togglePanel,
-                  isActive: _chatController.isPanelOpen.value,
+              Expanded(
+                child: Center(
+                  child: _buildEndCallButton(
+                    onTap: () => _showEndCallDialog(),
+                  ),
                 ),
               ),
-
-              // Video toggle
-              Obx(
-                () => _buildControlButton(
-                  icon: _callController.isVideoOff.value
-                      ? Icons.videocam_off_rounded
-                      : Icons.videocam_rounded,
-                  label: _callController.isVideoOff.value
-                      ? 'Start Video'
-                      : 'Stop Video',
-                  onTap: _callController.toggleVideo,
-                  isActive: _callController.isVideoOff.value,
+              Expanded(
+                child: Center(
+                  child: Obx(
+                    () => _buildControlButton(
+                      icon: AppIcons.message,
+                      label: 'Chat',
+                      onTap: _chatController.togglePanel,
+                      isActive: _chatController.isPanelOpen.value,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Obx(
+                    () => _buildControlButton(
+                      icon: _callController.isVideoOff.value
+                          ? AppIcons.videoOff
+                          : AppIcons.videoBold,
+                      label: _callController.isVideoOff.value
+                          ? 'Start Video'
+                          : 'Stop Video',
+                      onTap: _callController.toggleVideo,
+                      isActive: _callController.isVideoOff.value,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -340,24 +379,70 @@ class _PatientCallPageState extends State<PatientCallPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: isActive
-                  ? AppColors.error.withOpacity(0.2)
-                  : AppColors.white.withOpacity(0.15),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: isActive ? AppColors.error : AppColors.white,
-              size: 24,
+          SizedBox(
+            height: 64,
+            child: Center(
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? AppColors.error.withOpacity(0.2)
+                      : AppColors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: isActive ? AppColors.error : AppColors.white,
+                  size: 24,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              color: AppColors.white.withOpacity(0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEndCallButton({required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 64,
+            child: Center(
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  color: AppColors.error,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  AppIcons.callEnd,
+                  color: AppColors.white,
+                  size: 28,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'End',
+            textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 11,
               color: AppColors.white.withOpacity(0.7),
@@ -397,7 +482,7 @@ class _PatientCallPageState extends State<PatientCallPage> {
           TextButton(
             onPressed: () {
               Get.back();
-              _callController.leaveChannel();
+              _endCall();
             },
             child: Text(
               'End Call',
