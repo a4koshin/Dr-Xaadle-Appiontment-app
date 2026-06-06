@@ -10,6 +10,9 @@ import notificationRoutes from "./notificationRoutes";
 import reviewRoutes from "./reviewRoutes";
 import uploadRoutes from "./uploadRoutes";
 import patientRoutes from "./patientRoutes";
+import waitlistRoutes from "./waitlistRoutes";
+import healthProfileRoutes from "./healthProfileRoutes";
+import prescriptionRenewalRoutes from "./prescriptionRenewalRoutes";
 
 const router = Router();
 
@@ -24,5 +27,8 @@ router.use("/notifications", notificationRoutes);
 router.use("/reviews", reviewRoutes);
 router.use("/upload", uploadRoutes);
 router.use("/patients", patientRoutes);
+router.use("/waitlist", waitlistRoutes);
+router.use("/health-profile", healthProfileRoutes);
+router.use("/prescription-renewals", prescriptionRenewalRoutes);
 
 export default router;
