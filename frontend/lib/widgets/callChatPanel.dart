@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../controllers/chatController.dart';
 import '../controllers/authController.dart';
 import '../app/theme/appColors.dart';
+import '../app/theme/appIcons.dart';
 
 class CallChatPanel extends StatefulWidget {
   const CallChatPanel({super.key});
@@ -62,7 +63,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                     IconButton(
                       onPressed: _chatController.togglePanel,
                       icon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
+                        AppIcons.chevronDown,
                         color: AppColors.white,
                       ),
                     ),
@@ -178,7 +179,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                     IconButton(
                       onPressed: () => _send(_textController.text),
                       icon: const Icon(
-                        Icons.send_rounded,
+                        AppIcons.send,
                         color: AppColors.primary,
                       ),
                     ),
