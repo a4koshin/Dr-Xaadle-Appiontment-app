@@ -25,15 +25,21 @@ class AppRoutes {
   static const String prescriptionHistory = '/patient/prescription-history';
   static const String paymentHistory = '/patient/payment-history';
   static const String appointmentStatus = '/patient/appointment-status';
+  static const String patientHistory = '/patient/history';
+  static const String changePassword = '/patient/change-password';
+  static const String helpSupport = '/patient/help-support';
+  static const String healthProfile = '/patient/health-profile';
 
   // Doctor
   static const String doctorHome = '/doctor/home';
   static const String doctorPatients = '/doctor/patients';
   static const String doctorPatientDetail = '/doctor/patient-detail';
   static const String doctorCall = '/doctor/call';
+  static const String calling = '/shared/calling';
   static const String writePrescription = '/doctor/write-prescription';
   static const String prescriptionReceipt = '/doctor/prescription-receipt';
   static const String doctorSchedule = '/doctor/schedule';
   static const String doctorProfile2 = '/doctor/profile';
   static const String doctorServices = '/doctor/services';
+  static const String renewalRequests = '/doctor/renewal-requests';
 }
