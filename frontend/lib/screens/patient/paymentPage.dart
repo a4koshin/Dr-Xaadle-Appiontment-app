@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../controllers/paymentController.dart';
 import '../../controllers/appointmentController.dart';
 import '../../app/theme/appColors.dart';
+import '../../app/theme/appIcons.dart';
 
 class PaymentPage extends StatefulWidget {
   const PaymentPage({super.key});
@@ -39,7 +40,7 @@ class _PaymentPageState extends State<PaymentPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -197,7 +198,7 @@ class _PaymentPageState extends State<PaymentPage> {
                   value: 'EVC_PLUS',
                   label: 'Hormuud EVC+',
                   subtitle: 'Pay via EVC Plus mobile money',
-                  icon: Icons.phone_android_rounded,
+                  icon: AppIcons.phone,
                   color: const Color(0xFF009688),
                 ),
               ),
@@ -210,7 +211,7 @@ class _PaymentPageState extends State<PaymentPage> {
                   value: 'E_DAHAB',
                   label: 'Somtel E-Dahab',
                   subtitle: 'Pay via E-Dahab mobile money',
-                  icon: Icons.phone_android_rounded,
+                  icon: AppIcons.phone,
                   color: const Color(0xFFFF9800),
                 ),
               ),
@@ -234,7 +235,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 decoration: const InputDecoration(
                   hintText: 'Enter mobile money number',
                   prefixIcon: Icon(
-                    Icons.phone_outlined,
+                    AppIcons.phoneOutline,
                     color: AppColors.textHint,
                     size: 20,
                   ),
@@ -263,7 +264,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.info_outline_rounded,
+                      AppIcons.info,
                       color: AppColors.primary,
                       size: 16,
                     ),
