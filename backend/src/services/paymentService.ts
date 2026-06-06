@@ -4,6 +4,7 @@ import { PaymentMethod } from '../generated/prisma/enums';
 import { sendPushNotification, FcmTitles } from '../lib/fcm';
 import { createNotification } from './notificationService';
 import { getIO } from '../config/socket';
+import { userRoom } from '../socket/roomUtils';
 
 export const InitiatePaymentSchema = z.object({
   appointmentId: z.string().cuid(),
@@ -148,7 +149,7 @@ export const paymentService = {
       });
 
       try {
-        getIO().to(payment.patient.id).emit('payment:confirmed', {
+        getIO().to(userRoom(payment.patient.id)).emit('payment:confirmed', {
           appointmentId: payment.appointmentId,
         });
       } catch (_) {}
@@ -197,7 +198,7 @@ export const paymentService = {
       });
 
       try {
-        getIO().to(payment.patient.id).emit('payment:confirmed', {
+        getIO().to(userRoom(payment.patient.id)).emit('payment:confirmed', {
           appointmentId: payment.appointmentId,
         });
       } catch (_) {}
@@ -221,7 +222,10 @@ export const paymentService = {
     return payment;
   },
 
-  refundPayment: async (appointmentId: string) => {
+  refundPayment: async (
+    appointmentId: string,
+    options?: { skipNotification?: boolean },
+  ) => {
     const payment = await prisma.payment.findUnique({
       where: { appointmentId },
       include: {
@@ -253,25 +257,27 @@ export const paymentService = {
       data: { status: 'REFUNDED' },
     });
 
-    if (payment.patient.fcmToken) {
-      sendPushNotification({
-        token: payment.patient.fcmToken,
+    if (!options?.skipNotification) {
+      if (payment.patient.fcmToken) {
+        sendPushNotification({
+          token: payment.patient.fcmToken,
+          title: FcmTitles.PAYMENT_REFUNDED,
+          body: `Your payment of $${payment.amount} has been refunded.`,
+          data: { appointmentId, type: 'PAYMENT_REFUNDED' },
+        });
+      }
+
+      createNotification({
+        userId: payment.patient.id,
+        appointmentId,
         title: FcmTitles.PAYMENT_REFUNDED,
         body: `Your payment of $${payment.amount} has been refunded.`,
-        data: { appointmentId, type: 'PAYMENT_REFUNDED' },
       });
+
+      try {
+        getIO().to(userRoom(payment.patient.id)).emit('payment:refunded', { appointmentId });
+      } catch (_) {}
     }
-
-    createNotification({
-      userId: payment.patient.id,
-      appointmentId,
-      title: FcmTitles.PAYMENT_REFUNDED,
-      body: `Your payment of $${payment.amount} has been refunded.`,
-    });
-
-    try {
-      getIO().to(payment.patient.id).emit('payment:refunded', { appointmentId });
-    } catch (_) {}
 
     return updated;
   },
