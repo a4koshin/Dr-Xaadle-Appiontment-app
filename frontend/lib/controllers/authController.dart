@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
@@ -9,15 +10,28 @@ import '../core/storage/appStorage.dart';
 import '../app/routes/appRoutes.dart';
 import '../core/network/apiClient.dart';
 import '../core/network/socketClient.dart';
+import '../core/services/pushNotificationService.dart';
+import 'navigationController.dart';
 
 class AuthController extends GetxController {
   final AuthRepository _repository = AuthRepository();
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: ['email', 'profile'],
-    clientId: AppConstants.googleIosClientId,
-  );
+  static const _googleScopes = ['email', 'profile'];
+
+  GoogleSignIn get _googleSignIn {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return GoogleSignIn(
+        scopes: _googleScopes,
+        clientId: AppConstants.googleIosClientId,
+      );
+    }
+    return GoogleSignIn(
+      scopes: _googleScopes,
+      serverClientId: AppConstants.googleWebClientId,
+    );
+  }
 
   final isLoading = false.obs;
+  final isUpdatingProfile = false.obs;
   final errorMessage = ''.obs;
   final user = Rxn<UserModel>();
 
@@ -27,39 +41,50 @@ class AuthController extends GetxController {
     // Splash (or login) calls checkAuth — avoid navigating twice on startup.
   }
 
+  void _resetNavToHome() {
+    if (Get.isRegistered<NavigationController>()) {
+      Get.find<NavigationController>().resetToHome();
+    }
+  }
+
   Future<void> checkAuth() async {
-    final isLoggedIn = await AppStorage.isLoggedIn();
-    if (!isLoggedIn) {
+    final token = await AppStorage.getToken();
+    final userId = await AppStorage.getUserId();
+
+    if (token == null || userId == null) {
       Get.offAllNamed(AppRoutes.login);
       return;
     }
 
-    // Read all fields atomically before any controller can clear storage
+    // Connect socket immediately for already-logged-in users
+    debugPrint('[Auth] checkAuth — connecting socket for $userId');
+    SocketClient.instance.connect(userId);
+
     final results = await Future.wait([
-      AppStorage.getUserId(),
       AppStorage.getUserRole(),
       AppStorage.getUserName(),
       AppStorage.getUserPhone(),
       AppStorage.getUserEmail(),
     ]);
 
-    final id = results[0];
-    final role = results[1];
-    final name = results[2];
-    final phone = results[3];
-    final email = results[4];
+    final role = results[0];
+    final name = results[1];
+    final phone = results[2];
+    final email = results[3];
 
-    if (id != null && role != null && name != null) {
+    if (role != null && name != null) {
       user.value = UserModel(
-        id: id,
+        id: userId,
         fullName: name,
         phone: phone ?? '',
         role: role,
         email: email,
         createdAt: DateTime.now(),
       );
-      SocketClient.instance.connect(id);
+      await PushNotificationService.syncTokenAfterLogin();
     }
+
+    _resetNavToHome();
 
     if (role == 'DOCTOR') {
       Get.offAllNamed(AppRoutes.doctorHome);
@@ -103,6 +128,8 @@ class AuthController extends GetxController {
       ApiClient.init();
       user.value = userData;
       SocketClient.instance.connect(userData.id);
+      _resetNavToHome();
+      await PushNotificationService.syncTokenAfterLogin();
 
       Get.offAllNamed(AppRoutes.patientHome);
     } catch (e) {
@@ -119,6 +146,8 @@ class AuthController extends GetxController {
     try {
       final res = await _repository.login(phone: phone, password: password);
       await _handleAuthResponse(res['data']);
+
+      _resetNavToHome();
 
       final userData = user.value!;
       if (userData.isDoctor) {
@@ -155,6 +184,8 @@ class AuthController extends GetxController {
       final res = await _repository.googleLogin(idToken);
       await _handleAuthResponse(res['data']);
 
+      _resetNavToHome();
+
       Get.offAllNamed(AppRoutes.patientHome);
     } on PlatformException catch (e) {
       if (e.code != 'sign_in_canceled') {
@@ -187,6 +218,7 @@ class AuthController extends GetxController {
     ApiClient.init();
     user.value = userData;
     SocketClient.instance.connect(userData.id);
+    await PushNotificationService.syncTokenAfterLogin();
   }
 
   Future<void> logout({bool logoutAll = false}) async {
@@ -194,6 +226,7 @@ class AuthController extends GetxController {
       await _repository.logout(logoutAll: logoutAll);
     } catch (_) {}
     SocketClient.instance.disconnect();
+    _resetNavToHome();
     await AppStorage.clearAll();
     user.value = null;
     Get.offAllNamed(AppRoutes.login);
@@ -205,6 +238,38 @@ class AuthController extends GetxController {
       user.value = UserModel.fromJson(res['data']);
     } catch (e) {
       errorMessage.value = _parseError(e);
+    }
+  }
+
+  Future<bool> updateProfile({
+    required String fullName,
+    required String phone,
+    String? email,
+  }) async {
+    isUpdatingProfile.value = true;
+    errorMessage.value = '';
+
+    try {
+      final res = await _repository.updateProfile(
+        fullName: fullName,
+        phone: phone,
+        email: email,
+      );
+      final userData = UserModel.fromJson(res['data']);
+      user.value = userData;
+      await AppStorage.saveUser(
+        id: userData.id,
+        role: userData.role,
+        fullName: userData.fullName,
+        phone: userData.phone,
+        email: userData.email,
+      );
+      return true;
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+      return false;
+    } finally {
+      isUpdatingProfile.value = false;
     }
   }
 
@@ -252,7 +317,29 @@ class AuthController extends GetxController {
   String _parseError(dynamic e) {
     try {
       if (e is DioException) {
-        return e.response?.data['message'] ?? 'Something went wrong.';
+        if (e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout) {
+          return 'Cannot reach the server at ${AppConstants.baseUrl}. '
+              'Make sure the backend is running: cd backend && npm run dev';
+        }
+        final data = e.response?.data;
+        if (data is Map && data['message'] != null) {
+          return data['message'].toString();
+        }
+        return 'Something went wrong.';
+      }
+      if (e is PlatformException) {
+        final msg = '${e.message ?? ''} ${e.details ?? ''}';
+        if (msg.contains('ApiException: 10') || e.code == 'sign_in_failed') {
+          return 'Google Sign-In is not set up for Android. Add SHA-1 '
+              '(39:78:B0:DF:...) in Firebase project dr-xaadle-b980d for '
+              'com.kooshin.drxaadle, re-download google-services.json, and '
+              'set GOOGLE_WEB_CLIENT_ID in backend/.env.';
+        }
+        if (e.code == 'sign_in_canceled') {
+          return '';
+        }
       }
       return e.toString();
     } catch (_) {
