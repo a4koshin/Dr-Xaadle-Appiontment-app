@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../app/theme/appColors.dart';
+import '../app/theme/appIcons.dart';
 
 InputDecoration authFieldDecoration(
   String hint, {
@@ -58,7 +59,7 @@ Widget authBackButton({VoidCallback? onTap}) {
         width: 40,
         height: 40,
         child: Icon(
-          Icons.arrow_back_ios_new_rounded,
+          AppIcons.back,
           size: 18,
           color: AppColors.dark,
         ),
