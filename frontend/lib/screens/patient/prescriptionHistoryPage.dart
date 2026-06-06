@@ -6,6 +6,7 @@ import '../../controllers/appointmentController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class PrescriptionHistoryPage extends StatefulWidget {
   const PrescriptionHistoryPage({super.key});
@@ -35,7 +36,7 @@ class _PrescriptionHistoryPageState extends State<PrescriptionHistoryPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -73,7 +74,7 @@ class _PrescriptionHistoryPageState extends State<PrescriptionHistoryPage> {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.medication_outlined,
+                    AppIcons.medication,
                     size: 36,
                     color: AppColors.primary,
                   ),
@@ -154,7 +155,7 @@ class _PrescriptionHistoryPageState extends State<PrescriptionHistoryPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
-                      Icons.description_outlined,
+                      AppIcons.document,
                       color: AppColors.primary,
                       size: 22,
                     ),
@@ -185,7 +186,7 @@ class _PrescriptionHistoryPageState extends State<PrescriptionHistoryPage> {
                     ),
                   ),
                   const Icon(
-                    Icons.arrow_forward_ios_rounded,
+                    AppIcons.forward,
                     size: 14,
                     color: AppColors.textHint,
                   ),
@@ -236,7 +237,7 @@ class _PrescriptionHistoryPageState extends State<PrescriptionHistoryPage> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.medication_rounded,
+                          AppIcons.medication,
                           size: 14,
                           color: AppColors.primary,
                         ),
