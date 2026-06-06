@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../controllers/authController.dart';
 import '../../app/theme/appColors.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../app/theme/appIcons.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -77,7 +78,7 @@ class _SplashPageState extends State<SplashPage>
                         borderRadius: BorderRadius.circular(28),
                       ),
                       child: const Icon(
-                        Icons.medical_services_rounded,
+                        AppIcons.medical,
                         color: AppColors.white,
                         size: 52,
                       ),
