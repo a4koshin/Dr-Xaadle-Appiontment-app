@@ -3,6 +3,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import '../app/theme/appColors.dart';
+import '../app/theme/appIcons.dart';
 
 class AppToast {
   static final FToast _fToast = FToast();
@@ -15,7 +16,7 @@ class AppToast {
     _fToast.showToast(
       child: _ToastCard(
         message: message,
-        icon: Icons.check_circle_rounded,
+        icon: AppIcons.success,
         color: AppColors.success,
       ),
       gravity: ToastGravity.BOTTOM,
@@ -31,7 +32,7 @@ class AppToast {
     _fToast.showToast(
       child: _ToastCard(
         message: message,
-        icon: Icons.cancel_rounded,
+        icon: AppIcons.cancel,
         color: AppColors.error,
       ),
       gravity: ToastGravity.BOTTOM,
