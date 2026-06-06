@@ -6,6 +6,7 @@ import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/socialLoginButton.dart';
 import '../../widgets/authFieldDecoration.dart';
+import '../../app/theme/appIcons.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -105,8 +106,8 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           icon: Icon(
                             _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
+                                ? AppIcons.eyeOff
+                                : AppIcons.eye,
                             color: AppColors.textHint,
                             size: 22,
                           ),
