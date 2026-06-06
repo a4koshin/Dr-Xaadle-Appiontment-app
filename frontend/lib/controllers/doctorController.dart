@@ -8,6 +8,7 @@ class DoctorController extends GetxController {
   final isLoading = false.obs;
   final isSlotsLoading = false.obs;
   final isUpdating = false.obs;
+  final isUploadingAvatar = false.obs;
   final errorMessage = ''.obs;
 
   final doctorProfile = Rxn<UserModel>();
@@ -75,6 +76,33 @@ class DoctorController extends GetxController {
       return false;
     } finally {
       isUpdating.value = false;
+    }
+  }
+
+  Future<bool> uploadAvatar(String filePath) async {
+    isUploadingAvatar.value = true;
+    errorMessage.value = '';
+
+    try {
+      final url = await _repository.uploadAvatar(filePath);
+      await _repository.updateProfile({'avatarUrl': url});
+      await fetchDoctorProfile();
+      Get.snackbar(
+        'Photo Updated',
+        'Your profile photo is now visible to patients.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return true;
+    } catch (e) {
+      errorMessage.value = _parseError(e);
+      Get.snackbar(
+        'Upload Failed',
+        errorMessage.value,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    } finally {
+      isUploadingAvatar.value = false;
     }
   }
 
