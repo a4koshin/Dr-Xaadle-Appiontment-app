@@ -4,9 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/homeController.dart';
 import '../../controllers/authController.dart';
+import '../../controllers/navigationController.dart';
+import '../../controllers/notificationController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../widgets/connectivityBanner.dart';
+import '../../widgets/glassBottomNavShell.dart';
+import '../../app/theme/appIcons.dart';
 
 class PatientHomePage extends StatefulWidget {
   const PatientHomePage({super.key});
@@ -25,9 +29,16 @@ class _PatientHomePageState extends State<PatientHomePage> {
     _homeController.fetchPatientHome();
   }
 
+  void _openNotificationsTab() {
+    Get.find<NavigationController>().patientTabIndex.value = 2;
+    final notifications = Get.find<NotificationController>();
+    notifications.fetchNotifications().then((_) => notifications.markAllRead());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       backgroundColor: AppColors.background,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
@@ -62,7 +73,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
           actions: [
             Obx(
               () => GestureDetector(
-                onTap: () => Get.toNamed(AppRoutes.notifications),
+                onTap: _openNotificationsTab,
                 child: Container(
                   margin: const EdgeInsets.only(right: 16),
                   width: 40,
@@ -76,7 +87,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
                     children: [
                       const Center(
                         child: Icon(
-                          Icons.notifications_outlined,
+                          AppIcons.notification,
                           color: AppColors.dark,
                           size: 20,
                         ),
@@ -137,7 +148,10 @@ class _PatientHomePageState extends State<PatientHomePage> {
                       _buildTodaySlots(),
                       const SizedBox(height: 24),
                       _buildRecentPrescription(),
-                      const SizedBox(height: 96),
+                      SizedBox(
+                        height:
+                            GlassBottomNavShell.scrollBottomClearance(context),
+                      ),
                     ],
                   ),
                 ),
@@ -350,21 +364,21 @@ class _PatientHomePageState extends State<PatientHomePage> {
         Row(
           children: [
             _buildActionCard(
-              icon: Icons.calendar_today_rounded,
+              icon: AppIcons.calendarBold,
               label: 'Book\nAppointment',
               color: AppColors.primary,
               onTap: () => Get.toNamed(AppRoutes.doctorProfile),
             ),
             const SizedBox(width: 10),
             _buildActionCard(
-              icon: Icons.medication_rounded,
+              icon: AppIcons.medication,
               label: 'My\nPrescriptions',
               color: const Color(0xFF7C6FCD),
               onTap: () => Get.toNamed(AppRoutes.prescriptionHistory),
             ),
             const SizedBox(width: 10),
             _buildActionCard(
-              icon: Icons.receipt_long_rounded,
+              icon: AppIcons.receipt,
               label: 'My\nPayments',
               color: const Color(0xFFE8874A),
               onTap: () => Get.toNamed(AppRoutes.paymentHistory),
@@ -502,7 +516,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
-                      Icons.event_busy_rounded,
+                      AppIcons.eventBusy,
                       color: AppColors.textHint,
                       size: 17,
                     ),
@@ -546,7 +560,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(
-                          Icons.access_time_rounded,
+                          AppIcons.clock,
                           size: 12,
                           color: AppColors.primary,
                         ),
@@ -627,7 +641,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
-                      Icons.medication_rounded,
+                      AppIcons.medication,
                       color: AppColors.primary,
                       size: 20,
                     ),
@@ -679,7 +693,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
                     ),
                   ),
                   const Icon(
-                    Icons.chevron_right_rounded,
+                    AppIcons.chevronRight,
                     color: AppColors.textHint,
                     size: 20,
                   ),
