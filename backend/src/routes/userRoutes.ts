@@ -12,10 +12,12 @@ import {
   RefreshTokenSchema,
   LogoutSchema,
   GoogleAuthSchema,
+  UpdateProfileSchema,
 } from "../services/userService";
 
 const router = Router();
 
+router.get("/google-config", authController.googleConfig);
 router.post("/register", authRateLimit, validate(RegisterSchema), authController.register);
 router.post("/login", authRateLimit, validate(LoginSchema), authController.login);
 router.post(
@@ -32,6 +34,12 @@ router.post(
 );
 router.post("/refresh", validate(RefreshTokenSchema), authController.refresh);
 router.get("/me", authMiddleware, authController.getMe);
+router.patch(
+  "/me",
+  authMiddleware,
+  validate(UpdateProfileSchema),
+  authController.updateProfile,
+);
 router.patch("/fcm-token", authMiddleware, validate(FcmTokenSchema), authController.updateFcmToken);
 router.post("/forgot-password", authRateLimit, validate(ForgotPasswordSchema), authController.forgotPassword);
 router.post("/reset-password", authRateLimit, validate(ResetPasswordSchema), authController.resetPassword);
