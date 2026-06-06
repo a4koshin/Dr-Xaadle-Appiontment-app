@@ -7,6 +7,8 @@ import '../../controllers/authController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../widgets/doctorBottomNav.dart';
+import '../../app/theme/appIcons.dart';
 
 class DoctorHomePage extends StatefulWidget {
   const DoctorHomePage({super.key});
@@ -53,7 +55,9 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
                   _buildStatsRow(),
                   const SizedBox(height: 24),
                   _buildTodayAppointments(),
-                  const SizedBox(height: 96),
+                  SizedBox(
+                    height: DoctorBottomNav.scrollBottomClearance(context),
+                  ),
                 ],
               ),
             ),
@@ -98,7 +102,7 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: const Icon(
-            Icons.medical_services_rounded,
+            AppIcons.medical,
             color: AppColors.primary,
             size: 22,
           ),
@@ -151,7 +155,7 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
-                    Icons.attach_money_rounded,
+                    AppIcons.money,
                     color: AppColors.primary,
                     size: 28,
                   ),
@@ -168,21 +172,21 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
               _buildStatCard(
                 label: 'Pending',
                 value: '${_homeController.pendingCount.value}',
-                icon: Icons.pending_actions_rounded,
+                icon: AppIcons.pending,
                 color: AppColors.warning,
               ),
               const SizedBox(width: 12),
               _buildStatCard(
                 label: 'Confirmed',
                 value: '${_homeController.confirmedToday.value}',
-                icon: Icons.check_circle_outline_rounded,
+                icon: AppIcons.successOutline,
                 color: AppColors.success,
               ),
               const SizedBox(width: 12),
               _buildStatCard(
                 label: 'Completed',
                 value: '${_homeController.completedToday.value}',
-                icon: Icons.task_alt_rounded,
+                icon: AppIcons.task,
                 color: AppColors.primary,
               ),
             ],
@@ -286,7 +290,7 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
               child: Column(
                 children: [
                   Icon(
-                    Icons.calendar_today_outlined,
+                    AppIcons.calendar,
                     size: 40,
                     color: AppColors.textHint,
                   ),
@@ -407,56 +411,6 @@ class _DoctorHomePageState extends State<DoctorHomePage> {
           fontWeight: FontWeight.w600,
           color: color,
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() => _currentIndex = index);
-          switch (index) {
-            case 0:
-              break;
-            case 1:
-              Get.toNamed(AppRoutes.doctorPatients);
-              break;
-            case 2:
-              Get.toNamed(AppRoutes.doctorSchedule);
-              break;
-            case 3:
-              Get.toNamed(AppRoutes.doctorProfile2);
-              break;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.people_outline_rounded),
-            activeIcon: Icon(Icons.people_rounded),
-            label: 'Patients',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today_rounded),
-            label: 'Schedule',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
       ),
     );
   }
