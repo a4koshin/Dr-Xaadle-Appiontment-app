@@ -24,29 +24,16 @@ class _PatientShellPageState extends State<PatientShellPage> {
     _nav = Get.find<NavigationController>();
   }
 
-  int _toStackIndex(int navIndex) {
-    switch (navIndex) {
-      case 1:
-        return 1;
-      case 3:
-        return 2;
-      case 4:
-        return 3;
-      default:
-        return 0;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Obx(
       () {
-        final tab = _nav.patientTabIndex.value;
+        final tab = _nav.patientTabIndex.value.clamp(0, 3);
         return Scaffold(
           extendBody: true,
           backgroundColor: AppColors.background,
           body: IndexedStack(
-            index: _toStackIndex(tab),
+            index: tab,
             children: const [
               PatientHomePage(),
               AppointmentsPage(),
