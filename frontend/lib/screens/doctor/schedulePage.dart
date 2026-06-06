@@ -5,6 +5,8 @@ import '../../controllers/doctorController.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
 import '../../controllers/navigationController.dart';
+import '../../widgets/doctorBottomNav.dart';
+import '../../app/theme/appIcons.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -132,15 +134,13 @@ class _SchedulePageState extends State<SchedulePage> {
 
     final slots = <Map<String, dynamic>>[];
     for (final day in _days) {
-      if (_activeDays[day] == true) {
-        slots.add({
-          'dayOfWeek': day,
-          'startTime': _formatTime(_startTimes[day]!),
-          'endTime': _formatTime(_endTimes[day]!),
-          'slotMinutes': _slotMinutes[day],
-          'isActive': true,
-        });
-      }
+      slots.add({
+        'dayOfWeek': day,
+        'startTime': _formatTime(_startTimes[day]!),
+        'endTime': _formatTime(_endTimes[day]!),
+        'slotMinutes': _slotMinutes[day],
+        'isActive': _activeDays[day] == true,
+      });
     }
 
     final success = await _doctorController.updateAvailability(slots);
@@ -170,7 +170,7 @@ class _SchedulePageState extends State<SchedulePage> {
             }
           },
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -185,7 +185,12 @@ class _SchedulePageState extends State<SchedulePage> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          DoctorBottomNav.scrollBottomClearance(context),
+        ),
         child: _isEditing ? _buildEditMode() : _buildViewMode(),
       ),
     );
@@ -221,7 +226,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.edit_rounded,
+                    const Icon(AppIcons.edit,
                         size: 14, color: AppColors.primary),
                     const SizedBox(width: 5),
                     Text(
@@ -252,7 +257,7 @@ class _SchedulePageState extends State<SchedulePage> {
             ),
             child: Column(
               children: [
-                const Icon(Icons.calendar_today_outlined,
+                const Icon(AppIcons.calendar,
                     size: 40, color: AppColors.textHint),
                 const SizedBox(height: 12),
                 Text(
@@ -419,7 +424,7 @@ class _SchedulePageState extends State<SchedulePage> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
+              const Icon(AppIcons.info,
                   color: AppColors.primary, size: 16),
               const SizedBox(width: 8),
               Expanded(
@@ -604,7 +609,7 @@ class _SchedulePageState extends State<SchedulePage> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.access_time_rounded,
+            const Icon(AppIcons.clock,
                 size: 16, color: AppColors.primary),
             const SizedBox(width: 8),
             Column(
