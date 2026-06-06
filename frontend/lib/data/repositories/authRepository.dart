@@ -32,6 +32,16 @@ class AuthRepository {
     return response.data;
   }
 
+  Future<String?> fetchGoogleWebClientId() async {
+    final response = await ApiClient.dio.get(ApiEndpoints.googleConfig);
+    final data = response.data['data'];
+    if (data is Map && data['webClientId'] != null) {
+      final id = data['webClientId'].toString().trim();
+      return id.isEmpty ? null : id;
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> googleLogin(String idToken) async {
     final response = await ApiClient.dio.post(
       ApiEndpoints.googleAuth,
@@ -42,6 +52,22 @@ class AuthRepository {
 
   Future<Map<String, dynamic>> getMe() async {
     final response = await ApiClient.dio.get(ApiEndpoints.me);
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    required String fullName,
+    required String phone,
+    String? email,
+  }) async {
+    final response = await ApiClient.dio.patch(
+      ApiEndpoints.updateProfile,
+      data: {
+        'fullName': fullName,
+        'phone': phone,
+        'email': email ?? '',
+      },
+    );
     return response.data;
   }
 
