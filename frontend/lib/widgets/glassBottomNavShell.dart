@@ -1,53 +1,77 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../app/theme/appColors.dart';
 
-/// Floating pill bar with glass blur.
+/// Docked bottom bar — full width, rounded top corners, icon + label tabs.
 class GlassBottomNavShell extends StatelessWidget {
   final Widget child;
-  final double barHeight;
+  final double shellHeight;
+  final Widget? overlay;
+
+  static const double barHeight = 64;
+  static const double fabShellHeight = 80;
 
   const GlassBottomNavShell({
     super.key,
     required this.child,
-    this.barHeight = 72,
+    this.shellHeight = barHeight,
+    this.overlay,
   });
+
+  static double scrollBottomClearance(
+    BuildContext context, {
+    double shellHeight = barHeight,
+  }) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return shellHeight + bottomInset + 16;
+  }
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final totalBarHeight = barHeight + bottomInset;
 
-    return Material(
-      type: MaterialType.transparency,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 8 + bottomInset),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              height: barHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: AppColors.white.withValues(alpha: 0.75),
-                border: Border.all(
-                  color: AppColors.white.withValues(alpha: 0.9),
-                  width: 1,
-                ),
-              ),
-              child: child,
-            ),
-          ),
+    if (overlay != null) {
+      return SizedBox(
+        height: shellHeight + bottomInset,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+            _bar(totalBarHeight: totalBarHeight, bottomInset: bottomInset),
+            overlay!,
+          ],
         ),
+      );
+    }
+
+    return _bar(totalBarHeight: totalBarHeight, bottomInset: bottomInset);
+  }
+
+  Widget _bar({required double totalBarHeight, required double bottomInset}) {
+    return Container(
+      height: totalBarHeight,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(28),
+          topRight: Radius.circular(28),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.dark.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
+      child: child,
     );
   }
 }
 
-Widget glassNavTab({
+Widget dockNavItem({
   required bool active,
   required IconData outIcon,
   required IconData inIcon,
@@ -55,86 +79,31 @@ Widget glassNavTab({
   required VoidCallback onTap,
   Widget? icon,
 }) {
-  return Expanded(
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: active
-                    ? AppColors.primary.withValues(alpha: 0.12)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: icon ??
-                  Icon(
-                    active ? inIcon : outIcon,
-                    color: active ? AppColors.primary : AppColors.textHint,
-                    size: 22,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
-                fontSize: 10,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                color: active ? AppColors.primary : AppColors.textHint,
-                height: 1.0,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
+  final color =
+      active ? AppColors.primary : AppColors.dark.withValues(alpha: 0.55);
 
-/// Call tab — slightly larger icon with green background.
-Widget glassNavCallTab({required VoidCallback onTap}) {
   return Expanded(
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.videocam_rounded,
-                color: AppColors.white,
-                size: 26,
-              ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          icon ??
+              Icon(active ? inIcon : outIcon, size: 22, color: color),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: color,
+              height: 1.0,
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Call',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-                height: 1.0,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
