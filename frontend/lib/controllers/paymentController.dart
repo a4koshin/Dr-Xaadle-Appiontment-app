@@ -1,4 +1,6 @@
+import 'package:dio/dio.dart';
 import 'package:get/get.dart';
+import '../core/constants/appConstants.dart';
 import '../data/repositories/paymentRepository.dart';
 import '../data/models/paymentModel.dart';
 import '../app/routes/appRoutes.dart';
@@ -110,10 +112,16 @@ class PaymentController extends GetxController {
   }
 
   String _parseError(dynamic e) {
-    try {
-      return e.response?.data['message'] ?? 'Something went wrong.';
-    } catch (_) {
-      return 'Something went wrong. Please try again.';
+    if (e is DioException &&
+        (e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout)) {
+      return 'Cannot reach server at ${AppConstants.baseUrl}. '
+          'Run the backend with: npm run dev';
     }
+    if (e is DioException) {
+      return e.response?.data['message']?.toString() ?? 'Something went wrong.';
+    }
+    return 'Something went wrong. Please try again.';
   }
 }
