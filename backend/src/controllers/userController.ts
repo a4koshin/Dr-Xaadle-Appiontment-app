@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { env } from "../config/env";
 import { authService } from "../services/userService";
 
 export const authController = {
@@ -95,6 +96,23 @@ export const authController = {
     }
   },
 
+  updateProfile: async (req: Request, res: Response) => {
+    try {
+      const user = await authService.updateProfile(req.user!.id, req.body);
+
+      return res.status(200).json({
+        success: true,
+        message: "Profile updated.",
+        data: user,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
   updateFcmToken: async (req: Request, res: Response) => {
     try {
       const result = await authService.updateFcmToken(
@@ -145,6 +163,15 @@ export const authController = {
         message: error.message,
       });
     }
+  },
+
+  googleConfig: async (_req: Request, res: Response) => {
+    return res.status(200).json({
+      success: true,
+      data: {
+        webClientId: env.GOOGLE_WEB_CLIENT_ID || null,
+      },
+    });
   },
 
   googleAuth: async (req: Request, res: Response) => {
