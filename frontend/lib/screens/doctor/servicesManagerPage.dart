@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/doctorHomeController.dart';
 import '../../data/models/doctorServiceModel.dart';
 import '../../app/theme/appColors.dart';
+import '../../app/theme/appIcons.dart';
 
 class ServicesManagerPage extends StatelessWidget {
   const ServicesManagerPage({super.key});
@@ -20,7 +21,7 @@ class ServicesManagerPage extends StatelessWidget {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -44,7 +45,7 @@ class ServicesManagerPage extends StatelessWidget {
             child: Row(
               children: [
                 const Icon(
-                  Icons.info_outline_rounded,
+                  AppIcons.info,
                   color: AppColors.primary,
                   size: 18,
                 ),
@@ -77,7 +78,7 @@ class ServicesManagerPage extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.medical_services_outlined,
+                        AppIcons.medical,
                         size: 56,
                         color: AppColors.textHint,
                       ),
@@ -120,7 +121,7 @@ class ServicesManagerPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
-                        Icons.delete_outline_rounded,
+                        AppIcons.delete,
                         color: Colors.white,
                         size: 22,
                       ),
@@ -186,7 +187,7 @@ class ServicesManagerPage extends StatelessWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 4,
-        child: const Icon(Icons.add_rounded, size: 28),
+        child: const Icon(AppIcons.add, size: 28),
       ),
     );
   }
@@ -255,7 +256,7 @@ class ServicesManagerPage extends StatelessWidget {
                     decoration: const InputDecoration(
                       hintText: 'e.g. General Consultation',
                       prefixIcon: Icon(
-                        Icons.medical_services_outlined,
+                        AppIcons.medical,
                         color: AppColors.textHint,
                         size: 20,
                       ),
@@ -284,7 +285,7 @@ class ServicesManagerPage extends StatelessWidget {
                     decoration: const InputDecoration(
                       hintText: 'e.g. 30',
                       prefixIcon: Icon(
-                        Icons.timer_outlined,
+                        AppIcons.timer,
                         color: AppColors.textHint,
                         size: 20,
                       ),
@@ -390,7 +391,7 @@ class _ServiceCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.medical_services_outlined,
+              AppIcons.medical,
               color: AppColors.primary,
               size: 20,
             ),
@@ -441,7 +442,7 @@ class _ServiceCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           const Icon(
-            Icons.arrow_forward_ios_rounded,
+            AppIcons.forward,
             size: 12,
             color: AppColors.textHint,
           ),
