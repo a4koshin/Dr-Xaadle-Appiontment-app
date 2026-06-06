@@ -4,9 +4,11 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/appointmentController.dart';
+import '../../controllers/callInviteController.dart';
 import '../../data/models/appointmentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class AppointmentStatusPage extends StatefulWidget {
   const AppointmentStatusPage({super.key});
@@ -57,7 +59,7 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
         leading: GestureDetector(
           onTap: () => Get.offAllNamed(AppRoutes.patientHome),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -125,7 +127,7 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
   }
 
   Widget _buildStatusCard(AppointmentModel appt) {
-    final config = _statusConfig(appt.status);
+    final config = _statusConfig(appt);
 
     return Container(
       width: double.infinity,
@@ -203,25 +205,25 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
           ),
           const SizedBox(height: 16),
           _buildDetailRow(
-            Icons.calendar_today_outlined,
+            AppIcons.calendar,
             'Date',
             DateFormat('EEEE, MMMM d, yyyy').format(appt.scheduledAt),
           ),
           _buildDetailDivider(),
           _buildDetailRow(
-            Icons.access_time_rounded,
+            AppIcons.clock,
             'Time',
             DateFormat('hh:mm a').format(appt.scheduledAt),
           ),
           _buildDetailDivider(),
           _buildDetailRow(
-            Icons.medical_services_outlined,
+            AppIcons.medical,
             'Symptoms',
             appt.symptoms,
           ),
           _buildDetailDivider(),
           _buildDetailRow(
-            Icons.info_outline_rounded,
+            AppIcons.info,
             'Status',
             _statusLabel(appt.status),
             valueColor: _statusColor(appt.status),
@@ -277,7 +279,8 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
 
   Widget _buildJoinCallButton(AppointmentModel appt) {
     return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.patientCall, arguments: appt.id),
+      onTap: () =>
+          Get.find<CallInviteController>().showPatientCannotStartCallSnackbar(),
       child: Container(
         width: double.infinity,
         height: 56,
@@ -295,7 +298,7 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.videocam_rounded, color: AppColors.white, size: 22),
+            const Icon(AppIcons.videoBold, color: AppColors.white, size: 22),
             const SizedBox(width: 10),
             Text(
               'Join Video Call',
@@ -330,11 +333,11 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
     );
   }
 
-  _StatusConfig _statusConfig(String status) {
-    switch (status) {
+  _StatusConfig _statusConfig(AppointmentModel appt) {
+    switch (appt.status) {
       case 'APPROVED':
         return _StatusConfig(
-          icon: Icons.check_circle_rounded,
+          icon: AppIcons.success,
           iconColor: AppColors.success,
           iconBg: AppColors.success.withOpacity(0.12),
           bgColor: AppColors.success.withOpacity(0.04),
@@ -345,18 +348,17 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
         );
       case 'DECLINED':
         return _StatusConfig(
-          icon: Icons.cancel_rounded,
+          icon: AppIcons.cancel,
           iconColor: AppColors.error,
           iconBg: AppColors.error.withOpacity(0.12),
           bgColor: AppColors.error.withOpacity(0.04),
           borderColor: AppColors.error.withOpacity(0.2),
           title: 'Appointment Declined',
-          subtitle:
-              'Your appointment was declined by the doctor.\nPlease book a new appointment.',
+          subtitle: _declinedSubtitle(appt),
         );
       case 'CANCELLED':
         return _StatusConfig(
-          icon: Icons.remove_circle_rounded,
+          icon: AppIcons.removeCircle,
           iconColor: AppColors.textHint,
           iconBg: AppColors.textHint.withOpacity(0.12),
           bgColor: AppColors.background,
@@ -366,7 +368,7 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
         );
       default:
         return _StatusConfig(
-          icon: Icons.hourglass_top_rounded,
+          icon: AppIcons.hourglass,
           iconColor: AppColors.primary,
           iconBg: AppColors.primary.withOpacity(0.12),
           bgColor: AppColors.primary.withOpacity(0.04),
@@ -376,6 +378,18 @@ class _AppointmentStatusPageState extends State<AppointmentStatusPage> {
               'Your appointment request has been submitted.\nThe doctor will review and approve it shortly.',
         );
     }
+  }
+
+  String _declinedSubtitle(AppointmentModel appt) {
+    final payment = appt.payment;
+    if (payment != null && (payment.isSuccess || payment.status == 'REFUNDED')) {
+      final amount = payment.amount.toStringAsFixed(2);
+      if (payment.status == 'REFUNDED') {
+        return 'Your appointment was declined.\nYour payment of \$$amount has been refunded.';
+      }
+      return 'Your appointment was declined.\nWe will refund your payment of \$$amount.';
+    }
+    return 'Your appointment was declined.\nPlease book a new appointment when you are ready.';
   }
 
   String _statusLabel(String status) {
