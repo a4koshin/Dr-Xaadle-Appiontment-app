@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pinput/pinput.dart';
 import '../../controllers/paymentController.dart';
 import '../../app/theme/appColors.dart';
+import '../../app/theme/appIcons.dart';
 
 class PaymentOtpPage extends StatefulWidget {
   const PaymentOtpPage({super.key});
@@ -32,7 +33,7 @@ class _PaymentOtpPageState extends State<PaymentOtpPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -55,7 +56,7 @@ class _PaymentOtpPageState extends State<PaymentOtpPage> {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.sms_outlined,
+                  AppIcons.sms,
                   color: AppColors.primary,
                   size: 36,
                 ),
