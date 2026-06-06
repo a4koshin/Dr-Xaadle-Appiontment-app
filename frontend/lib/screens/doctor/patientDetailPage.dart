@@ -3,11 +3,16 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/appointmentController.dart';
+import '../../controllers/authController.dart';
+import '../../controllers/callInviteController.dart';
 import '../../data/models/appointmentModel.dart';
+import '../../data/models/healthProfileModel.dart';
 import '../../data/models/prescriptionModel.dart';
 import '../../data/repositories/appointmentRepository.dart';
+import '../../data/repositories/healthProfileRepository.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class PatientDetailPage extends StatefulWidget {
   const PatientDetailPage({super.key});
@@ -19,11 +24,16 @@ class PatientDetailPage extends StatefulWidget {
 class _PatientDetailPageState extends State<PatientDetailPage> {
   final AppointmentController _appointmentController =
       Get.find<AppointmentController>();
+  final CallInviteController _callInviteController =
+      Get.find<CallInviteController>();
+  final AuthController _authController = Get.find<AuthController>();
   final AppointmentRepository _appointmentRepository = AppointmentRepository();
+  final HealthProfileRepository _healthProfileRepository = HealthProfileRepository();
   final String? appointmentId = Get.arguments as String?;
 
   final _historyLoading = false.obs;
   final _patientHistory = <AppointmentModel>[].obs;
+  final _healthProfile = Rxn<HealthProfileModel>();
 
   @override
   void initState() {
@@ -34,8 +44,20 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
             _appointmentController.selectedAppointment.value?.patientId;
         if (patientId != null) {
           _loadPatientHistory(patientId);
+          _loadHealthProfile(patientId);
         }
       });
+    }
+  }
+
+  Future<void> _loadHealthProfile(String patientId) async {
+    try {
+      final res = await _healthProfileRepository.getPatientProfile(patientId);
+      _healthProfile.value = HealthProfileModel.fromJson(
+        res['data'] as Map<String, dynamic>?,
+      );
+    } catch (_) {
+      _healthProfile.value = null;
     }
   }
 
@@ -65,7 +87,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -96,7 +118,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(
-                  Icons.error_outline_rounded,
+                  AppIcons.error,
                   size: 48,
                   color: AppColors.textHint,
                 ),
@@ -215,19 +237,19 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                 child: Column(
                   children: [
                     _buildInfoRow(
-                      Icons.calendar_today_outlined,
+                      AppIcons.calendar,
                       'Date',
                       DateFormat('EEEE, MMM d, yyyy').format(appointment.scheduledAt),
                     ),
                     const Divider(color: AppColors.border, height: 24),
                     _buildInfoRow(
-                      Icons.access_time_rounded,
+                      AppIcons.clock,
                       'Time',
                       DateFormat('hh:mm a').format(appointment.scheduledAt),
                     ),
                     const Divider(color: AppColors.border, height: 24),
                     _buildInfoRow(
-                      Icons.timer_outlined,
+                      AppIcons.timer,
                       'Duration',
                       '${appointment.slotDuration} minutes',
                     ),
@@ -236,6 +258,38 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
               ),
 
               const SizedBox(height: 20),
+
+              Obx(() {
+                final profile = _healthProfile.value;
+                if (profile == null || !profile.hasData) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSectionTitle('Health Profile'),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        profile.triageSummary,
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          color: AppColors.dark,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                );
+              }),
 
               // Triage info
               _buildSectionTitle('Triage Information'),
@@ -306,7 +360,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                     const Divider(color: AppColors.border, height: 24),
 
                     _buildInfoRow(
-                      Icons.timer_outlined,
+                      AppIcons.timer,
                       'Duration of symptoms',
                       appointment.duration,
                     ),
@@ -403,7 +457,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                   child: Column(
                     children: [
                       _buildInfoRow(
-                        Icons.payment_rounded,
+                        AppIcons.payment,
                         'Method',
                         appointment.payment!.method == 'EVC_PLUS'
                             ? 'Hormuud EVC+'
@@ -411,13 +465,13 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                       ),
                       const Divider(color: AppColors.border, height: 24),
                       _buildInfoRow(
-                        Icons.attach_money_rounded,
+                        AppIcons.money,
                         'Amount',
                         '\$${appointment.payment!.amount.toStringAsFixed(2)}',
                       ),
                       const Divider(color: AppColors.border, height: 24),
                       _buildInfoRow(
-                        Icons.check_circle_outline_rounded,
+                        AppIcons.successOutline,
                         'Status',
                         appointment.payment!.status,
                         valueColor: appointment.payment!.isSuccess
@@ -444,9 +498,9 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () {
-                          _appointmentController.declineAppointment(appointment.id);
-                          Get.back();
+                        onPressed: () async {
+                          await _appointmentController.declineAppointment(appointment.id);
+                          if (mounted) Get.back();
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.error,
@@ -494,14 +548,47 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                 const SizedBox(height: 12),
               ],
 
+              if (appointment.isApproved) ...[
+                OutlinedButton(
+                  onPressed: () async {
+                    await _appointmentController.declineAppointment(appointment.id);
+                    if (mounted) Get.back();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    minimumSize: const Size(double.infinity, 52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    side: const BorderSide(color: AppColors.error),
+                  ),
+                  child: Text(
+                    'Cancel Appointment',
+                    style: GoogleFonts.spaceGrotesk(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
               // Join call button
               if (appointment.isApproved) ...[
                 ElevatedButton.icon(
-                  onPressed: () => Get.toNamed(
-                    AppRoutes.doctorCall,
-                    arguments: appointment.id,
-                  ),
-                  icon: const Icon(Icons.video_call_rounded, size: 22),
+                  onPressed: _authController.user.value == null
+                      ? null
+                      : () {
+                          _callInviteController.initiateCall(
+                            appointmentId: appointment.id,
+                            patientId: appointment.patientId,
+                            doctorName:
+                                _authController.user.value!.fullName,
+                            patientName:
+                                appointment.patient?.fullName ?? 'Patient',
+                          );
+                        },
+                  icon: const Icon(AppIcons.videoCall, size: 22),
                   label: Text(
                     'Join Call',
                     style: GoogleFonts.spaceGrotesk(
@@ -528,7 +615,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                     AppRoutes.writePrescription,
                     arguments: appointment.id,
                   ),
-                  icon: const Icon(Icons.edit_note_rounded, size: 22),
+                  icon: const Icon(AppIcons.editNote, size: 22),
                   label: Text(
                     appointment.prescription != null
                         ? 'Edit Prescription'
@@ -577,7 +664,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
             child: Row(
               children: [
                 const Icon(
-                  Icons.history_rounded,
+                  AppIcons.history,
                   color: AppColors.primary,
                   size: 20,
                 ),
@@ -673,7 +760,7 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
-                    Icons.description_outlined,
+                    AppIcons.document,
                     color: AppColors.primary,
                     size: 18,
                   ),
@@ -796,9 +883,9 @@ class _PatientDetailPageState extends State<PatientDetailPage> {
                                 spacing: 8,
                                 runSpacing: 4,
                                 children: [
-                                  _buildMedChip(Icons.medication_outlined, med.dosage),
-                                  _buildMedChip(Icons.schedule_outlined, med.frequency),
-                                  _buildMedChip(Icons.hourglass_bottom_outlined, med.duration),
+                                  _buildMedChip(AppIcons.medication, med.dosage),
+                                  _buildMedChip(AppIcons.schedule, med.frequency),
+                                  _buildMedChip(AppIcons.duration, med.duration),
                                 ],
                               ),
                               if (med.notes != null) ...[
