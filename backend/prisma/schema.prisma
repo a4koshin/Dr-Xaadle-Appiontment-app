@@ -41,3 +41,16 @@ enum DayOfWeek {
   SATURDAY
   SUNDAY
 }
+
+enum WaitlistStatus {
+  WAITING
+  NOTIFIED
+  FULFILLED
+  CANCELLED
+}
+
+enum RenewalStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
