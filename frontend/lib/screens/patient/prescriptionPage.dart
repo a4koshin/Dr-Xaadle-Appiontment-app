@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
+import '../../app/theme/appIcons.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../controllers/prescriptionController.dart';
+import '../../controllers/renewalController.dart';
 import '../../data/models/prescriptionModel.dart';
 import '../../app/theme/appColors.dart';
 
@@ -19,6 +21,7 @@ class PrescriptionPage extends StatefulWidget {
 class _PrescriptionPageState extends State<PrescriptionPage> {
   final PrescriptionController _prescriptionController =
       Get.find<PrescriptionController>();
+  final RenewalController _renewalController = Get.find<RenewalController>();
   final String? appointmentId = Get.arguments as String?;
 
   @override
@@ -27,6 +30,37 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
     if (appointmentId != null) {
       _prescriptionController.fetchPrescription(appointmentId!);
     }
+  }
+
+  Future<void> _requestRenewal(PrescriptionModel prescription) async {
+    final noteController = TextEditingController();
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: Text(
+          'Request Renewal',
+          style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
+        ),
+        content: TextField(
+          controller: noteController,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Optional note for your doctor',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Get.back(result: true), child: const Text('Request')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      final note = noteController.text.trim();
+      await _renewalController.requestRenewal(
+        prescriptionId: prescription.id,
+        patientNote: note.isEmpty ? null : note,
+      );
+    }
+    noteController.dispose();
   }
 
   Future<void> _downloadPdf(PrescriptionModel prescription) async {
@@ -195,7 +229,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -215,7 +249,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
             return IconButton(
               onPressed: () => _downloadPdf(prescription),
               icon: const Icon(
-                Icons.download_rounded,
+                AppIcons.download,
                 color: AppColors.primary,
               ),
             );
@@ -236,7 +270,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded,
+                const Icon(AppIcons.error,
                     size: 48, color: AppColors.textHint),
                 const SizedBox(height: 12),
                 Text(
@@ -289,7 +323,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
-                            Icons.medical_services_rounded,
+                            AppIcons.medical,
                             color: AppColors.primary,
                             size: 22,
                           ),
@@ -389,7 +423,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
               // Download button
               ElevatedButton.icon(
                 onPressed: () => _downloadPdf(prescription),
-                icon: const Icon(Icons.download_rounded, size: 20),
+                icon: const Icon(AppIcons.download, size: 20),
                 label: Text(
                   'Download PDF',
                   style: GoogleFonts.spaceGrotesk(
@@ -406,6 +440,30 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
                   ),
                 ),
               ),
+
+              const SizedBox(height: 12),
+
+              Obx(() => OutlinedButton.icon(
+                onPressed: _renewalController.isSubmitting.value
+                    ? null
+                    : () => _requestRenewal(prescription),
+                icon: const Icon(AppIcons.refresh, size: 20),
+                label: Text(
+                  'Request Renewal',
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  minimumSize: const Size(double.infinity, 54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  side: const BorderSide(color: AppColors.primary),
+                ),
+              )),
 
               const SizedBox(height: 32),
             ],
@@ -448,7 +506,7 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
-                  Icons.medication_rounded,
+                  AppIcons.medication,
                   color: AppColors.primary,
                   size: 18,
                 ),
@@ -467,14 +525,14 @@ class _PrescriptionPageState extends State<PrescriptionPage> {
           const SizedBox(height: 12),
           const Divider(color: AppColors.border, height: 1),
           const SizedBox(height: 12),
-          _buildMedRow(Icons.colorize_rounded, 'Dosage', medication.dosage),
+          _buildMedRow(AppIcons.dosage, 'Dosage', medication.dosage),
           const SizedBox(height: 8),
-          _buildMedRow(Icons.repeat_rounded, 'Frequency', medication.frequency),
+          _buildMedRow(AppIcons.frequency, 'Frequency', medication.frequency),
           const SizedBox(height: 8),
-          _buildMedRow(Icons.timer_outlined, 'Duration', medication.duration),
+          _buildMedRow(AppIcons.timer, 'Duration', medication.duration),
           if (medication.notes != null) ...[
             const SizedBox(height: 8),
-            _buildMedRow(Icons.notes_rounded, 'Notes', medication.notes!),
+            _buildMedRow(AppIcons.note, 'Notes', medication.notes!),
           ],
         ],
       ),
