@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/prescriptionController.dart';
 import '../../app/theme/appColors.dart';
+import '../../app/theme/appIcons.dart';
 
 class WritePrescriptionPage extends StatefulWidget {
   const WritePrescriptionPage({super.key});
@@ -100,7 +101,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -237,7 +238,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
                     _buildMedField(
                       controller: _medNameController,
                       hint: 'Medication name',
-                      icon: Icons.medication_rounded,
+                      icon: AppIcons.medication,
                     ),
                     const SizedBox(height: 12),
 
@@ -245,7 +246,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
                     _buildMedField(
                       controller: _medDosageController,
                       hint: 'Dosage (e.g. 500mg)',
-                      icon: Icons.colorize_rounded,
+                      icon: AppIcons.dosage,
                     ),
                     const SizedBox(height: 12),
 
@@ -253,7 +254,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
                     _buildMedField(
                       controller: _medFrequencyController,
                       hint: 'Frequency (e.g. 3 times daily)',
-                      icon: Icons.repeat_rounded,
+                      icon: AppIcons.frequency,
                     ),
                     const SizedBox(height: 12),
 
@@ -261,7 +262,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
                     _buildMedField(
                       controller: _medDurationController,
                       hint: 'Duration (e.g. 7 days)',
-                      icon: Icons.timer_outlined,
+                      icon: AppIcons.timer,
                     ),
                     const SizedBox(height: 12),
 
@@ -269,7 +270,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
                     _buildMedField(
                       controller: _medNotesController,
                       hint: 'Notes (optional)',
-                      icon: Icons.notes_rounded,
+                      icon: AppIcons.note,
                     ),
 
                     const SizedBox(height: 16),
@@ -278,7 +279,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: _addMedication,
-                        icon: const Icon(Icons.add_rounded, size: 20),
+                        icon: const Icon(AppIcons.add, size: 20),
                         label: Text(
                           'Add Medication',
                           style: GoogleFonts.inter(
@@ -389,7 +390,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.medication_rounded,
+              AppIcons.medication,
               color: AppColors.primary,
               size: 18,
             ),
@@ -420,7 +421,7 @@ class _WritePrescriptionPageState extends State<WritePrescriptionPage> {
           GestureDetector(
             onTap: () => _prescriptionController.removeMedication(index),
             child: const Icon(
-              Icons.close_rounded,
+              AppIcons.close,
               color: AppColors.error,
               size: 18,
             ),
