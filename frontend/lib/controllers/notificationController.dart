@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import '../data/repositories/notificationRepository.dart';
 import '../data/models/notificationModel.dart';
@@ -60,7 +61,18 @@ class NotificationController extends GetxController {
 
   String _parseError(dynamic e) {
     try {
-      return e.response?.data['message'] ?? 'Something went wrong.';
+      if (e is DioException) {
+        if (e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout) {
+          return 'Cannot reach the server. Check your network connection.';
+        }
+        final data = e.response?.data;
+        if (data is Map && data['message'] != null) {
+          return data['message'].toString();
+        }
+      }
+      return 'Something went wrong.';
     } catch (_) {
       return 'Something went wrong. Please try again.';
     }
