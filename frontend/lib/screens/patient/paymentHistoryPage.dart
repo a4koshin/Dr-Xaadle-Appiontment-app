@@ -7,6 +7,7 @@ import '../../data/models/appointmentModel.dart';
 import '../../data/models/paymentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class PaymentHistoryPage extends StatefulWidget {
   const PaymentHistoryPage({super.key});
@@ -35,7 +36,7 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
         leading: GestureDetector(
           onTap: () => Get.back(),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -70,7 +71,7 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.receipt_long_outlined,
+                  AppIcons.receipt,
                   size: 52,
                   color: AppColors.textHint,
                 ),
@@ -127,7 +128,7 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
-                Icons.receipt_long_rounded,
+                AppIcons.receipt,
                 color: _statusColor(payment),
                 size: 20,
               ),
