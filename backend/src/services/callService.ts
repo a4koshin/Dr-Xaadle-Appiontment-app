@@ -2,7 +2,6 @@ import pkg from "agora-token";
 const { RtcTokenBuilder, RtcRole } = pkg;
 import prisma from "../config/prisma";
 import { env } from "../config/env";
-import { getIO } from "../config/socket";
 
 const TOKEN_EXPIRY_SECONDS = 3600; // 1 hour
 
@@ -60,30 +59,6 @@ export const callService = {
         ? { startedAt: new Date(), endedAt: null, durationSec: null }
         : {},
     });
-
-    if (isNewCall) {
-      try {
-        if (requesterRole === 'PATIENT') {
-          const doctor = await prisma.user.findFirst({
-            where: { role: 'DOCTOR' },
-            select: { id: true },
-          });
-          if (doctor) {
-            getIO().to(doctor.id).emit('call:incoming', {
-              appointmentId,
-              channel: channelName,
-              initiatedBy: requesterId,
-            });
-          }
-        } else {
-          getIO().to(appt.patientId).emit('call:incoming', {
-            appointmentId,
-            channel: channelName,
-            initiatedBy: requesterId,
-          });
-        }
-      } catch (_) {}
-    }
 
     return {
       appId: env.AGORA_APP_ID,
