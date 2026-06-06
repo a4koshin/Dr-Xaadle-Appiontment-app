@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../../controllers/notificationController.dart';
 import '../../data/models/notificationModel.dart';
 import '../../app/theme/appColors.dart';
-import '../../app/routes/appRoutes.dart';
-import '../../controllers/navigationController.dart';
+import '../../widgets/glassBottomNavShell.dart';
+import '../../app/theme/appIcons.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -18,13 +18,6 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   final NotificationController _notificationController =
       Get.find<NotificationController>();
-
-  @override
-  void initState() {
-    super.initState();
-    _notificationController.fetchNotifications();
-    _notificationController.markAllRead();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,13 +37,51 @@ class _NotificationsPageState extends State<NotificationsPage> {
         ),
       ),
       body: Obx(() {
-        if (_notificationController.isLoading.value) {
+        final notifications = _notificationController.notifications;
+        final isLoading = _notificationController.isLoading.value;
+        final error = _notificationController.errorMessage.value;
+
+        if (isLoading && notifications.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           );
         }
 
-        final notifications = _notificationController.notifications;
+        if (error.isNotEmpty && notifications.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    AppIcons.error,
+                    size: 48,
+                    color: AppColors.error,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    error,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _notificationController.fetchNotifications,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.white,
+                    ),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
 
         if (notifications.isEmpty) {
           return Center(
@@ -58,7 +89,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.notifications_off_outlined,
+                  AppIcons.notificationOff,
                   size: 52,
                   color: AppColors.textHint,
                 ),
@@ -79,7 +110,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
           color: AppColors.primary,
           onRefresh: _notificationController.fetchNotifications,
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              GlassBottomNavShell.scrollBottomClearance(context),
+            ),
             itemCount: notifications.length,
             itemBuilder: (context, index) {
               return _buildNotificationCard(notifications[index]);
@@ -185,12 +221,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   IconData _getNotificationIcon(String title) {
-    if (title.contains('Approved')) return Icons.check_circle_outline_rounded;
-    if (title.contains('Declined')) return Icons.cancel_outlined;
-    if (title.contains('Prescription')) return Icons.medication_rounded;
-    if (title.contains('Payment')) return Icons.payment_rounded;
-    if (title.contains('Call')) return Icons.video_call_rounded;
-    return Icons.notifications_outlined;
+    if (title.contains('Approved')) return AppIcons.successOutline;
+    if (title.contains('Declined')) return AppIcons.cancelOutline;
+    if (title.contains('Prescription')) return AppIcons.medication;
+    if (title.contains('Payment')) return AppIcons.payment;
+    if (title.contains('Call')) return AppIcons.videoCall;
+    return AppIcons.notification;
   }
 
   Color _getNotificationColor(String title) {
