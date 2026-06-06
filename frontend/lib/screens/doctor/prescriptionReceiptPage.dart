@@ -7,6 +7,7 @@ import '../../controllers/appointmentController.dart';
 import '../../data/models/prescriptionModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class PrescriptionReceiptPage extends StatelessWidget {
   const PrescriptionReceiptPage({super.key});
@@ -26,7 +27,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded,
+              const Icon(AppIcons.error,
                   size: 48, color: AppColors.textHint),
               const SizedBox(height: 12),
               Text(
@@ -100,7 +101,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.check_rounded,
+                      AppIcons.check,
                       color: AppColors.primary,
                       size: 32,
                     ),
@@ -169,7 +170,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.description_rounded,
+                        const Icon(AppIcons.document,
                             color: AppColors.white, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
@@ -200,7 +201,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
                       children: [
                         // Diagnosis
                         _buildReceiptSection(
-                          icon: Icons.medical_information_outlined,
+                          icon: AppIcons.medicalInfo,
                           label: 'Diagnosis',
                           child: Text(
                             prescription.diagnosis,
@@ -218,7 +219,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
                           const Divider(color: AppColors.border, height: 1),
                           const SizedBox(height: 16),
                           _buildReceiptSection(
-                            icon: Icons.info_outline_rounded,
+                            icon: AppIcons.info,
                             label: 'Instructions',
                             child: Text(
                               prescription.instructions!,
@@ -237,7 +238,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
 
                         // Medications
                         _buildReceiptSection(
-                          icon: Icons.medication_rounded,
+                          icon: AppIcons.medication,
                           label: 'Medications (${prescription.medications.length})',
                           child: Column(
                             children: prescription.medications
@@ -260,7 +261,7 @@ class PrescriptionReceiptPage extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                     child: Row(
                       children: [
-                        const Icon(Icons.verified_rounded,
+                        const Icon(AppIcons.verified,
                             color: AppColors.success, size: 16),
                         const SizedBox(width: 6),
                         Text(
@@ -382,9 +383,9 @@ class PrescriptionReceiptPage extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        _chip(Icons.colorize_rounded, med.dosage),
-                        _chip(Icons.repeat_rounded, med.frequency),
-                        _chip(Icons.hourglass_bottom_outlined, med.duration),
+                        _chip(AppIcons.dosage, med.dosage),
+                        _chip(AppIcons.frequency, med.frequency),
+                        _chip(AppIcons.duration, med.duration),
                       ],
                     ),
                     if (med.notes != null) ...[
