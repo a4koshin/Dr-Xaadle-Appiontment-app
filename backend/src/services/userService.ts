@@ -8,7 +8,15 @@ import { generateToken, generateRefreshToken } from '../lib/jwt';
 import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
 import { Role } from '../generated/prisma/enums';
 
-const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
+const googleClient = new OAuth2Client();
+
+/** iOS native client + Web client — Android idTokens use the Web audience. */
+const googleTokenAudiences = (): string[] => {
+  const audiences: string[] = [];
+  if (env.GOOGLE_CLIENT_ID) audiences.push(env.GOOGLE_CLIENT_ID);
+  if (env.GOOGLE_WEB_CLIENT_ID) audiences.push(env.GOOGLE_WEB_CLIENT_ID);
+  return audiences;
+};
 
 export const RegisterSchema = z.object({
   fullName: z.string().min(2).max(100),
@@ -53,10 +61,17 @@ export const GoogleAuthSchema = z.object({
   idToken: z.string().min(1),
 });
 
+export const UpdateProfileSchema = z.object({
+  fullName: z.string().min(2).max(100),
+  phone: z.string().min(8).max(20),
+  email: z.union([z.string().email(), z.literal('')]).optional(),
+});
+
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 export type LoginInput = z.infer<typeof LoginSchema>;
 export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
 
 export const authService = {
   register: async (data: RegisterInput) => {
@@ -242,6 +257,39 @@ export const authService = {
     });
   },
 
+  updateProfile: async (userId: string, data: UpdateProfileInput) => {
+    const phoneTaken = await prisma.user.findFirst({
+      where: { phone: data.phone, id: { not: userId } },
+    });
+    if (phoneTaken) throw new Error('Phone number already in use.');
+
+    const email = data.email?.trim() || null;
+    if (email) {
+      const emailTaken = await prisma.user.findFirst({
+        where: { email, id: { not: userId } },
+      });
+      if (emailTaken) throw new Error('Email already in use.');
+    }
+
+    return prisma.user.update({
+      where: { id: userId },
+      data: {
+        fullName: data.fullName,
+        phone: data.phone,
+        email,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  },
+
   forgotPassword: async (data: ForgotPasswordInput) => {
     const user = await prisma.user.findUnique({
       where: { email: data.email },
@@ -298,7 +346,8 @@ export const authService = {
   },
 
   googleAuth: async (idToken: string) => {
-    if (!env.GOOGLE_CLIENT_ID) {
+    const audiences = googleTokenAudiences();
+    if (!audiences.length) {
       throw new Error('Google sign-in is not configured.');
     }
 
@@ -306,7 +355,7 @@ export const authService = {
     try {
       const ticket = await googleClient.verifyIdToken({
         idToken,
-        audience: env.GOOGLE_CLIENT_ID,
+        audience: audiences,
       });
       payload = ticket.getPayload();
     } catch {
@@ -345,12 +394,14 @@ export const authService = {
       isNewUser = true;
       const randomPassword = crypto.randomBytes(32).toString('hex');
       const hashedPassword = await hashPassword(randomPassword);
+      const googleSub = payload.sub ?? crypto.randomUUID();
+      const placeholderPhone = `google_${googleSub}`;
 
       user = await prisma.user.create({
         data: {
           fullName,
           email,
-          phone: '',
+          phone: placeholderPhone,
           password: hashedPassword,
           role: Role.PATIENT,
         },
