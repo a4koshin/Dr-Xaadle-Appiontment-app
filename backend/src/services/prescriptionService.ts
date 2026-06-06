@@ -3,6 +3,7 @@ import prisma from "../config/prisma";
 import { sendPushNotification, FcmTitles } from "../lib/fcm";
 import { createNotification } from "./notificationService";
 import { getIO } from "../config/socket";
+import { userRoom } from "../socket/roomUtils";
 
 export const MedicationSchema = z.object({
   name: z.string().min(1).max(200),
@@ -80,7 +81,7 @@ export const prescriptionService = {
     });
 
     try {
-      getIO().to(appt.patient.id).emit('prescription:ready', {
+      getIO().to(userRoom(appt.patient.id)).emit('prescription:ready', {
         appointmentId,
         prescriptionId: prescription.id,
       });
