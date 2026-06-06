@@ -7,6 +7,7 @@ import '../../controllers/paymentController.dart';
 import '../../data/models/paymentModel.dart';
 import '../../app/theme/appColors.dart';
 import '../../app/routes/appRoutes.dart';
+import '../../app/theme/appIcons.dart';
 
 class ReceiptPage extends StatefulWidget {
   const ReceiptPage({super.key});
@@ -58,7 +59,7 @@ Thank you for choosing Dr. Xaadle.''';
         leading: GestureDetector(
           onTap: () => Get.offAllNamed(AppRoutes.patientHome),
           child: const Icon(
-            Icons.arrow_back_ios_rounded,
+            AppIcons.back,
             color: AppColors.dark,
             size: 20,
           ),
@@ -102,7 +103,7 @@ Thank you for choosing Dr. Xaadle.''';
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.check_circle_rounded,
+                  AppIcons.success,
                   color: AppColors.success,
                   size: 44,
                 ),
@@ -259,7 +260,7 @@ Thank you for choosing Dr. Xaadle.''';
               // Share button
               OutlinedButton.icon(
                 onPressed: () => _shareReceipt(receipt),
-                icon: const Icon(Icons.share_rounded, size: 18),
+                icon: const Icon(AppIcons.share, size: 18),
                 label: Text(
                   'Share Receipt',
                   style: GoogleFonts.spaceGrotesk(
