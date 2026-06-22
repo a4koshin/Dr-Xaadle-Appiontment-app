@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../design/app_colors.dart';
+import '../../design/app_text_styles.dart';
+import '../../state/review_provider.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_error_box.dart';
+import '../../widgets/app_text_field.dart';
+
+class WriteReviewScreen extends StatefulWidget {
+  const WriteReviewScreen({
+    super.key,
+    required this.appointmentId,
+  });
+
+  final String appointmentId;
+
+  @override
+  State<WriteReviewScreen> createState() => _WriteReviewScreenState();
+}
+
+class _WriteReviewScreenState extends State<WriteReviewScreen> {
+  final _commentController = TextEditingController();
+  int _rating = 5;
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitReview() async {
+    final reviewProvider = context.read<ReviewProvider>();
+    reviewProvider.clearError();
+
+    final success = await reviewProvider.submitReview(
+      appointmentId: widget.appointmentId,
+      rating: _rating,
+      comment: _commentController.text.trim(),
+    );
+
+    if (!success || !mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Thank you for your review!')),
+    );
+
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      appBar: AppBar(
+        title: const Text('Write a review'),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('How was your visit?', style: AppTextStyles.heading3),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  final starIndex = index + 1;
+                  return IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _rating = starIndex;
+                      });
+                    },
+                    icon: Icon(
+                      starIndex <= _rating
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: AppColors.warning,
+                      size: 36,
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 20),
+              AppTextField(
+                controller: _commentController,
+                label: 'Comment (optional)',
+                hint: 'Share your experience',
+                maxLines: 4,
+                textInputAction: TextInputAction.done,
+              ),
+              const SizedBox(height: 20),
+              Consumer<ReviewProvider>(
+                builder: (context, reviewProvider, child) {
+                  if (reviewProvider.errorMessage != null) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: AppErrorBox(
+                        message: reviewProvider.errorMessage!,
+                        onDismiss: reviewProvider.clearError,
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+              const Spacer(),
+              Consumer<ReviewProvider>(
+                builder: (context, reviewProvider, child) {
+                  return AppButton(
+                    label: 'Submit review',
+                    isLoading: reviewProvider.isLoading,
+                    onPressed:
+                        reviewProvider.isLoading ? null : _submitReview,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
