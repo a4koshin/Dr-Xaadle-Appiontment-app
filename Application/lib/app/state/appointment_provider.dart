@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+
+import '../models/appointment_model.dart';
+import '../services/appointment_service.dart';
+import 'provider_error_helper.dart';
+
+/// Holds appointment list, current appointment, and booking draft data.
+class AppointmentProvider extends ChangeNotifier {
+  AppointmentProvider({required this.appointmentService});
+
+  final AppointmentService appointmentService;
+
+  List<AppointmentModel> appointments = [];
+  AppointmentModel? currentAppointment;
+
+  String? bookingScheduledAt;
+  String? bookingSymptoms;
+  int bookingSeverity = 1;
+  String? bookingDuration;
+  String? bookingNotes;
+
+  bool isLoading = false;
+  String? errorMessage;
+
+  void setBookingDraft({
+    String? scheduledAt,
+    String? symptoms,
+    int? severity,
+    String? duration,
+    String? notes,
+  }) {
+    if (scheduledAt != null) {
+      bookingScheduledAt = scheduledAt;
+    }
+    if (symptoms != null) {
+      bookingSymptoms = symptoms;
+    }
+    if (severity != null) {
+      bookingSeverity = severity;
+    }
+    if (duration != null) {
+      bookingDuration = duration;
+    }
+    if (notes != null) {
+      bookingNotes = notes;
+    }
+    notifyListeners();
+  }
+
+  void clearBookingDraft() {
+    bookingScheduledAt = null;
+    bookingSymptoms = null;
+    bookingSeverity = 1;
+    bookingDuration = null;
+    bookingNotes = null;
+    notifyListeners();
+  }
+
+  void selectAppointment(AppointmentModel appointment) {
+    currentAppointment = appointment;
+    notifyListeners();
+  }
+
+  Future<bool> loadMyAppointments() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      appointments = await appointmentService.getMyAppointments();
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadPendingAppointments() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      appointments = await appointmentService.getPendingAppointments();
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadAllAppointments() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      appointments = await appointmentService.getAllAppointments();
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadAppointmentById(String appointmentId) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      currentAppointment = await appointmentService.getAppointmentById(
+        appointmentId,
+      );
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> bookAppointment() async {
+    if (bookingScheduledAt == null ||
+        bookingSymptoms == null ||
+        bookingDuration == null) {
+      errorMessage = 'Please complete the booking form.';
+      notifyListeners();
+      return false;
+    }
+
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final appointment = await appointmentService.bookAppointment(
+        scheduledAt: bookingScheduledAt!,
+        symptoms: bookingSymptoms!,
+        severity: bookingSeverity,
+        duration: bookingDuration!,
+        notes: bookingNotes,
+      );
+
+      currentAppointment = appointment;
+      appointments.insert(0, appointment);
+      clearBookingDraft();
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> approveAppointment(String appointmentId) async {
+    return _updateAppointment(
+      () => appointmentService.approveAppointment(appointmentId),
+    );
+  }
+
+  Future<bool> declineAppointment(String appointmentId) async {
+    return _updateAppointment(
+      () => appointmentService.declineAppointment(appointmentId),
+    );
+  }
+
+  Future<bool> cancelAppointment(String appointmentId) async {
+    return _updateAppointment(
+      () => appointmentService.cancelAppointment(appointmentId),
+    );
+  }
+
+  Future<bool> completeAppointment(String appointmentId) async {
+    return _updateAppointment(
+      () => appointmentService.completeAppointment(appointmentId),
+    );
+  }
+
+  Future<bool> rescheduleAppointment({
+    required String appointmentId,
+    required String scheduledAt,
+  }) async {
+    return _updateAppointment(
+      () => appointmentService.rescheduleAppointment(
+        appointmentId: appointmentId,
+        scheduledAt: scheduledAt,
+      ),
+    );
+  }
+
+  Future<bool> _updateAppointment(
+    Future<AppointmentModel> Function() action,
+  ) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final updated = await action();
+      currentAppointment = updated;
+      _replaceInList(updated);
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void _replaceInList(AppointmentModel updated) {
+    for (int i = 0; i < appointments.length; i++) {
+      if (appointments[i].id == updated.id) {
+        appointments[i] = updated;
+        return;
+      }
+    }
+  }
+}
