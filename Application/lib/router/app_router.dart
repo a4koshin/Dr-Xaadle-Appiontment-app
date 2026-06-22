@@ -1,0 +1,357 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../app/models/enums/user_role.dart';
+import '../app/screens/auth/forgot_password_screen.dart';
+import '../app/screens/auth/login_screen.dart';
+import '../app/screens/auth/register_screen.dart';
+import '../app/screens/auth/reset_password_screen.dart';
+import '../app/screens/auth/splash_screen.dart';
+import '../app/screens/doctor/doctor_shell.dart';
+import '../app/screens/doctor/patient_detail_screen.dart';
+import '../app/screens/doctor/prescription_receipt_screen.dart';
+import '../app/screens/doctor/schedule_manager_screen.dart';
+import '../app/screens/doctor/services_manager_screen.dart';
+import '../app/screens/doctor/write_prescription_screen.dart';
+import '../app/screens/patient/appointment_status_screen.dart';
+import '../app/screens/patient/appointments_list_screen.dart';
+import '../app/screens/patient/availability_picker_screen.dart';
+import '../app/screens/patient/doctor_profile_screen.dart';
+import '../app/screens/patient/notifications_screen.dart';
+import '../app/screens/patient/patient_shell.dart';
+import '../app/screens/patient/payment_otp_screen.dart';
+import '../app/screens/patient/payment_receipt_screen.dart';
+import '../app/screens/patient/payment_screen.dart';
+import '../app/screens/patient/prescription_detail_screen.dart';
+import '../app/screens/patient/prescriptions_list_screen.dart';
+import '../app/screens/patient/triage_form_screen.dart';
+import '../app/screens/patient/write_review_screen.dart';
+import '../app/screens/shared/call_screen.dart';
+import '../app/state/auth_provider.dart';
+
+/// Route paths aligned with backend API modules (`/api/*`).
+abstract final class AppRoutes {
+  static const splash = '/';
+  static const authLogin = '/auth/login';
+  static const authRegister = '/auth/register';
+  static const authForgotPassword = '/auth/forgot-password';
+  static const authResetPassword = '/auth/reset-password';
+
+  static const homePatient = '/home/patient';
+  static const homeDoctor = '/home/doctor';
+
+  static const doctorProfile = '/doctor/profile';
+  static const doctorSlots = '/doctor/slots';
+  static const doctorAvailability = '/doctor/availability';
+  static const doctorServices = '/doctor/services';
+
+  static const appointmentsMy = '/appointments/my';
+  static const appointmentsAll = '/appointments/all';
+  static const appointmentsBook = '/appointments/book';
+
+  static const prescriptions = '/prescriptions';
+  static const paymentsInitiate = '/payments/initiate';
+  static const paymentsConfirm = '/payments/confirm';
+
+  static const notifications = '/notifications';
+  static const reviews = '/reviews';
+
+  static String appointment(String id) => '/appointments/$id';
+  static String paymentReceipt(String appointmentId) =>
+      '/payments/$appointmentId/receipt';
+  static String prescription(String appointmentId) =>
+      '/prescriptions/$appointmentId';
+  static String prescriptionWrite(String appointmentId) =>
+      '/prescriptions/$appointmentId/write';
+  static String call(String appointmentId) => '/calls/$appointmentId';
+}
+
+/// Single entry point for all app navigation and route registration.
+abstract final class AppRouter {
+  static Map<String, WidgetBuilder> get routes => {
+        AppRoutes.splash: (_) => const SplashScreen(),
+        AppRoutes.authLogin: (_) => const LoginScreen(),
+        AppRoutes.authRegister: (_) => const RegisterScreen(),
+        AppRoutes.authForgotPassword: (_) => const ForgotPasswordScreen(),
+        AppRoutes.homePatient: (_) => const PatientShell(),
+        AppRoutes.homeDoctor: (_) => const DoctorShell(),
+        AppRoutes.doctorProfile: (_) => const DoctorProfileScreen(),
+        AppRoutes.doctorSlots: (_) => const AvailabilityPickerScreen(),
+        AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
+        AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
+        AppRoutes.appointmentsMy: (_) => const AppointmentsListScreen(),
+        AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
+        AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
+        AppRoutes.notifications: (_) => const NotificationsScreen(),
+      };
+
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    final name = settings.name;
+    if (name == null) {
+      return null;
+    }
+
+    if (name == AppRoutes.authResetPassword) {
+      final email = _readStringArgument(settings.arguments);
+      return _page(ResetPasswordScreen(email: email));
+    }
+
+    if (name == AppRoutes.paymentsInitiate) {
+      final appointmentId = _readStringArgument(settings.arguments);
+      return _page(PaymentScreen(appointmentId: appointmentId));
+    }
+
+    if (name == AppRoutes.paymentsConfirm) {
+      final appointmentId = _readStringArgument(settings.arguments);
+      return _page(PaymentOtpScreen(appointmentId: appointmentId));
+    }
+
+    if (name == AppRoutes.reviews) {
+      final appointmentId = _readStringArgument(settings.arguments);
+      return _page(WriteReviewScreen(appointmentId: appointmentId));
+    }
+
+    if (name.startsWith('/appointments/')) {
+      final id = name.substring('/appointments/'.length);
+      if (_isReservedAppointmentSegment(id)) {
+        return null;
+      }
+      return _page(_AppointmentRouteScreen(appointmentId: id));
+    }
+
+    if (name.startsWith('/payments/') && name.endsWith('/receipt')) {
+      final parts = name.split('/');
+      if (parts.length == 4) {
+        return _page(PaymentReceiptScreen(appointmentId: parts[2]));
+      }
+    }
+
+    if (name.startsWith('/prescriptions/')) {
+      final remainder = name.substring('/prescriptions/'.length);
+      if (remainder.endsWith('/write')) {
+        final appointmentId = remainder.replaceAll('/write', '');
+        return _page(WritePrescriptionScreen(appointmentId: appointmentId));
+      }
+      if (remainder.isNotEmpty) {
+        return _page(_PrescriptionRouteScreen(appointmentId: remainder));
+      }
+    }
+
+    if (name.startsWith('/calls/')) {
+      final appointmentId = name.substring('/calls/'.length);
+      return _page(CallScreen(appointmentId: appointmentId));
+    }
+
+    return null;
+  }
+
+  static bool _isReservedAppointmentSegment(String segment) {
+    return segment == 'my' ||
+        segment == 'all' ||
+        segment == 'pending' ||
+        segment == 'book';
+  }
+
+  static MaterialPageRoute<dynamic> _page(Widget child) {
+    return MaterialPageRoute<dynamic>(builder: (_) => child);
+  }
+
+  static String _readStringArgument(Object? argument) {
+    if (argument is String) {
+      return argument;
+    }
+    return '';
+  }
+
+  // --- Navigation helpers (use these instead of Navigator.pushNamed directly) ---
+
+  static void goLogin(BuildContext context, {bool replace = true}) {
+    if (replace) {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.authLogin);
+      return;
+    }
+    Navigator.of(context).pushNamed(AppRoutes.authLogin);
+  }
+
+  static void goRegister(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.authRegister);
+  }
+
+  static void goForgotPassword(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.authForgotPassword);
+  }
+
+  static void goResetPassword(BuildContext context, {required String email}) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.authResetPassword,
+      arguments: email,
+    );
+  }
+
+  static void goResetPasswordAndClearStack(
+    BuildContext context, {
+    required String email,
+  }) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.authResetPassword,
+      (route) => false,
+      arguments: email,
+    );
+  }
+
+  static void goPatientHome(BuildContext context) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.homePatient,
+      (route) => false,
+    );
+  }
+
+  static void goDoctorHome(BuildContext context) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.homeDoctor,
+      (route) => false,
+    );
+  }
+
+  static void goHomeForRole(BuildContext context, UserRole role) {
+    if (role == UserRole.doctor) {
+      goDoctorHome(context);
+      return;
+    }
+    goPatientHome(context);
+  }
+
+  static void goDoctorProfile(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorProfile);
+  }
+
+  static void goDoctorSlots(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorSlots);
+  }
+
+  static void goDoctorAvailability(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorAvailability);
+  }
+
+  static void goDoctorServices(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorServices);
+  }
+
+  static void goAppointmentsMy(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.appointmentsMy);
+  }
+
+  static void goAppointmentBook(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.appointmentsBook);
+  }
+
+  static void goAppointment(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(AppRoutes.appointment(appointmentId));
+  }
+
+  static void goAppointmentAndClearToHome(
+    BuildContext context,
+    String appointmentId,
+    UserRole role,
+  ) {
+    final homeRoute =
+        role == UserRole.doctor ? AppRoutes.homeDoctor : AppRoutes.homePatient;
+
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.appointment(appointmentId),
+      (route) => route.settings.name == homeRoute,
+    );
+  }
+
+  static void goPrescriptions(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.prescriptions);
+  }
+
+  static void goPaymentInitiate(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.paymentsInitiate,
+      arguments: appointmentId,
+    );
+  }
+
+  static void goPaymentConfirm(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.paymentsConfirm,
+      arguments: appointmentId,
+    );
+  }
+
+  static void goPaymentReceipt(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushReplacementNamed(
+      AppRoutes.paymentReceipt(appointmentId),
+    );
+  }
+
+  static void goPrescription(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(AppRoutes.prescription(appointmentId));
+  }
+
+  static void goPrescriptionWrite(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(AppRoutes.prescriptionWrite(appointmentId));
+  }
+
+  static void goPrescriptionWriteReceipt(
+    BuildContext context,
+    String appointmentId,
+  ) {
+    Navigator.of(context).pushReplacementNamed(
+      AppRoutes.prescription(appointmentId),
+    );
+  }
+
+  static void goCall(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(AppRoutes.call(appointmentId));
+  }
+
+  static void goNotifications(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.notifications);
+  }
+
+  static void goReview(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.reviews,
+      arguments: appointmentId,
+    );
+  }
+
+  static void pop(BuildContext context) {
+    Navigator.of(context).pop();
+  }
+}
+
+/// Picks patient vs doctor appointment detail screen by role.
+class _AppointmentRouteScreen extends StatelessWidget {
+  const _AppointmentRouteScreen({required this.appointmentId});
+
+  final String appointmentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final role = context.watch<AuthProvider>().userRole;
+    if (role == UserRole.doctor) {
+      return PatientDetailScreen(appointmentId: appointmentId);
+    }
+    return AppointmentStatusScreen(appointmentId: appointmentId);
+  }
+}
+
+/// Picks patient prescription detail vs doctor receipt by role.
+class _PrescriptionRouteScreen extends StatelessWidget {
+  const _PrescriptionRouteScreen({required this.appointmentId});
+
+  final String appointmentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final role = context.watch<AuthProvider>().userRole;
+    if (role == UserRole.doctor) {
+      return PrescriptionReceiptScreen(appointmentId: appointmentId);
+    }
+    return PrescriptionDetailScreen(appointmentId: appointmentId);
+  }
+}
