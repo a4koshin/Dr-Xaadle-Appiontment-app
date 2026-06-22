@@ -10,10 +10,11 @@ import { Role } from '../generated/prisma/enums';
 
 const googleClient = new OAuth2Client();
 
-/** iOS native client + Web client — Android idTokens use the Web audience. */
+/** iOS, Android, and Web OAuth client IDs accepted as idToken audiences. */
 const googleTokenAudiences = (): string[] => {
   const audiences: string[] = [];
-  if (env.GOOGLE_CLIENT_ID) audiences.push(env.GOOGLE_CLIENT_ID);
+  if (env.GOOGLE_CLIENT_ID_IOS) audiences.push(env.GOOGLE_CLIENT_ID_IOS);
+  if (env.GOOGLE_CLIENT_ID_ANDRIOD) audiences.push(env.GOOGLE_CLIENT_ID_ANDRIOD);
   if (env.GOOGLE_WEB_CLIENT_ID) audiences.push(env.GOOGLE_WEB_CLIENT_ID);
   return audiences;
 };
