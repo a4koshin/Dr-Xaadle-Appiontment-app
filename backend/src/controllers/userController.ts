@@ -170,6 +170,8 @@ export const authController = {
       success: true,
       data: {
         webClientId: env.GOOGLE_WEB_CLIENT_ID || null,
+        iosClientId: env.GOOGLE_CLIENT_ID_IOS || null,
+        androidClientId: env.GOOGLE_CLIENT_ID_ANDRIOD || null,
       },
     });
   },
