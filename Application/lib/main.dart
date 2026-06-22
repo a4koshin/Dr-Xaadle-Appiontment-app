@@ -1,122 +1,115 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'app.dart';
+import 'app/services/api_client.dart';
+import 'app/services/appointment_service.dart';
+import 'app/services/auth_service.dart';
+import 'app/services/call_service.dart';
+import 'app/services/doctor_service.dart';
+import 'app/services/google_sign_in_service.dart';
+import 'app/services/home_service.dart';
+import 'app/services/notification_service.dart';
+import 'app/services/payment_service.dart';
+import 'app/services/prescription_service.dart';
+import 'app/services/review_service.dart';
+import 'app/services/token_storage_service.dart';
+import 'app/services/upload_service.dart';
+import 'app/state/appointment_provider.dart';
+import 'app/state/auth_provider.dart';
+import 'app/state/call_provider.dart';
+import 'app/state/doctor_home_provider.dart';
+import 'app/state/doctor_provider.dart';
+import 'app/state/notification_provider.dart';
+import 'app/state/payment_provider.dart';
+import 'app/state/prescription_provider.dart';
+import 'app/state/patient_home_provider.dart';
+import 'app/state/review_provider.dart';
+import 'app/state/splash_provider.dart';
 
 void main() {
-  runApp(const MyApp());
-}
+  final tokenStorage = TokenStorageService();
+  final apiClient = ApiClient(tokenStorage: tokenStorage);
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final authService = AuthService(
+    apiClient: apiClient,
+    tokenStorage: tokenStorage,
+  );
+  final doctorService = DoctorService(apiClient: apiClient);
+  final homeService = HomeService(apiClient: apiClient);
+  final appointmentService = AppointmentService(apiClient: apiClient);
+  final paymentService = PaymentService(apiClient: apiClient);
+  final prescriptionService = PrescriptionService(apiClient: apiClient);
+  final notificationService = NotificationService(apiClient: apiClient);
+  final callService = CallService(apiClient: apiClient);
+  final googleSignInService = GoogleSignInService();
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<TokenStorageService>.value(value: tokenStorage),
+        Provider<ApiClient>.value(value: apiClient),
+        Provider<AuthService>.value(value: authService),
+        Provider<DoctorService>.value(value: doctorService),
+        Provider<HomeService>.value(value: homeService),
+        Provider<AppointmentService>.value(value: appointmentService),
+        Provider<PaymentService>.value(value: paymentService),
+        Provider<PrescriptionService>.value(value: prescriptionService),
+        Provider<NotificationService>.value(value: notificationService),
+        Provider<ReviewService>(
+          create: (_) => ReviewService(apiClient: apiClient),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
+        Provider<UploadService>(
+          create: (_) => UploadService(apiClient: apiClient),
+        ),
+        Provider<CallService>.value(value: callService),
+        Provider<GoogleSignInService>.value(value: googleSignInService),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => AuthProvider(
+            authService: authService,
+            googleSignInService: googleSignInService,
+          ),
+        ),
+        ChangeNotifierProvider<SplashProvider>(
+          create: (_) => SplashProvider(authService: authService),
+        ),
+        ChangeNotifierProvider<DoctorProvider>(
+          create: (_) => DoctorProvider(doctorService: doctorService),
+        ),
+        ChangeNotifierProvider<DoctorHomeProvider>(
+          create: (_) => DoctorHomeProvider(homeService: homeService),
+        ),
+        ChangeNotifierProvider<PatientHomeProvider>(
+          create: (_) => PatientHomeProvider(homeService: homeService),
+        ),
+        ChangeNotifierProvider<AppointmentProvider>(
+          create: (_) => AppointmentProvider(
+            appointmentService: appointmentService,
+          ),
+        ),
+        ChangeNotifierProvider<PaymentProvider>(
+          create: (_) => PaymentProvider(paymentService: paymentService),
+        ),
+        ChangeNotifierProvider<PrescriptionProvider>(
+          create: (_) => PrescriptionProvider(
+            prescriptionService: prescriptionService,
+          ),
+        ),
+        ChangeNotifierProvider<NotificationProvider>(
+          create: (_) => NotificationProvider(
+            notificationService: notificationService,
+          ),
+        ),
+        ChangeNotifierProvider<CallProvider>(
+          create: (_) => CallProvider(callService: callService),
+        ),
+        ChangeNotifierProvider<ReviewProvider>(
+          create: (context) => ReviewProvider(
+            reviewService: context.read<ReviewService>(),
+          ),
+        ),
+      ],
+      child: const DrXaadleApp(),
+    ),
+  );
 }
