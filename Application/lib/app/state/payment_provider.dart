@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+
+import '../models/payment_model.dart';
+import '../services/payment_service.dart';
+import 'provider_error_helper.dart';
+
+/// Holds payment status, method, and OTP flow state.
+class PaymentProvider extends ChangeNotifier {
+  PaymentProvider({required this.paymentService});
+
+  final PaymentService paymentService;
+
+  PaymentModel? currentPayment;
+  Map<String, dynamic>? initiateResult;
+
+  String selectedMethod = 'EVC_PLUS';
+  String paymentPhone = '';
+  String paymentReference = '';
+  String paymentOtp = '';
+
+  bool isLoading = false;
+  String? errorMessage;
+
+  void setSelectedMethod(String method) {
+    selectedMethod = method;
+    notifyListeners();
+  }
+
+  void setPaymentPhone(String phone) {
+    paymentPhone = phone;
+    notifyListeners();
+  }
+
+  void setPaymentOtp(String otp) {
+    paymentOtp = otp;
+    notifyListeners();
+  }
+
+  void clearPaymentFlow() {
+    currentPayment = null;
+    initiateResult = null;
+    paymentReference = '';
+    paymentOtp = '';
+    errorMessage = null;
+    notifyListeners();
+  }
+
+  Future<bool> initiatePayment({required String appointmentId}) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      initiateResult = await paymentService.initiatePayment(
+        appointmentId: appointmentId,
+        method: selectedMethod,
+        phone: paymentPhone,
+      );
+
+      final reference = initiateResult!['reference'];
+      if (reference is String) {
+        paymentReference = reference;
+      }
+
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> confirmPayment() async {
+    if (paymentReference.isEmpty || paymentOtp.isEmpty) {
+      errorMessage = 'Please enter the OTP.';
+      notifyListeners();
+      return false;
+    }
+
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      currentPayment = await paymentService.confirmPayment(
+        reference: paymentReference,
+        otp: paymentOtp,
+      );
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadReceipt(String appointmentId) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      currentPayment = await paymentService.getReceipt(appointmentId);
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+}
