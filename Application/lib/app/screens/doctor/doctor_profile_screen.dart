@@ -1,0 +1,303 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+
+import '../../design/app_colors.dart';
+import '../../design/app_text_styles.dart';
+import '../../services/upload_service.dart';
+import '../../state/auth_provider.dart';
+import '../../state/doctor_provider.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_error_box.dart';
+import '../../widgets/app_network_image.dart';
+import '../../widgets/app_text_field.dart';
+import '../../../router/app_router.dart';
+
+class DoctorProfileScreen extends StatefulWidget {
+  const DoctorProfileScreen({super.key});
+
+  @override
+  State<DoctorProfileScreen> createState() => _DoctorProfileScreenState();
+}
+
+class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
+  final _bioController = TextEditingController();
+  final _specializationController = TextEditingController();
+  final _feeController = TextEditingController();
+  String? _avatarUrl;
+  bool _isUploadingAvatar = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadProfile();
+    });
+  }
+
+  @override
+  void dispose() {
+    _bioController.dispose();
+    _specializationController.dispose();
+    _feeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    final doctorProvider = context.read<DoctorProvider>();
+    await doctorProvider.loadProfile();
+
+    final profile = doctorProvider.doctorUser?.doctorProfile;
+    if (profile == null) {
+      return;
+    }
+
+    _bioController.text = profile.bio ?? '';
+    _specializationController.text = profile.specialization;
+    _feeController.text = profile.consultationFee.toStringAsFixed(0);
+    _avatarUrl = profile.avatarUrl;
+    setState(() {});
+  }
+
+  Future<void> _pickAvatar() async {
+    final picker = ImagePicker();
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+
+    if (image == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _isUploadingAvatar = true;
+    });
+
+    try {
+      final uploadService = context.read<UploadService>();
+      final url = await uploadService.uploadAvatar(image.path);
+      setState(() {
+        _avatarUrl = url;
+        _isUploadingAvatar = false;
+      });
+    } catch (error) {
+      setState(() {
+        _isUploadingAvatar = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Avatar upload failed: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _saveProfile() async {
+    final fee = double.tryParse(_feeController.text.trim());
+    if (fee == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid consultation fee.')),
+      );
+      return;
+    }
+
+    final body = <String, dynamic>{
+      'bio': _bioController.text.trim(),
+      'specialization': _specializationController.text.trim(),
+      'consultationFee': fee,
+    };
+
+    if (_avatarUrl != null && _avatarUrl!.isNotEmpty) {
+      body['avatarUrl'] = _avatarUrl;
+    }
+
+    final success = await context.read<DoctorProvider>().updateProfile(body);
+    if (success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile saved.')),
+      );
+    }
+  }
+
+  Future<void> _handleLogout(BuildContext context) async {
+    await context.read<AuthProvider>().logout();
+    if (context.mounted) {
+      AppRouter.goLogin(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      appBar: AppBar(
+        title: const Text('Doctor profile'),
+      ),
+      body: Consumer<DoctorProvider>(
+        builder: (context, doctorProvider, child) {
+          final user = doctorProvider.doctorUser;
+
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (doctorProvider.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: AppErrorBox(message: doctorProvider.errorMessage!),
+                ),
+              Center(
+                child: GestureDetector(
+                  onTap: _isUploadingAvatar ? null : _pickAvatar,
+                  child: Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(60),
+                        child: _avatarUrl != null && _avatarUrl!.isNotEmpty
+                            ? AppNetworkImage(
+                                imageUrl: _avatarUrl!,
+                                width: 120,
+                                height: 120,
+                                fit: BoxFit.cover,
+                              )
+                            : Container(
+                                width: 120,
+                                height: 120,
+                                color: AppColors.surfaceVariant,
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  size: 56,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: AppColors.primary,
+                          child: _isUploadingAvatar
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.textOnPrimary,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 18,
+                                  color: AppColors.textOnPrimary,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  'Tap to upload avatar',
+                  style: AppTextStyles.caption,
+                ),
+              ),
+              if (user != null) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: Text(user.fullName, style: AppTextStyles.heading3),
+                ),
+              ],
+              const SizedBox(height: 24),
+              AppTextField(
+                controller: _specializationController,
+                label: 'Specialization',
+                hint: 'e.g. Internal Medicine',
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _feeController,
+                label: 'Consultation fee',
+                hint: 'e.g. 25',
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _bioController,
+                label: 'Bio',
+                hint: 'Tell patients about yourself',
+                maxLines: 4,
+              ),
+              const SizedBox(height: 24),
+              _MenuItem(
+                icon: Icons.calendar_month_outlined,
+                label: 'Schedule manager',
+                onTap: () {
+                  AppRouter.goDoctorAvailability(context);
+                },
+              ),
+              _MenuItem(
+                icon: Icons.medical_services_outlined,
+                label: 'Services manager',
+                onTap: () {
+                  AppRouter.goDoctorServices(context);
+                },
+              ),
+              const SizedBox(height: 24),
+              AppButton(
+                label: 'Save profile',
+                isLoading: doctorProvider.isLoading,
+                onPressed: doctorProvider.isLoading ? null : _saveProfile,
+              ),
+              const SizedBox(height: 12),
+              AppButton(
+                label: 'Logout',
+                variant: AppButtonVariant.outline,
+                onPressed: () => _handleLogout(context),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label, style: AppTextStyles.label)),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
