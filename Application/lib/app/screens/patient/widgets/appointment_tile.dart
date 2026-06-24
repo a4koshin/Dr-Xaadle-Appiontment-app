@@ -54,7 +54,6 @@ class AppointmentTile extends StatelessWidget {
                       Text(
                         visitTitle,
                         style: AppTextStyles.label.copyWith(
-                          fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
                       ),
@@ -93,7 +92,6 @@ class AppointmentTile extends StatelessWidget {
                       ? formatScheduleDayLabel(appointment.scheduledAt)
                       : formatVisitDate(appointment.scheduledAt),
                   style: AppTextStyles.bodySmall.copyWith(
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -106,7 +104,6 @@ class AppointmentTile extends StatelessWidget {
                 Text(
                   formatHeroTime(appointment.scheduledAt),
                   style: AppTextStyles.bodySmall.copyWith(
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const Spacer(),
@@ -188,7 +185,6 @@ class _StatusPill extends StatelessWidget {
           label,
           style: AppTextStyles.caption.copyWith(
             color: AppColors.primaryDark,
-            fontWeight: FontWeight.w600,
           ),
         ),
       );
@@ -213,7 +209,6 @@ class _StatusPill extends StatelessWidget {
             _pastLabel(appointment.status),
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -257,7 +252,6 @@ class _JoinButton extends StatelessWidget {
                 'Join',
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.textOnPrimary,
-                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
