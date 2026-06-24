@@ -6,6 +6,8 @@ class HealthProfileModel {
     required this.userId,
     this.age,
     this.bloodType,
+    this.weight,
+    this.height,
     this.allergies,
     this.chronicConditions,
     this.createdAt,
@@ -16,6 +18,8 @@ class HealthProfileModel {
   final String userId;
   final int? age;
   final String? bloodType;
+  final String? weight;
+  final String? height;
   final String? allergies;
   final String? chronicConditions;
   final DateTime? createdAt;
@@ -32,6 +36,8 @@ class HealthProfileModel {
       userId: json['userId'] as String,
       age: age,
       bloodType: parseStringOrNull(json['bloodType']),
+      weight: parseStringOrNull(json['weight']),
+      height: parseStringOrNull(json['height']),
       allergies: parseStringOrNull(json['allergies']),
       chronicConditions: parseStringOrNull(json['chronicConditions']),
       createdAt: parseDateTimeOrNull(json['createdAt']),
