@@ -46,7 +46,6 @@ class PatientProfileSummaryCard extends StatelessWidget {
                   initialsFromName(fullName),
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -59,7 +58,6 @@ class PatientProfileSummaryCard extends StatelessWidget {
                       fullName,
                       style: AppTextStyles.heading4.copyWith(
                         color: AppColors.secondary,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -163,7 +161,6 @@ class _StatBox extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.label.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
           ),
