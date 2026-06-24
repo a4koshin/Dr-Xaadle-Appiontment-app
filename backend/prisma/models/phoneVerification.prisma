@@ -1,0 +1,10 @@
+model PhoneVerificationCode {
+    id        String   @id @default(uuid())
+    phone     String
+    code      String
+    purpose   String
+    expiresAt DateTime
+    used      Boolean  @default(false)
+
+    createdAt DateTime @default(now())
+}
