@@ -3,6 +3,8 @@ model PatientHealthProfile {
   userId            String   @unique
   age               Int?
   bloodType         String?
+  weight            String?
+  height            String?
   allergies         String?
   chronicConditions String?
   createdAt         DateTime @default(now())
