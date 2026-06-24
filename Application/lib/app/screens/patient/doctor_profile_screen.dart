@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/doctor_provider.dart';
 import '../../widgets/app_button.dart';
@@ -74,7 +75,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           height: 120,
                           color: AppColors.surfaceVariant,
                           child: const Icon(
-                            Icons.person_rounded,
+                            AppIconly.person,
                             size: 56,
                             color: AppColors.textMuted,
                           ),
@@ -97,7 +98,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.star_rounded, color: AppColors.warning),
+                  const Icon(AppIconly.starBold, color: AppColors.warning),
                   const SizedBox(width: 4),
                   Text(
                     doctor.rating.toStringAsFixed(1),
