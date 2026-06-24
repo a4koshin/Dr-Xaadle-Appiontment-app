@@ -35,18 +35,39 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login({
+  Future<bool> sendPhoneOtp({
     required String phone,
-    required String password,
+    required String purpose,
   }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
     try {
-      currentUser = await authService.login(
+      await authService.sendPhoneOtp(phone: phone, purpose: purpose);
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> verifyPhoneOtpForLogin({
+    required String phone,
+    required String code,
+  }) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      currentUser = await authService.verifyPhoneOtpForLogin(
         phone: phone,
-        password: password,
+        code: code,
       );
       isLoading = false;
       notifyListeners();
@@ -59,11 +80,35 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register({
-    required String fullName,
+  Future<PhoneRegisterVerification?> verifyPhoneOtpForRegister({
     required String phone,
+    required String code,
+  }) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await authService.verifyPhoneOtpForRegister(
+        phone: phone,
+        code: code,
+      );
+      isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> register({
+    required String phoneVerificationToken,
+    required String fullName,
+    required String email,
     required String password,
-    String? email,
   }) async {
     isLoading = true;
     errorMessage = null;
@@ -71,10 +116,10 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       currentUser = await authService.register(
+        phoneVerificationToken: phoneVerificationToken,
         fullName: fullName,
-        phone: phone,
-        password: password,
         email: email,
+        password: password,
       );
       isLoading = false;
       notifyListeners();
@@ -151,6 +196,44 @@ class AuthProvider extends ChangeNotifier {
     } catch (error) {
       isLoading = false;
       currentUser = null;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateProfile({
+    required String fullName,
+    required String phone,
+    String? email,
+  }) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      final updated = await authService.updateProfile(
+        fullName: fullName,
+        phone: phone,
+        email: email,
+      );
+      final previous = currentUser;
+      currentUser = UserModel(
+        id: updated.id,
+        fullName: updated.fullName,
+        phone: updated.phone,
+        role: updated.role,
+        email: updated.email,
+        fcmToken: previous?.fcmToken,
+        createdAt: updated.createdAt ?? previous?.createdAt,
+        updatedAt: updated.updatedAt,
+        doctorProfile: previous?.doctorProfile,
+      );
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
       errorMessage = getProviderErrorMessage(error);
       notifyListeners();
       return false;
