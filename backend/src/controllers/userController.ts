@@ -20,13 +20,32 @@ export const authController = {
     }
   },
 
-  login: async (req: Request, res: Response) => {
+  sendPhoneOtp: async (req: Request, res: Response) => {
     try {
-      const result = await authService.login(req.body);
+      const result = await authService.sendPhoneOtp(req.body);
 
       return res.status(200).json({
         success: true,
-        message: "Login successful.",
+        message: result.message,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  verifyPhoneOtp: async (req: Request, res: Response) => {
+    try {
+      const result = await authService.verifyPhoneOtp(req.body);
+
+      return res.status(200).json({
+        success: true,
+        message:
+          req.body.purpose === "register"
+            ? "Phone verified. Complete your registration."
+            : "Login successful.",
         data: result,
       });
     } catch (error: any) {
