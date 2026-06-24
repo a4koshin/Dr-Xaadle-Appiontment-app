@@ -68,7 +68,6 @@ class GoogleAuthButton extends StatelessWidget {
                     'Continue with Google',
                     style: AppTextStyles.label.copyWith(
                       color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
