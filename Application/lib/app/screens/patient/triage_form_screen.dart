@@ -3,13 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
+import '../../models/enums/user_role.dart';
 import '../../state/appointment_provider.dart';
+import '../../state/auth_provider.dart';
+import '../../state/doctor_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
 import '../../../router/app_router.dart';
-import '../../models/enums/user_role.dart';
-import '../../state/auth_provider.dart';
+import 'widgets/booking_flow_header.dart';
 
 class TriageFormScreen extends StatefulWidget {
   const TriageFormScreen({super.key});
@@ -26,11 +28,27 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
   double _severity = 3;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<DoctorProvider>().loadProfile();
+    });
+  }
+
+  @override
   void dispose() {
     _symptomsController.dispose();
     _durationController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  String _doctorName(DoctorProvider doctorProvider) {
+    final name = doctorProvider.doctorUser?.fullName.trim();
+    if (name != null && name.isNotEmpty) {
+      return name;
+    }
+    return 'Dr. Xaadle';
   }
 
   Future<void> _submitBooking() async {
@@ -68,105 +86,127 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Tell us about your symptoms'),
-      ),
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Form(
-            key: _formKey,
-            child: Column(
+        child: Consumer2<AppointmentProvider, DoctorProvider>(
+          builder: (context, appointmentProvider, doctorProvider, child) {
+            final doctorName = _doctorName(doctorProvider);
+
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppTextField(
-                  controller: _symptomsController,
-                  label: 'Symptoms',
-                  hint: 'Describe what you are feeling',
-                  maxLines: 4,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.trim().length < 3) {
-                      return 'Please describe your symptoms';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-                Text('Severity (1–5)', style: AppTextStyles.label),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Slider(
-                        value: _severity,
-                        min: 1,
-                        max: 5,
-                        divisions: 4,
-                        label: _severity.round().toString(),
-                        onChanged: (value) {
-                          setState(() {
-                            _severity = value;
-                          });
-                        },
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          BookingFlowHeader(
+                            doctorName: doctorName,
+                            subtitle: 'About your symptoms',
+                            activeStep: 3,
+                          ),
+                          const SizedBox(height: 24),
+                          AppTextField(
+                            controller: _symptomsController,
+                            label: 'Symptoms',
+                            hint: 'Describe what you are feeling',
+                            maxLines: 4,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) {
+                              if (value == null || value.trim().length < 3) {
+                                return 'Please describe your symptoms';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            'Severity (1–5)',
+                            style: AppTextStyles.label.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SliderTheme(
+                                  data: SliderTheme.of(context).copyWith(
+                                    activeTrackColor: AppColors.primary,
+                                    inactiveTrackColor: AppColors.border,
+                                    thumbColor: AppColors.primary,
+                                    overlayColor: AppColors.primary
+                                        .withValues(alpha: 0.12),
+                                  ),
+                                  child: Slider(
+                                    value: _severity,
+                                    min: 1,
+                                    max: 5,
+                                    divisions: 4,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _severity = value;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                _severity.round().toString(),
+                                style: AppTextStyles.heading4.copyWith(
+                                  color: AppColors.secondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          AppTextField(
+                            controller: _durationController,
+                            label: 'Duration',
+                            hint: 'e.g. 3 days, 1 week',
+                            textInputAction: TextInputAction.next,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'How long have you had these symptoms?';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          AppTextField(
+                            controller: _notesController,
+                            label: 'Notes (optional)',
+                            hint: 'Anything else the doctor should know',
+                            maxLines: 3,
+                            textInputAction: TextInputAction.done,
+                          ),
+                          if (appointmentProvider.errorMessage != null) ...[
+                            const SizedBox(height: 20),
+                            AppErrorBox(
+                              message: appointmentProvider.errorMessage!,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    Text(
-                      _severity.round().toString(),
-                      style: AppTextStyles.heading4,
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _durationController,
-                  label: 'Duration',
-                  hint: 'e.g. 3 days, 1 week',
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'How long have you had these symptoms?';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _notesController,
-                  label: 'Notes (optional)',
-                  hint: 'Anything else the doctor should know',
-                  maxLines: 3,
-                  textInputAction: TextInputAction.done,
-                ),
-                const SizedBox(height: 20),
-                Consumer<AppointmentProvider>(
-                  builder: (context, appointmentProvider, child) {
-                    if (appointmentProvider.errorMessage != null) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: AppErrorBox(
-                          message: appointmentProvider.errorMessage!,
-                        ),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
-                Consumer<AppointmentProvider>(
-                  builder: (context, appointmentProvider, child) {
-                    return AppButton(
-                      label: 'Book appointment',
-                      isLoading: appointmentProvider.isLoading,
-                      onPressed: appointmentProvider.isLoading
-                          ? null
-                          : _submitBooking,
-                    );
-                  },
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: AppButton(
+                    label: 'Book appointment →',
+                    isLoading: appointmentProvider.isLoading,
+                    onPressed: appointmentProvider.isLoading
+                        ? null
+                        : _submitBooking,
+                  ),
                 ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
