@@ -64,7 +64,6 @@ class AppConfirmDialog extends StatelessWidget {
               title,
               style: AppTextStyles.heading4.copyWith(
                 color: AppColors.secondary,
-                fontWeight: FontWeight.w700,
                 fontSize: 17,
               ),
             ),
@@ -94,7 +93,6 @@ class AppConfirmDialog extends StatelessWidget {
                     cancelLabel,
                     style: AppTextStyles.label.copyWith(
                       color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -111,7 +109,6 @@ class AppConfirmDialog extends StatelessWidget {
                     confirmLabel,
                     style: AppTextStyles.label.copyWith(
                       color: confirmColor,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
