@@ -24,7 +24,6 @@ class AppointmentStatusBadge extends StatelessWidget {
         _label,
         style: AppTextStyles.caption.copyWith(
           color: _textColor,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );
