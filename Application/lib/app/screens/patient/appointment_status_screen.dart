@@ -373,7 +373,6 @@ class _ReviewRow extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.label.copyWith(
-                fontWeight: FontWeight.w700,
                 color: AppColors.secondary,
               ),
             ),
@@ -423,7 +422,6 @@ class _PaymentCard extends StatelessWidget {
                 Text(
                   'Total',
                   style: AppTextStyles.label.copyWith(
-                    fontWeight: FontWeight.w700,
                     color: AppColors.secondary,
                   ),
                 ),
@@ -432,7 +430,6 @@ class _PaymentCard extends StatelessWidget {
                   formatMoneyFixed(total),
                   style: AppTextStyles.heading3.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 20,
                   ),
                 ),
@@ -470,7 +467,6 @@ class _FeeRow extends StatelessWidget {
           Text(
             value,
             style: AppTextStyles.label.copyWith(
-              fontWeight: FontWeight.w600,
               color: AppColors.secondary,
             ),
           ),
