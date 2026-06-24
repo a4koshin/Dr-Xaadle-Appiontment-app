@@ -131,7 +131,6 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           Text(
                             'EVC Plus number',
                             style: AppTextStyles.label.copyWith(
-                              fontWeight: FontWeight.w700,
                               color: AppColors.secondary,
                             ),
                           ),
@@ -158,7 +157,6 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                                   '+252',
                                   style: AppTextStyles.label.copyWith(
                                     color: AppColors.textMuted,
-                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -171,7 +169,6 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                                       FilteringTextInputFormatter.digitsOnly,
                                     ],
                                     style: AppTextStyles.label.copyWith(
-                                      fontWeight: FontWeight.w700,
                                       color: AppColors.secondary,
                                     ),
                                     decoration: const InputDecoration(
@@ -273,7 +270,6 @@ class _PaymentMethodsHeader extends StatelessWidget {
             'Payment methods',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 17,
             ),
           ),
@@ -318,7 +314,6 @@ class _EvcMethodCard extends StatelessWidget {
                   'EVC Plus',
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnSecondary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                 ),
@@ -342,7 +337,6 @@ class _EvcMethodCard extends StatelessWidget {
               'Default',
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.primaryLight,
-                fontWeight: FontWeight.w700,
                 fontSize: 11,
               ),
             ),
