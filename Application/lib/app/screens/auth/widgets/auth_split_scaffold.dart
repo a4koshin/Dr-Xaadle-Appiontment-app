@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import 'auth_header_link.dart';
 
 /// Split auth layout: dark header on top, white rounded sheet below.
 class AuthSplitScaffold extends StatelessWidget {
@@ -11,15 +12,15 @@ class AuthSplitScaffold extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.alternateActionLabel,
-    required this.onAlternateAction,
     required this.child,
+    this.alternateActionLabel,
+    this.onAlternateAction,
   });
 
   final String title;
   final String subtitle;
-  final String alternateActionLabel;
-  final VoidCallback onAlternateAction;
+  final String? alternateActionLabel;
+  final VoidCallback? onAlternateAction;
   final Widget child;
 
   @override
@@ -49,16 +50,14 @@ class AuthSplitScaffold extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        TextButton(
-                          onPressed: onAlternateAction,
-                          child: Text(
-                            alternateActionLabel,
-                            style: AppTextStyles.label.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
+                        if (alternateActionLabel != null &&
+                            onAlternateAction != null)
+                          AuthHeaderLink(
+                            label: alternateActionLabel!,
+                            onPressed: onAlternateAction!,
+                          )
+                        else
+                          const SizedBox(width: 48),
                       ],
                     ),
                     Padding(
