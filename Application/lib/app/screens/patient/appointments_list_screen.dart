@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_fonts.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/appointment_model.dart';
 import '../../models/enums/appointment_status.dart';
@@ -174,7 +175,6 @@ class _VisitsHeader extends StatelessWidget {
       'My appointments',
       style: AppTextStyles.heading2.copyWith(
         color: AppColors.secondary,
-        fontWeight: FontWeight.w700,
         fontSize: 22,
       ),
     );
@@ -256,7 +256,7 @@ class _TabChip extends StatelessWidget {
           label,
           style: AppTextStyles.label.copyWith(
             color: isSelected ? AppColors.secondary : AppColors.textMuted,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: isSelected ? AppFonts.medium : AppFonts.light,
           ),
         ),
       ),
@@ -286,7 +286,6 @@ class _BookAnotherButton extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTextStyles.label.copyWith(
                 color: AppColors.primaryDark,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
