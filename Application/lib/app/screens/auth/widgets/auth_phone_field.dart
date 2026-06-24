@@ -48,7 +48,6 @@ class AuthPhoneField extends FormField<String> {
                         '+252',
                         style: AppTextStyles.label.copyWith(
                           color: AppColors.textMuted,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(width: 10),
