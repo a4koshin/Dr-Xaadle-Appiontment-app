@@ -230,7 +230,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                     '+252',
                                     style: AppTextStyles.label.copyWith(
                                       color: AppColors.textMuted,
-                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -343,7 +342,6 @@ class _PersonalInfoHeader extends StatelessWidget {
             'Personal information',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 17,
             ),
           ),
