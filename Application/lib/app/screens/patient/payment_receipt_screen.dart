@@ -109,7 +109,6 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                           textAlign: TextAlign.center,
                           style: AppTextStyles.heading2.copyWith(
                             color: AppColors.secondary,
-                            fontWeight: FontWeight.w800,
                             fontSize: 28,
                           ),
                         ),
@@ -225,7 +224,6 @@ class _BookingSummaryCard extends StatelessWidget {
                   formatBookingBadgeMonth(scheduledAt),
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 10,
                     height: 1.1,
                   ),
@@ -234,7 +232,6 @@ class _BookingSummaryCard extends StatelessWidget {
                   formatBookingBadgeDay(scheduledAt),
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontWeight: FontWeight.w800,
                     fontSize: 18,
                     height: 1.1,
                   ),
@@ -251,7 +248,6 @@ class _BookingSummaryCard extends StatelessWidget {
                   formatBookingTimeRow(scheduledAt),
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.secondary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
                 ),
@@ -288,7 +284,6 @@ class _BookingSummaryCard extends StatelessWidget {
                   'Video',
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
