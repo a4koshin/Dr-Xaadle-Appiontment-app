@@ -3,9 +3,10 @@ import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import prisma from '../config/prisma';
 import { env } from '../config/env';
-import { hashPassword, comparePassword } from '../lib/password';
-import { generateToken, generateRefreshToken } from '../lib/jwt';
+import { hashPassword } from '../lib/password';
+import { generateToken, generateRefreshToken, generatePhoneVerificationToken, verifyPhoneVerificationToken } from '../lib/jwt';
 import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
+import { sendPhoneOtpSms, generateOtpCode, isDevelopmentOtpAcceptable } from '../lib/sms';
 import { Role } from '../generated/prisma/enums';
 
 const googleClient = new OAuth2Client();
@@ -20,9 +21,9 @@ const googleTokenAudiences = (): string[] => {
 };
 
 export const RegisterSchema = z.object({
+  phoneVerificationToken: z.string().min(1),
   fullName: z.string().min(2).max(100),
-  phone: z.string().min(8).max(20),
-  email: z.string().email().optional(),
+  email: z.string().email(),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
@@ -30,9 +31,15 @@ export const RegisterSchema = z.object({
     .regex(/[0-9]/, 'Must contain at least one number'),
 });
 
-export const LoginSchema = z.object({
+export const SendPhoneOtpSchema = z.object({
   phone: z.string().min(8).max(20),
-  password: z.string().min(1),
+  purpose: z.enum(['login', 'register']),
+});
+
+export const VerifyPhoneOtpSchema = z.object({
+  phone: z.string().min(8).max(20),
+  code: z.string().length(6),
+  purpose: z.enum(['login', 'register']),
 });
 
 export const FcmTokenSchema = z.object({
@@ -69,19 +76,134 @@ export const UpdateProfileSchema = z.object({
 });
 
 export type RegisterInput = z.infer<typeof RegisterSchema>;
-export type LoginInput = z.infer<typeof LoginSchema>;
+export type SendPhoneOtpInput = z.infer<typeof SendPhoneOtpSchema>;
+export type VerifyPhoneOtpInput = z.infer<typeof VerifyPhoneOtpSchema>;
 export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
 
+const normalizePhone = (phone: string) => phone.trim().replace(/\s+/g, '');
+
+const issueAuthTokens = async (user: { id: string; role: Role; phone: string }) => {
+  const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
+  const { token: refreshToken, expiresAt } = generateRefreshToken();
+
+  await prisma.$transaction([
+    prisma.refreshToken.create({
+      data: { userId: user.id, token: refreshToken, expiresAt },
+    }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: { lastToken: accessToken },
+    }),
+  ]);
+
+  return { accessToken, refreshToken };
+};
+
+const findUserForLogin = async (phone: string) => {
+  return prisma.user.findUnique({
+    where: { phone },
+    include: {
+      doctorProfile: {
+        select: {
+          id: true,
+          userId: true,
+          bio: true,
+          specialization: true,
+          experienceYears: true,
+          rating: true,
+          consultationFee: true,
+          avatarUrl: true,
+          availability: { where: { isActive: true } },
+        },
+      },
+    },
+  });
+};
+
 export const authService = {
+  sendPhoneOtp: async (data: SendPhoneOtpInput) => {
+    const phone = normalizePhone(data.phone);
+    const existing = await prisma.user.findUnique({ where: { phone } });
+
+    if (data.purpose === 'login' && !existing) {
+      throw new Error('No account found with this phone number.');
+    }
+
+    if (data.purpose === 'register' && existing) {
+      throw new Error('Phone number is already registered.');
+    }
+
+    await prisma.phoneVerificationCode.updateMany({
+      where: { phone, purpose: data.purpose, used: false },
+      data: { used: true },
+    });
+
+    const code = generateOtpCode();
+
+    await prisma.phoneVerificationCode.create({
+      data: {
+        phone,
+        code,
+        purpose: data.purpose,
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+
+    await sendPhoneOtpSms(phone, code);
+
+    return { message: 'Verification code sent to your phone.' };
+  },
+
+  verifyPhoneOtp: async (data: VerifyPhoneOtpInput) => {
+    const phone = normalizePhone(data.phone);
+
+    if (!isDevelopmentOtpAcceptable(data.code)) {
+      const verification = await prisma.phoneVerificationCode.findFirst({
+        where: {
+          phone,
+          code: data.code,
+          purpose: data.purpose,
+          used: false,
+          expiresAt: { gt: new Date() },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (!verification) {
+        throw new Error('Invalid or expired verification code.');
+      }
+
+      await prisma.phoneVerificationCode.update({
+        where: { id: verification.id },
+        data: { used: true },
+      });
+    }
+
+    if (data.purpose === 'register') {
+      const phoneVerificationToken = generatePhoneVerificationToken(phone);
+      return { phone, phoneVerificationToken };
+    }
+
+    const user = await findUserForLogin(phone);
+    if (!user) {
+      throw new Error('No account found with this phone number.');
+    }
+
+    const { accessToken, refreshToken } = await issueAuthTokens(user);
+    const { password: _pw, ...safeUser } = user;
+
+    return { user: safeUser, accessToken, refreshToken };
+  },
+
   register: async (data: RegisterInput) => {
+    const { phone } = verifyPhoneVerificationToken(data.phoneVerificationToken);
+    const normalizedPhone = normalizePhone(phone);
+
     const existing = await prisma.user.findFirst({
       where: {
-        OR: [
-          { phone: data.phone },
-          ...(data.email ? [{ email: data.email }] : []),
-        ],
+        OR: [{ phone: normalizedPhone }, { email: data.email }],
       },
     });
 
@@ -92,7 +214,7 @@ export const authService = {
     const user = await prisma.user.create({
       data: {
         fullName: data.fullName,
-        phone: data.phone,
+        phone: normalizedPhone,
         email: data.email,
         password: hashedPassword,
         role: Role.PATIENT,
@@ -107,66 +229,11 @@ export const authService = {
       },
     });
 
-    const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
-    const { token: refreshToken, expiresAt } = generateRefreshToken();
+    const { accessToken, refreshToken } = await issueAuthTokens(user);
 
-    await prisma.$transaction([
-      prisma.refreshToken.create({
-        data: { userId: user.id, token: refreshToken, expiresAt },
-      }),
-      prisma.user.update({
-        where: { id: user.id },
-        data: { lastToken: accessToken },
-      }),
-    ]);
-
-    if (user.email) {
-      sendWelcomeEmail(user.email, user.fullName);
-    }
+    sendWelcomeEmail(user.email!, user.fullName);
 
     return { user, accessToken, refreshToken };
-  },
-
-  login: async (data: LoginInput) => {
-    const user = await prisma.user.findUnique({
-      where: { phone: data.phone },
-      include: {
-        doctorProfile: {
-          select: {
-            id: true,
-            userId: true,
-            bio: true,
-            specialization: true,
-            experienceYears: true,
-            rating: true,
-            consultationFee: true,
-            avatarUrl: true,
-            availability: { where: { isActive: true } },
-          },
-        },
-      },
-    });
-
-    if (!user) throw new Error('Invalid phone or password.');
-
-    const isMatch = await comparePassword(data.password, user.password);
-    if (!isMatch) throw new Error('Invalid phone or password.');
-
-    const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
-    const { token: refreshToken, expiresAt } = generateRefreshToken();
-
-    await prisma.$transaction([
-      prisma.refreshToken.create({
-        data: { userId: user.id, token: refreshToken, expiresAt },
-      }),
-      prisma.user.update({
-        where: { id: user.id },
-        data: { lastToken: accessToken },
-      }),
-    ]);
-
-    const { password: _pw, ...safeUser } = user;
-    return { user: safeUser, accessToken, refreshToken };
   },
 
   logout: async (
