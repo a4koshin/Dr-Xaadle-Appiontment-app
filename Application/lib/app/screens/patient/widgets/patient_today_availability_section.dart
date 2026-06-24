@@ -50,7 +50,6 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
                 'See all →',
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -117,7 +116,6 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
                         label,
                         style: AppTextStyles.label.copyWith(
                           color: AppColors.primaryDark,
-                          fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
                       ),
