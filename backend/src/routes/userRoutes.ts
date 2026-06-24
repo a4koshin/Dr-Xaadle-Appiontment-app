@@ -5,7 +5,8 @@ import { validate } from "../middlewares/validateMiddleware";
 import { authRateLimit } from "../middlewares/rateLimitMiddleware";
 import {
   RegisterSchema,
-  LoginSchema,
+  SendPhoneOtpSchema,
+  VerifyPhoneOtpSchema,
   FcmTokenSchema,
   ForgotPasswordSchema,
   ResetPasswordSchema,
@@ -18,8 +19,19 @@ import {
 const router = Router();
 
 router.get("/google-config", authController.googleConfig);
+router.post(
+  "/phone/send-otp",
+  authRateLimit,
+  validate(SendPhoneOtpSchema),
+  authController.sendPhoneOtp,
+);
+router.post(
+  "/phone/verify-otp",
+  authRateLimit,
+  validate(VerifyPhoneOtpSchema),
+  authController.verifyPhoneOtp,
+);
 router.post("/register", authRateLimit, validate(RegisterSchema), authController.register);
-router.post("/login", authRateLimit, validate(LoginSchema), authController.login);
 router.post(
   "/google",
   authRateLimit,
