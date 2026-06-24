@@ -113,7 +113,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                     'Profile',
                     style: AppTextStyles.heading3.copyWith(
                       color: AppColors.secondary,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 20),
