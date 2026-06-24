@@ -169,7 +169,6 @@ class _DoctorSummaryCard extends StatelessWidget {
               initialsFromName(doctorName),
               style: AppTextStyles.label.copyWith(
                 color: AppColors.textOnPrimary,
-                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -181,7 +180,6 @@ class _DoctorSummaryCard extends StatelessWidget {
                 Text(
                   doctorName,
                   style: AppTextStyles.label.copyWith(
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -189,7 +187,6 @@ class _DoctorSummaryCard extends StatelessWidget {
                   specialization,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -214,7 +211,6 @@ class _DoctorSummaryCard extends StatelessWidget {
                   rating.toStringAsFixed(1),
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -282,7 +278,6 @@ class _VisitOptionTile extends StatelessWidget {
                   Text(
                     title,
                     style: AppTextStyles.label.copyWith(
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -302,7 +297,6 @@ class _VisitOptionTile extends StatelessWidget {
                 Text(
                   priceLabel,
                   style: AppTextStyles.label.copyWith(
-                    fontWeight: FontWeight.w700,
                     color: priceIsFree ? AppColors.primary : AppColors.secondary,
                   ),
                 ),
