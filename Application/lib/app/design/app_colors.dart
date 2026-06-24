@@ -10,7 +10,7 @@ abstract final class AppColors {
 
   // Backgrounds
   static const Color background = Color(0xFFFFFFFF);
-  static const Color scaffoldBackground = Color(0xFFFFFFFF);
+  static const Color scaffoldBackground = Color(0xFFF4F6F9);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceVariant = Color(0xFFF4F6F9);
 
@@ -47,4 +47,18 @@ abstract final class AppColors {
   static const Color shimmerHighlight = Color(0xFFF8FAFC);
   static const Color shadow = Color(0x1A061A40);
   static const Color overlay = Color(0x80061A40);
+
+  // Quick action accents (patient home)
+  static const Color actionPrescription = Color(0xFF7C3AED);
+  static const Color actionPrescriptionLight = Color(0xFFF3E8FF);
+  static const Color actionPayment = Color(0xFFF97316);
+  static const Color actionPaymentLight = Color(0xFFFFF7ED);
+  static const Color heroBadge = Color(0x33FFFFFF);
+  static const Color heroMuted = Color(0xFFB8C4D9);
+  static const Color heroUpcomingBadgeBg = Color(0xFF1A302B);
+  static const Color heroUpcomingBadgeText = Color(0xFF7ED0A8);
+  static const Color heroDecorative = Color(0xFF0C2347);
+  static const Color slotChipBg = Color(0xFFE6F7F0);
+  static const Color navActive = Color(0xFF61B390);
+  static const Color navInactive = Color(0xFFA0AABF);
 }
