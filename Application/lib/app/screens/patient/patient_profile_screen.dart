@@ -7,8 +7,8 @@ import '../../design/app_text_styles.dart';
 import '../../state/auth_provider.dart';
 import '../../state/health_profile_provider.dart';
 import '../../state/payment_preferences_provider.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_loading_spinner.dart';
+import '../../widgets/logout_button.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/patient_profile_menu_tile.dart';
@@ -194,14 +194,10 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  AppButton(
-                    label: 'Logout',
-                    variant: AppButtonVariant.outline,
-                    icon: AppIconly.logout,
+                  const SizedBox(height: 16),
+                  LogoutButton(
                     isLoading: authProvider.isLoading,
-                    onPressed:
-                        authProvider.isLoading ? null : _handleLogout,
+                    onLogout: _handleLogout,
                   ),
                 ],
               ),
