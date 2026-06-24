@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
+import '../../models/notification_model.dart';
 import '../../state/notification_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
@@ -42,115 +44,378 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Notifications'),
-        actions: [
-          Consumer<NotificationProvider>(
-            builder: (context, notificationProvider, child) {
-              if (notificationProvider.unreadCount == 0) {
-                return const SizedBox.shrink();
-              }
-
-              return TextButton(
-                onPressed: notificationProvider.isLoading
-                    ? null
-                    : () {
-                        notificationProvider.markAllAsRead();
-                      },
-                child: const Text('Mark all read'),
-              );
-            },
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () {
-          return context.read<NotificationProvider>().loadNotifications();
-        },
-        child: Consumer<NotificationProvider>(
-          builder: (context, notificationProvider, child) {
-            if (notificationProvider.isLoading &&
-                notificationProvider.notifications.isEmpty) {
-              return const AppLoadingSpinner(
-                message: 'Loading notifications...',
-              );
-            }
-
-            if (notificationProvider.notifications.isEmpty) {
-              return ListView(
-                children: [
-                  if (notificationProvider.errorMessage != null)
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: AppErrorBox(
-                        message: notificationProvider.errorMessage!,
-                      ),
-                    ),
-                  const SizedBox(height: 80),
-                  Center(
-                    child: Text(
-                      'No notifications yet.',
-                      style: AppTextStyles.bodySmall,
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            return ListView.separated(
-              padding: const EdgeInsets.all(20),
-              itemCount: notificationProvider.notifications.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final notification =
-                    notificationProvider.notifications[index];
-
-                return GestureDetector(
-                  onTap: () {
-                    _openNotification(
-                      notificationProvider,
-                      notification.id,
-                      notification.appointmentId,
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: notification.isRead
-                          ? AppColors.surface
-                          : AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          notification.title,
-                          style: AppTextStyles.label,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          notification.body,
-                          style: AppTextStyles.bodySmall,
-                        ),
-                        if (notification.createdAt != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            formatAppointmentDateTime(notification.createdAt!),
-                            style: AppTextStyles.caption,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Consumer<NotificationProvider>(
+              builder: (context, notificationProvider, child) {
+                return _NotificationsHeader(
+                  onMarkAllRead: notificationProvider.unreadCount == 0 ||
+                          notificationProvider.isLoading
+                      ? null
+                      : notificationProvider.markAllAsRead,
                 );
               },
-            );
-          },
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () {
+                  return context.read<NotificationProvider>().loadNotifications();
+                },
+                child: Consumer<NotificationProvider>(
+                  builder: (context, notificationProvider, child) {
+                    if (notificationProvider.isLoading &&
+                        notificationProvider.notifications.isEmpty) {
+                      return ListView(
+                        children: [
+                          const SizedBox(height: 120),
+                          const AppLoadingSpinner(
+                            message: 'Loading notifications...',
+                          ),
+                        ],
+                      );
+                    }
+
+                    if (notificationProvider.notifications.isEmpty) {
+                      return ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        children: [
+                          if (notificationProvider.errorMessage != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: AppErrorBox(
+                                message: notificationProvider.errorMessage!,
+                              ),
+                            ),
+                          const SizedBox(height: 80),
+                          Center(
+                            child: Text(
+                              'No notifications yet.',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                      itemCount: notificationProvider.notifications.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final notification =
+                            notificationProvider.notifications[index];
+
+                        return _NotificationTile(
+                          notification: notification,
+                          onTap: () {
+                            _openNotification(
+                              notificationProvider,
+                              notification.id,
+                              notification.appointmentId,
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _NotificationsHeader extends StatelessWidget {
+  const _NotificationsHeader({required this.onMarkAllRead});
+
+  final VoidCallback? onMarkAllRead;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(12),
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(
+                    AppIconly.arrowBack,
+                    color: AppColors.secondary,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Text(
+            'Notifications',
+            style: AppTextStyles.heading4.copyWith(
+              color: AppColors.secondary,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: onMarkAllRead,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Mark all read',
+                style: AppTextStyles.label.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    required this.notification,
+    required this.onTap,
+  });
+
+  final NotificationModel notification;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final visual = _visualForNotification(notification);
+    final timeLabel = notification.createdAt == null
+        ? ''
+        : formatNotificationRelativeTime(notification.createdAt!);
+    final isUnread = !notification.isRead;
+
+    return Material(
+      color: isUnread ? AppColors.primaryLight : AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isUnread
+                  ? AppColors.primary.withValues(alpha: 0.35)
+                  : AppColors.border,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _NotificationIconBox(
+                visual: visual,
+                isUnread: isUnread,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isUnread) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, right: 6),
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
+                        Expanded(
+                          child: Text(
+                            notification.title,
+                            style: AppTextStyles.label.copyWith(
+                              color: isUnread
+                                  ? AppColors.secondary
+                                  : AppColors.textSecondary,
+                              fontWeight:
+                                  isUnread ? FontWeight.w700 : FontWeight.w500,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                        if (timeLabel.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            timeLabel,
+                            style: AppTextStyles.caption.copyWith(
+                              color: isUnread
+                                  ? AppColors.primaryDark
+                                  : AppColors.textMuted,
+                              fontWeight: isUnread
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      notification.body,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: isUnread
+                            ? AppColors.textSecondary
+                            : AppColors.textMuted,
+                        fontWeight:
+                            isUnread ? FontWeight.w500 : FontWeight.w400,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationIconBox extends StatelessWidget {
+  const _NotificationIconBox({
+    required this.visual,
+    required this.isUnread,
+  });
+
+  final _NotificationVisual visual;
+  final bool isUnread;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: isUnread ? 1 : 0.55,
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: visual.backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: visual.useRxLabel
+            ? Text(
+                'Rx',
+                style: AppTextStyles.label.copyWith(
+                  color: visual.iconColor,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              )
+            : Icon(
+                visual.icon,
+                color: visual.iconColor,
+                size: 22,
+              ),
+      ),
+    );
+  }
+}
+
+class _NotificationVisual {
+  const _NotificationVisual({
+    required this.icon,
+    required this.iconColor,
+    required this.backgroundColor,
+    this.useRxLabel = false,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color backgroundColor;
+  final bool useRxLabel;
+}
+
+_NotificationVisual _visualForNotification(NotificationModel notification) {
+  final haystack =
+      '${notification.title} ${notification.body}'.toLowerCase();
+
+  if (haystack.contains('video') ||
+      haystack.contains('call') ||
+      haystack.contains('consultation')) {
+    return const _NotificationVisual(
+      icon: AppIconly.video,
+      iconColor: AppColors.primary,
+      backgroundColor: AppColors.primaryLight,
+    );
+  }
+
+  if (haystack.contains('prescription') || haystack.contains('rx')) {
+    return const _NotificationVisual(
+      icon: AppIconly.prescription,
+      iconColor: AppColors.primaryDark,
+      backgroundColor: AppColors.primaryLight,
+      useRxLabel: true,
+    );
+  }
+
+  if (haystack.contains('payment') ||
+      haystack.contains('evc') ||
+      haystack.contains('paid')) {
+    return const _NotificationVisual(
+      icon: AppIconly.wallet,
+      iconColor: AppColors.secondary,
+      backgroundColor: AppColors.infoLight,
+    );
+  }
+
+  if (haystack.contains('lab') ||
+      haystack.contains('result') ||
+      haystack.contains('hba1c')) {
+    return const _NotificationVisual(
+      icon: AppIconly.labResults,
+      iconColor: AppColors.secondary,
+      backgroundColor: AppColors.infoLight,
+    );
+  }
+
+  return const _NotificationVisual(
+    icon: AppIconly.notification,
+    iconColor: AppColors.secondary,
+    backgroundColor: AppColors.infoLight,
+  );
 }
