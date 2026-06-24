@@ -6,6 +6,7 @@ export 'doctor_home_provider.dart';
 export 'doctor_provider.dart';
 export 'notification_provider.dart';
 export 'patient_home_provider.dart';
+export 'payment_preferences_provider.dart';
 export 'payment_provider.dart';
 export 'prescription_provider.dart';
 export 'provider_error_helper.dart';
