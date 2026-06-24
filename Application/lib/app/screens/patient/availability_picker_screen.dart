@@ -166,7 +166,6 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
                           monthLabel,
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textMuted,
-                            fontWeight: FontWeight.w600,
                             letterSpacing: 0.6,
                           ),
                         ),
@@ -287,7 +286,6 @@ class _DateCarouselCard extends StatelessWidget {
               formatDateCarouselDay(date),
               style: AppTextStyles.caption.copyWith(
                 color: dayTextColor,
-                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 4),
@@ -295,7 +293,6 @@ class _DateCarouselCard extends StatelessWidget {
               '${date.day}',
               style: AppTextStyles.heading4.copyWith(
                 color: dateTextColor,
-                fontWeight: FontWeight.w700,
                 fontSize: 18,
               ),
             ),
@@ -433,7 +430,6 @@ class _PeriodSection extends StatelessWidget {
             Text(
               title,
               style: AppTextStyles.label.copyWith(
-                fontWeight: FontWeight.w600,
               ),
             ),
           ],
