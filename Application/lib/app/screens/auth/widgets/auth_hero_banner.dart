@@ -48,7 +48,6 @@ class AuthHeroBanner extends StatelessWidget {
                   title,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnSecondary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 17,
                   ),
                 ),
@@ -66,7 +65,6 @@ class AuthHeroBanner extends StatelessWidget {
                   AppConfig.appName,
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.heroUpcomingBadgeText,
-                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
                   ),
                 ),
