@@ -1,6 +1,5 @@
 import { env } from '../config/env';
-
-const normalizePhone = (phone: string) => phone.trim().replace(/\s+/g, '');
+import { normalizePhone } from './phone';
 
 /** Fixed OTP used in development until Hormuud SMS is integrated. */
 export const DEV_OTP_CODE = '000000';
