@@ -20,111 +20,116 @@ class PatientQuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: _QuickActionCard(
-            label: 'Book video',
-            icon: AppIconly.videoBold,
-            filled: true,
-            onTap: onBookVideo,
+        Text(
+          'Quick Action',
+          style: AppTextStyles.heading4.copyWith(
+            color: AppColors.secondary,
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _QuickActionCard(
-            label: 'Message',
-            icon: AppIconly.message,
-            onTap: onMessage,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _QuickActionCard(
-            label: 'My medicines',
-            icon: AppIconly.medicines,
-            onTap: onMyMedicines,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _QuickActionCard(
-            label: 'Lab results',
-            icon: AppIconly.labResults,
-            onTap: onLabResults,
-          ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _QuickActionItem(
+                label: 'Consult',
+                icon: AppIconly.video,
+                onTap: onBookVideo,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickActionItem(
+                label: 'Chat',
+                icon: AppIconly.message,
+                onTap: onMessage,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickActionItem(
+                label: 'Meds',
+                icon: AppIconly.medicines,
+                onTap: onMyMedicines,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickActionItem(
+                label: 'Results',
+                icon: AppIconly.labResults,
+                onTap: onLabResults,
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _QuickActionCard extends StatelessWidget {
-  const _QuickActionCard({
+class _QuickActionItem extends StatelessWidget {
+  const _QuickActionItem({
     required this.label,
     required this.icon,
     required this.onTap,
-    this.filled = false,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onTap;
-  final bool filled;
+
+  static const _iconSize = 44.0;
+  static const _labelHeight = 16.0;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: filled
-                      ? AppColors.primary
-                      : const Color(0xFFF1F5F9),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  color: filled ? AppColors.textOnPrimary : AppColors.secondary,
-                  size: 22,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: _iconSize,
+              height: _iconSize,
+              decoration: BoxDecoration(
+                color: AppColors.secondary,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.secondary.withValues(alpha: 0.8),
+                  width: 1,
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.secondary,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  fontSize: 11,
+              child: Icon(
+                icon,
+                color: AppColors.textOnSecondary,
+                size: 22,
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: _labelHeight,
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.secondary,
+                    height: 1.2,
+                    fontSize: 11,
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
