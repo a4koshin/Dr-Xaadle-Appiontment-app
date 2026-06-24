@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/models/enums/user_role.dart';
+import '../app/screens/auth/complete_registration_screen.dart';
 import '../app/screens/auth/forgot_password_screen.dart';
 import '../app/screens/auth/login_screen.dart';
+import '../app/screens/auth/phone_otp_verification_screen.dart';
 import '../app/screens/auth/register_screen.dart';
 import '../app/screens/auth/reset_password_screen.dart';
 import '../app/screens/auth/splash_screen.dart';
@@ -15,13 +17,19 @@ import '../app/screens/doctor/services_manager_screen.dart';
 import '../app/screens/doctor/write_prescription_screen.dart';
 import '../app/screens/patient/appointment_status_screen.dart';
 import '../app/screens/patient/appointments_list_screen.dart';
+import '../app/screens/patient/choose_visit_type_screen.dart';
 import '../app/screens/patient/availability_picker_screen.dart';
 import '../app/screens/patient/doctor_profile_screen.dart';
+import '../app/screens/patient/chat_conversation_screen.dart';
 import '../app/screens/patient/notifications_screen.dart';
 import '../app/screens/patient/patient_shell.dart';
+import '../app/screens/patient/payment_methods_screen.dart';
 import '../app/screens/patient/payment_otp_screen.dart';
 import '../app/screens/patient/payment_receipt_screen.dart';
 import '../app/screens/patient/payment_screen.dart';
+import '../app/screens/patient/medical_profile_screen.dart';
+import '../app/screens/patient/personal_information_screen.dart';
+import '../app/screens/patient/privacy_security_screen.dart';
 import '../app/screens/patient/prescription_detail_screen.dart';
 import '../app/screens/patient/prescriptions_list_screen.dart';
 import '../app/screens/patient/triage_form_screen.dart';
@@ -34,6 +42,8 @@ abstract final class AppRoutes {
   static const splash = '/';
   static const authLogin = '/auth/login';
   static const authRegister = '/auth/register';
+  static const authPhoneOtp = '/auth/phone-otp';
+  static const authCompleteRegistration = '/auth/complete-registration';
   static const authForgotPassword = '/auth/forgot-password';
   static const authResetPassword = '/auth/reset-password';
 
@@ -42,6 +52,7 @@ abstract final class AppRoutes {
 
   static const doctorProfile = '/doctor/profile';
   static const doctorSlots = '/doctor/slots';
+  static const chooseVisitType = '/appointments/choose-visit-type';
   static const doctorAvailability = '/doctor/availability';
   static const doctorServices = '/doctor/services';
 
@@ -54,6 +65,11 @@ abstract final class AppRoutes {
   static const paymentsConfirm = '/payments/confirm';
 
   static const notifications = '/notifications';
+  static const personalInformation = '/profile/personal-information';
+  static const medicalProfile = '/profile/medical-profile';
+  static const paymentMethods = '/profile/payment-methods';
+  static const privacySecurity = '/profile/privacy-security';
+  static const chat = '/chat';
   static const reviews = '/reviews';
 
   static String appointment(String id) => '/appointments/$id';
@@ -76,6 +92,7 @@ abstract final class AppRouter {
         AppRoutes.homePatient: (_) => const PatientShell(),
         AppRoutes.homeDoctor: (_) => const DoctorShell(),
         AppRoutes.doctorProfile: (_) => const DoctorProfileScreen(),
+        AppRoutes.chooseVisitType: (_) => const ChooseVisitTypeScreen(),
         AppRoutes.doctorSlots: (_) => const AvailabilityPickerScreen(),
         AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
         AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
@@ -83,6 +100,11 @@ abstract final class AppRouter {
         AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
         AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
         AppRoutes.notifications: (_) => const NotificationsScreen(),
+        AppRoutes.personalInformation: (_) => const PersonalInformationScreen(),
+        AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
+        AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
+        AppRoutes.privacySecurity: (_) => const PrivacySecurityScreen(),
+        AppRoutes.chat: (_) => const ChatConversationScreen(),
       };
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -94,6 +116,30 @@ abstract final class AppRouter {
     if (name == AppRoutes.authResetPassword) {
       final email = _readStringArgument(settings.arguments);
       return _page(ResetPasswordScreen(email: email));
+    }
+
+    if (name == AppRoutes.authPhoneOtp) {
+      final args = settings.arguments;
+      if (args is PhoneOtpRouteArgs) {
+        return _page(
+          PhoneOtpVerificationScreen(
+            phone: args.phone,
+            purpose: args.purpose,
+          ),
+        );
+      }
+    }
+
+    if (name == AppRoutes.authCompleteRegistration) {
+      final args = settings.arguments;
+      if (args is CompleteRegistrationRouteArgs) {
+        return _page(
+          CompleteRegistrationScreen(
+            phone: args.phone,
+            phoneVerificationToken: args.phoneVerificationToken,
+          ),
+        );
+      }
     }
 
     if (name == AppRoutes.paymentsInitiate) {
@@ -177,6 +223,31 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.authRegister);
   }
 
+  static void goPhoneOtpVerification(
+    BuildContext context, {
+    required String phone,
+    required String purpose,
+  }) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.authPhoneOtp,
+      arguments: PhoneOtpRouteArgs(phone: phone, purpose: purpose),
+    );
+  }
+
+  static void goCompleteRegistration(
+    BuildContext context, {
+    required String phone,
+    required String phoneVerificationToken,
+  }) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.authCompleteRegistration,
+      arguments: CompleteRegistrationRouteArgs(
+        phone: phone,
+        phoneVerificationToken: phoneVerificationToken,
+      ),
+    );
+  }
+
   static void goForgotPassword(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.authForgotPassword);
   }
@@ -223,6 +294,10 @@ abstract final class AppRouter {
 
   static void goDoctorProfile(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.doctorProfile);
+  }
+
+  static void goChooseVisitType(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.chooseVisitType);
   }
 
   static void goDoctorSlots(BuildContext context) {
@@ -312,6 +387,43 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.notifications);
   }
 
+  static void goPersonalInformation(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.personalInformation);
+  }
+
+  static void goMedicalProfile(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.medicalProfile);
+  }
+
+  static void goPaymentMethods(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.paymentMethods);
+  }
+
+  static void goPrivacySecurity(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.privacySecurity);
+  }
+
+  static void goChatConversation(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.chat);
+  }
+
+  static void goPatientChatTab(BuildContext context) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => const PatientShell(initialIndex: 2),
+      ),
+    );
+  }
+
+  static void goPatientVisitsTab(BuildContext context) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => const PatientShell(initialIndex: 1),
+      ),
+      (route) => false,
+    );
+  }
+
   static void goReview(BuildContext context, String appointmentId) {
     Navigator.of(context).pushNamed(
       AppRoutes.reviews,
@@ -322,6 +434,26 @@ abstract final class AppRouter {
   static void pop(BuildContext context) {
     Navigator.of(context).pop();
   }
+}
+
+class PhoneOtpRouteArgs {
+  const PhoneOtpRouteArgs({
+    required this.phone,
+    required this.purpose,
+  });
+
+  final String phone;
+  final String purpose;
+}
+
+class CompleteRegistrationRouteArgs {
+  const CompleteRegistrationRouteArgs({
+    required this.phone,
+    required this.phoneVerificationToken,
+  });
+
+  final String phone;
+  final String phoneVerificationToken;
 }
 
 /// Picks patient vs doctor appointment detail screen by role.
