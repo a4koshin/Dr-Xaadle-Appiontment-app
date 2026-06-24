@@ -3,18 +3,20 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
-import '../../models/appointment_model.dart';
 import '../../models/enums/appointment_status.dart';
+import '../../models/enums/payment_status.dart';
 import '../../state/appointment_provider.dart';
+import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../state/patient_home_provider.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
-import 'widgets/appointment_tile.dart';
-import 'widgets/doctor_info_card.dart';
+import 'widgets/patient_hero_card.dart';
+import 'widgets/patient_home_header.dart';
+import 'widgets/patient_quick_actions_row.dart';
+import 'widgets/patient_recent_prescriptions_table.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -33,6 +35,15 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   }
 
   Future<void> _loadData() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.currentUser == null) {
+      await authProvider.loadCurrentUser();
+    }
+
+    if (!mounted) {
+      return;
+    }
+
     final homeProvider = context.read<PatientHomeProvider>();
     final doctorProvider = context.read<DoctorProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
@@ -42,177 +53,167 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     await appointmentProvider.loadMyAppointments();
   }
 
-  List<AppointmentModel> _upcomingAppointments(AppointmentProvider provider) {
-    final now = DateTime.now();
-    final upcoming = <AppointmentModel>[];
+  void _joinConsultation(
+    PatientHomeProvider homeProvider,
+    AppointmentProvider appointmentProvider,
+  ) {
+    final upcoming = homeProvider.upcomingAppointment;
+    if (upcoming == null) {
+      return;
+    }
 
-    for (final appointment in provider.appointments) {
-      if (appointment.scheduledAt.isAfter(now) &&
-          appointment.status != AppointmentStatus.cancelled &&
-          appointment.status != AppointmentStatus.declined) {
-        upcoming.add(appointment);
+    if (upcoming.status == AppointmentStatus.approved) {
+      final payment = upcoming.payment;
+      if (payment != null && payment.status == PaymentStatus.success) {
+        AppRouter.goCall(context, upcoming.id);
+        return;
       }
     }
 
-    upcoming.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
-    return upcoming;
+    AppRouter.goAppointment(context, upcoming.id);
+  }
+
+  String _doctorName(DoctorProvider doctorProvider) {
+    final user = doctorProvider.doctorUser;
+    if (user != null && user.fullName.trim().isNotEmpty) {
+      return user.fullName.trim();
+    }
+    return 'Dr. Xaadle';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              AppRouter.goNotifications(context);
-            },
-            icon: Consumer<PatientHomeProvider>(
-              builder: (context, homeProvider, child) {
-                final count = homeProvider.unreadNotificationCount;
-                if (count > 0) {
-                  return Badge(
-                    label: Text('$count'),
-                    child: const Icon(Icons.notifications_outlined),
-                  );
-                }
-                return const Icon(Icons.notifications_outlined);
-              },
-            ),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
-        child: Consumer3<PatientHomeProvider, DoctorProvider, AppointmentProvider>(
-          builder: (context, homeProvider, doctorProvider, appointmentProvider, child) {
-            if (homeProvider.isLoading && doctorProvider.doctorUser == null) {
-              return const AppLoadingSpinner(message: 'Loading home...');
-            }
+      backgroundColor: AppColors.surfaceVariant,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _loadData,
+          child: Consumer4<PatientHomeProvider, DoctorProvider, AuthProvider,
+              AppointmentProvider>(
+            builder: (
+              context,
+              homeProvider,
+              doctorProvider,
+              authProvider,
+              appointmentProvider,
+              child,
+            ) {
+              if (homeProvider.isLoading && doctorProvider.doctorUser == null) {
+                return const AppLoadingSpinner(message: 'Loading home...');
+              }
 
-            final doctor = doctorProvider.doctorUser?.doctorProfile;
-            final upcoming = _upcomingAppointments(appointmentProvider);
-            final lastPrescription = homeProvider.lastPrescription;
+              final upcoming = homeProvider.upcomingAppointment;
+              final lastPrescription = homeProvider.lastPrescription;
+              final fullName =
+                  authProvider.currentUser?.fullName ?? 'Patient';
+              final doctorName = _doctorName(doctorProvider);
 
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              children: [
-                if (homeProvider.errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: AppErrorBox(message: homeProvider.errorMessage!),
-                  ),
-                if (doctor != null) ...[
-                  DoctorInfoCard(
-                    doctor: doctor,
-                    onTap: () {
-                      AppRouter.goDoctorProfile(context);
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                children: [
+                  PatientHomeHeader(
+                    fullName: fullName,
+                    hasUnreadNotifications:
+                        homeProvider.unreadNotificationCount > 0,
+                    onNotificationTap: () {
+                      AppRouter.goNotifications(context);
                     },
                   ),
+                  if (homeProvider.errorMessage != null) ...[
+                    const SizedBox(height: 16),
+                    AppErrorBox(message: homeProvider.errorMessage!),
+                  ],
                   const SizedBox(height: 20),
-                  AppButton(
-                    label: 'Book Appointment',
-                    icon: Icons.calendar_today_rounded,
-                    onPressed: () {
+                  PatientHeroCard(
+                    upcomingAppointment: upcoming,
+                    countdownMs: homeProvider.countdownMs,
+                    doctorName: doctorName,
+                    doctorInitials: initialsFromName(doctorName),
+                    onBookNow: () {
                       AppRouter.goDoctorSlots(context);
                     },
+                    onJoinConsultation: upcoming != null
+                        ? () => _joinConsultation(
+                              homeProvider,
+                              appointmentProvider,
+                            )
+                        : null,
                   ),
-                  const SizedBox(height: 28),
-                ],
-                Text('Upcoming appointments', style: AppTextStyles.heading4),
-                const SizedBox(height: 12),
-                if (upcoming.isEmpty)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'No upcoming appointments yet.',
-                      style: AppTextStyles.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                else
-                  ...upcoming.take(3).map((appointment) {
-                    return AppointmentTile(
-                      appointment: appointment,
-                      onTap: () {
-                        AppRouter.goAppointment(context, appointment.id);
-                      },
-                    );
-                  }),
-                if (upcoming.length > 3) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () {
-                      AppRouter.goAppointmentsMy(context);
+                  const SizedBox(height: 20),
+                  PatientQuickActionsRow(
+                    onBookVideo: () {
+                      AppRouter.goDoctorSlots(context);
                     },
-                    child: const Text('View all appointments'),
+                    onMessage: () {
+                      AppRouter.goChatConversation(context);
+                    },
+                    onMyMedicines: () {
+                      AppRouter.goPrescriptions(context);
+                    },
+                    onLabResults: () {
+                      AppRouter.goPrescriptions(context);
+                    },
                   ),
-                ],
-                const SizedBox(height: 28),
-                Text('Recent prescription', style: AppTextStyles.heading4),
-                const SizedBox(height: 12),
-                if (lastPrescription == null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'No prescriptions yet.',
-                      style: AppTextStyles.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                else
-                  GestureDetector(
-                    onTap: () {
-                      AppRouter.goPrescription(
-                        context,
-                        lastPrescription.appointmentId,
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Recent prescriptions',
+                          style: AppTextStyles.heading4.copyWith(
+                            color: AppColors.secondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (lastPrescription != null)
+                        GestureDetector(
+                          onTap: () {
+                            AppRouter.goPrescriptions(context);
+                          },
+                          child: Text(
+                            'View all',
+                            style: AppTextStyles.label.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (lastPrescription == null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            lastPrescription.diagnosis,
-                            style: AppTextStyles.label,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${lastPrescription.medications.length} medication(s)',
-                            style: AppTextStyles.bodySmall,
-                          ),
-                          if (lastPrescription.createdAt != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              formatShortDate(lastPrescription.createdAt!),
-                              style: AppTextStyles.caption,
-                            ),
-                          ],
-                        ],
+                      child: Text(
+                        'No prescriptions yet.',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
+                    )
+                  else
+                    PatientRecentPrescriptionsTable(
+                      prescription: lastPrescription,
+                      onTap: () {
+                        AppRouter.goPrescription(
+                          context,
+                          lastPrescription.appointmentId,
+                        );
+                      },
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
