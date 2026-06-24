@@ -6,6 +6,7 @@ import '../../config/app_config.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/user_role.dart';
+import '../../state/auth_provider.dart';
 import '../../state/splash_provider.dart';
 import '../../../router/app_router.dart';
 
@@ -54,7 +55,7 @@ class _SplashScreenState extends State<SplashScreen>
     });
   }
 
-  void _onSplashStateChanged() {
+  Future<void> _onSplashStateChanged() async {
     final provider = _splashProvider;
     if (provider == null) {
       return;
@@ -69,7 +70,31 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     provider.removeListener(_onSplashStateChanged);
-    _openNextScreen(provider.destination!);
+
+    final destination = provider.destination!;
+
+    if (destination == SplashDestination.patientHome ||
+        destination == SplashDestination.doctorHome) {
+      final authProvider = context.read<AuthProvider>();
+      final loaded = await authProvider.loadCurrentUser();
+
+      if (!mounted) {
+        return;
+      }
+
+      if (!loaded) {
+        AppRouter.goLogin(context);
+        return;
+      }
+
+      final role = authProvider.userRole;
+      if (role != null) {
+        AppRouter.goHomeForRole(context, role);
+        return;
+      }
+    }
+
+    _openNextScreen(destination);
   }
 
   void _openNextScreen(SplashDestination destination) {
