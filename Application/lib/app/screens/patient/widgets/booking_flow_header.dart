@@ -51,7 +51,6 @@ class BookingFlowHeader extends StatelessWidget {
                     'Book with $doctorName',
                     style: AppTextStyles.heading4.copyWith(
                       color: AppColors.secondary,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
