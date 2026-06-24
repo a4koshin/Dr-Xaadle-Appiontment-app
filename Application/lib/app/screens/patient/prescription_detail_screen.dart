@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/prescription_provider.dart';
 import '../../widgets/app_button.dart';
@@ -132,7 +133,7 @@ class _PrescriptionDetailScreenState extends State<PrescriptionDetailScreen> {
               const SizedBox(height: 24),
               AppButton(
                 label: 'Download PDF',
-                icon: Icons.download_rounded,
+                icon: AppIconly.download,
                 isLoading: prescriptionProvider.isDownloadingPdf,
                 onPressed: prescriptionProvider.isDownloadingPdf
                     ? null
