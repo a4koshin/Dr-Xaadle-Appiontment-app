@@ -4,7 +4,6 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../models/appointment_model.dart';
-import '../../../widgets/app_button.dart';
 import '../patient_formatters.dart';
 
 class PatientHeroCard extends StatelessWidget {
@@ -32,16 +31,16 @@ class PatientHeroCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.secondary,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Stack(
         children: [
           Positioned(
-            top: -30,
-            right: -30,
+            top: -24,
+            right: -24,
             child: Container(
-              width: 120,
-              height: 120,
+              width: 80,
+              height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white.withValues(alpha: 0.06),
@@ -49,7 +48,7 @@ class PatientHeroCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(14),
             child: upcomingAppointment != null
                 ? _UpcomingContent(
                     appointment: upcomingAppointment!,
@@ -78,23 +77,24 @@ class _EmptyContent extends StatelessWidget {
       children: [
         Text(
           'No upcoming visit',
-          style: AppTextStyles.bodySmall.copyWith(
+          style: AppTextStyles.caption.copyWith(
             color: AppColors.heroMuted,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Book a video consultation with your doctor.',
+          style: AppTextStyles.heading4.copyWith(
+            color: AppColors.textOnSecondary,
+            fontSize: 15,
+            height: 1.25,
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          'Book a video consultation with your doctor.',
-          style: AppTextStyles.heading3.copyWith(
-            color: AppColors.textOnSecondary,
-            height: 1.3,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 20),
-        AppButton(
+        _HeroActionButton(
           label: 'Book video visit',
-          icon: AppIconly.videoBold,
+          icon: AppIconly.video,
           onPressed: onBookNow,
         ),
       ],
@@ -127,10 +127,10 @@ class _UpcomingContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -138,34 +138,34 @@ class _UpcomingContent extends StatelessWidget {
               const Icon(
                 AppIconly.video,
                 color: AppColors.primary,
-                size: 14,
+                size: 12,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               Text(
                 'Upcoming · ${formatCountdownShort(countdownMs)}',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primaryLight,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         Row(
           children: [
             CircleAvatar(
-              radius: 22,
+              radius: 16,
               backgroundColor: AppColors.primary,
               child: Text(
                 doctorInitials,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textOnPrimary,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,17 +174,19 @@ class _UpcomingContent extends StatelessWidget {
                     doctorName,
                     style: AppTextStyles.label.copyWith(
                       color: AppColors.textOnSecondary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                      fontSize: 14,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     visitTitle,
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppTextStyles.caption.copyWith(
                       color: AppColors.heroMuted,
+                      fontSize: 11,
                     ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -192,24 +194,24 @@ class _UpcomingContent extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         Row(
           children: [
             _ScheduleItem(
               icon: AppIconly.calendar,
               label: formatScheduleDayLabel(appointment.scheduledAt),
             ),
-            const SizedBox(width: 24),
+            const SizedBox(width: 16),
             _ScheduleItem(
               icon: AppIconly.time,
               label: formatHeroTime(appointment.scheduledAt),
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        AppButton(
+        const SizedBox(height: 12),
+        _HeroActionButton(
           label: 'Join consultation',
-          icon: AppIconly.videoBold,
+          icon: AppIconly.video,
           onPressed: onJoinConsultation,
         ),
       ],
@@ -233,18 +235,60 @@ class _ScheduleItem extends StatelessWidget {
       children: [
         Icon(
           icon,
-          size: 16,
+          size: 14,
           color: AppColors.textOnSecondary,
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 4),
         Text(
           label,
-          style: AppTextStyles.bodySmall.copyWith(
+          style: AppTextStyles.caption.copyWith(
             color: AppColors.textOnSecondary,
-            fontWeight: FontWeight.w700,
+            fontSize: 11,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _HeroActionButton extends StatelessWidget {
+  const _HeroActionButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 40,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.textOnPrimary,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: AppTextStyles.button.copyWith(fontSize: 14),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16),
+            const SizedBox(width: 6),
+            Text(label),
+          ],
+        ),
+      ),
     );
   }
 }
