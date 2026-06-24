@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/review_provider.dart';
 import '../../widgets/app_button.dart';
@@ -78,8 +79,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                     },
                     icon: Icon(
                       starIndex <= _rating
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
+                          ? AppIconly.starBold
+                          : AppIconly.star,
                       color: AppColors.warning,
                       size: 36,
                     ),
