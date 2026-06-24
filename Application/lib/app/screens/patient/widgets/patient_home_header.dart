@@ -28,7 +28,6 @@ class PatientHomeHeader extends StatelessWidget {
             initialsFromName(fullName),
             style: AppTextStyles.label.copyWith(
               color: AppColors.textOnPrimary,
-              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -47,7 +46,6 @@ class PatientHomeHeader extends StatelessWidget {
                 fullName,
                 style: AppTextStyles.heading4.copyWith(
                   color: AppColors.secondary,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
