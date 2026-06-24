@@ -15,3 +15,22 @@ export const generateRefreshToken = (): { token: string; expiresAt: Date } => {
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
   return { token, expiresAt };
 };
+
+export const generatePhoneVerificationToken = (phone: string) => {
+  return jwt.sign({ phone, purpose: "register" }, env.JWT_SECRET, {
+    expiresIn: "15m",
+  });
+};
+
+export const verifyPhoneVerificationToken = (token: string): { phone: string } => {
+  const decoded = jwt.verify(token, env.JWT_SECRET) as {
+    phone?: string;
+    purpose?: string;
+  };
+
+  if (!decoded.phone || decoded.purpose !== "register") {
+    throw new Error("Invalid or expired phone verification.");
+  }
+
+  return { phone: decoded.phone };
+};
