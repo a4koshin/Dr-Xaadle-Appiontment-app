@@ -1,14 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/auth_provider.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
-import '../../widgets/app_text_field.dart';
-import 'widgets/auth_back_button.dart';
+import '../patient/patient_formatters.dart';
+import 'widgets/auth_pill_button.dart';
+import 'widgets/auth_pill_text_field.dart';
+import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
 
 class PhoneOtpVerificationScreen extends StatefulWidget {
@@ -27,6 +30,7 @@ class PhoneOtpVerificationScreen extends StatefulWidget {
 }
 
 class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _otpController = TextEditingController();
 
   @override
@@ -49,13 +53,11 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
     final authProvider = context.read<AuthProvider>();
     authProvider.clearError();
 
-    final code = _otpController.text.trim();
-    if (code.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter the 6-digit verification code')),
-      );
+    if (!_formKey.currentState!.validate()) {
       return;
     }
+
+    final code = _otpController.text.trim();
 
     if (widget.purpose == 'login') {
       final success = await authProvider.verifyPhoneOtpForLogin(
@@ -95,89 +97,83 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
   @override
   Widget build(BuildContext context) {
     final isLogin = widget.purpose == 'login';
+    final displayPhone = formatDisplayPhone(widget.phone);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const AuthBackButton(),
-              const SizedBox(height: 24),
+    return AuthSplitScaffold(
+      title: 'Verification',
+      subtitle: 'Enter the 6-digit code we sent to $displayPhone.',
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AuthPillTextField(
+              controller: _otpController,
+              hint: '6-digit code',
+              icon: AppIconly.shield,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              onSubmitted: (_) => _verifyCode(),
+              validator: (value) {
+                if (value == null || value.trim().length != 6) {
+                  return 'Enter the 6-digit verification code';
+                }
+                return null;
+              },
+            ),
+            if (kDebugMode) ...[
+              const SizedBox(height: 12),
               Text(
-                'Verification Code',
-                style: AppTextStyles.heading2.copyWith(
-                  color: AppColors.secondary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'We sent a 6-digit code to ${widget.phone}',
+                'Development: use code 000000',
+                textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              if (kDebugMode) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Development: use code 000000',
-                  style: AppTextStyles.bodySmall.copyWith(
+            ],
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _resendCode,
+                child: Text(
+                  'Resend code',
+                  style: AppTextStyles.label.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-              const SizedBox(height: 28),
-              AppTextField(
-                controller: _otpController,
-                label: 'Verification code',
-                hint: 'Enter 6-digit code',
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _verifyCode(),
               ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: _resendCode,
-                  child: Text(
-                    'Resend code',
-                    style: AppTextStyles.label.copyWith(
-                      color: AppColors.primary,
+            ),
+            Consumer<AuthProvider>(
+              builder: (context, authProvider, child) {
+                if (authProvider.errorMessage != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: AppErrorBox(
+                      message: authProvider.errorMessage!,
+                      onDismiss: authProvider.clearError,
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Consumer<AuthProvider>(
-                builder: (context, authProvider, child) {
-                  if (authProvider.errorMessage != null) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: AppErrorBox(
-                        message: authProvider.errorMessage!,
-                        onDismiss: authProvider.clearError,
-                      ),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-              Consumer<AuthProvider>(
-                builder: (context, authProvider, child) {
-                  return AppButton(
-                    label: isLogin ? 'Verify & Sign In' : 'Verify & Continue',
-                    isLoading: authProvider.isLoading,
-                    onPressed: authProvider.isLoading ? null : _verifyCode,
                   );
-                },
-              ),
-            ],
-          ),
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+            Consumer<AuthProvider>(
+              builder: (context, authProvider, child) {
+                return AuthPillButton(
+                  label: isLogin ? 'Verify & sign in' : 'Verify & continue',
+                  isLoading: authProvider.isLoading,
+                  onPressed: authProvider.isLoading ? null : _verifyCode,
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
