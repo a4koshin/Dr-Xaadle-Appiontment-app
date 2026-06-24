@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
+import '../../../design/app_fonts.dart';
 import '../../../design/app_text_styles.dart';
 
 class PatientBottomNav extends StatelessWidget {
@@ -130,7 +131,7 @@ class _NavItem extends StatelessWidget {
               style: AppTextStyles.caption.copyWith(
                 color: color,
                 fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                fontWeight: isSelected ? AppFonts.medium : AppFonts.light,
                 height: 1.1,
               ),
             ),
