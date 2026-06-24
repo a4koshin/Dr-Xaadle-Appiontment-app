@@ -176,7 +176,6 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                   doctorName,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.secondary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
@@ -196,7 +195,6 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                       'Online',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),
                     ),
@@ -273,7 +271,6 @@ class _TodayBadge extends StatelessWidget {
         'Today',
         style: AppTextStyles.caption.copyWith(
           color: AppColors.textSecondary,
-          fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
       ),
