@@ -177,7 +177,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         Text(
                           'EVC Plus number',
                           style: AppTextStyles.label.copyWith(
-                            fontWeight: FontWeight.w700,
                             color: AppColors.secondary,
                           ),
                         ),
@@ -204,7 +203,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                 '+252',
                                 style: AppTextStyles.label.copyWith(
                                   color: AppColors.textMuted,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -217,7 +215,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                     FilteringTextInputFormatter.digitsOnly,
                                   ],
                                   style: AppTextStyles.label.copyWith(
-                                    fontWeight: FontWeight.w700,
                                     color: AppColors.secondary,
                                   ),
                                   decoration: const InputDecoration(
@@ -290,7 +287,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       'Cancel',
                       style: AppTextStyles.label.copyWith(
                         color: AppColors.textMuted,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -348,7 +344,6 @@ class _EvcSummaryCard extends StatelessWidget {
                       'EVC Plus',
                       style: AppTextStyles.label.copyWith(
                         color: AppColors.textOnSecondary,
-                        fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
                     ),
@@ -376,7 +371,6 @@ class _EvcSummaryCard extends StatelessWidget {
             formatMoneyFixed(amount),
             style: AppTextStyles.heading2.copyWith(
               color: AppColors.textOnSecondary,
-              fontWeight: FontWeight.w700,
               fontSize: 32,
             ),
           ),
