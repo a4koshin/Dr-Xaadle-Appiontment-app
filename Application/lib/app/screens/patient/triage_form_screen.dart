@@ -126,7 +126,6 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                           Text(
                             'Severity (1–5)',
                             style: AppTextStyles.label.copyWith(
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 8),
