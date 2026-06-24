@@ -7,6 +7,7 @@ import { hashPassword } from '../lib/password';
 import { generateToken, generateRefreshToken, generatePhoneVerificationToken, verifyPhoneVerificationToken } from '../lib/jwt';
 import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
 import { sendPhoneOtpSms, generateOtpCode, isDevelopmentOtpAcceptable } from '../lib/sms';
+import { normalizePhone, phoneLookupVariants } from '../lib/phone';
 import { Role } from '../generated/prisma/enums';
 
 const googleClient = new OAuth2Client();
@@ -82,28 +83,11 @@ export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
 
-const normalizePhone = (phone: string) => phone.trim().replace(/\s+/g, '');
-
-const issueAuthTokens = async (user: { id: string; role: Role; phone: string }) => {
-  const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
-  const { token: refreshToken, expiresAt } = generateRefreshToken();
-
-  await prisma.$transaction([
-    prisma.refreshToken.create({
-      data: { userId: user.id, token: refreshToken, expiresAt },
-    }),
-    prisma.user.update({
-      where: { id: user.id },
-      data: { lastToken: accessToken },
-    }),
-  ]);
-
-  return { accessToken, refreshToken };
-};
-
 const findUserForLogin = async (phone: string) => {
-  return prisma.user.findUnique({
-    where: { phone },
+  const variants = phoneLookupVariants(phone);
+
+  return prisma.user.findFirst({
+    where: { phone: { in: variants } },
     include: {
       doctorProfile: {
         select: {
@@ -122,10 +106,43 @@ const findUserForLogin = async (phone: string) => {
   });
 };
 
+const findUserByPhone = async (phone: string) => {
+  const variants = phoneLookupVariants(phone);
+  return prisma.user.findFirst({
+    where: { phone: { in: variants } },
+  });
+};
+
+const ensureNormalizedPhone = async (userId: string, phone: string) => {
+  const normalized = normalizePhone(phone);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { phone: normalized },
+  });
+  return normalized;
+};
+
+const issueAuthTokens = async (user: { id: string; role: Role; phone: string }) => {
+  const accessToken = generateToken({ id: user.id, role: user.role, phone: user.phone });
+  const { token: refreshToken, expiresAt } = generateRefreshToken();
+
+  await prisma.$transaction([
+    prisma.refreshToken.create({
+      data: { userId: user.id, token: refreshToken, expiresAt },
+    }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: { lastToken: accessToken },
+    }),
+  ]);
+
+  return { accessToken, refreshToken };
+};
+
 export const authService = {
   sendPhoneOtp: async (data: SendPhoneOtpInput) => {
     const phone = normalizePhone(data.phone);
-    const existing = await prisma.user.findUnique({ where: { phone } });
+    const existing = await findUserByPhone(phone);
 
     if (data.purpose === 'login' && !existing) {
       throw new Error('No account found with this phone number.');
@@ -136,7 +153,11 @@ export const authService = {
     }
 
     await prisma.phoneVerificationCode.updateMany({
-      where: { phone, purpose: data.purpose, used: false },
+      where: {
+        phone: { in: phoneLookupVariants(phone) },
+        purpose: data.purpose,
+        used: false,
+      },
       data: { used: true },
     });
 
@@ -162,7 +183,7 @@ export const authService = {
     if (!isDevelopmentOtpAcceptable(data.code)) {
       const verification = await prisma.phoneVerificationCode.findFirst({
         where: {
-          phone,
+          phone: { in: phoneLookupVariants(phone) },
           code: data.code,
           purpose: data.purpose,
           used: false,
@@ -191,6 +212,11 @@ export const authService = {
       throw new Error('No account found with this phone number.');
     }
 
+    if (user.phone !== phone) {
+      await ensureNormalizedPhone(user.id, phone);
+      user.phone = phone;
+    }
+
     const { accessToken, refreshToken } = await issueAuthTokens(user);
     const { password: _pw, ...safeUser } = user;
 
@@ -203,7 +229,10 @@ export const authService = {
 
     const existing = await prisma.user.findFirst({
       where: {
-        OR: [{ phone: normalizedPhone }, { email: data.email }],
+        OR: [
+          { phone: { in: phoneLookupVariants(normalizedPhone) } },
+          { email: data.email },
+        ],
       },
     });
 
@@ -326,8 +355,12 @@ export const authService = {
   },
 
   updateProfile: async (userId: string, data: UpdateProfileInput) => {
+    const normalizedPhone = normalizePhone(data.phone);
     const phoneTaken = await prisma.user.findFirst({
-      where: { phone: data.phone, id: { not: userId } },
+      where: {
+        phone: { in: phoneLookupVariants(normalizedPhone) },
+        id: { not: userId },
+      },
     });
     if (phoneTaken) throw new Error('Phone number already in use.');
 
@@ -343,7 +376,7 @@ export const authService = {
       where: { id: userId },
       data: {
         fullName: data.fullName,
-        phone: data.phone,
+        phone: normalizedPhone,
         email,
       },
       select: {
