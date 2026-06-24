@@ -6,7 +6,18 @@ import 'api_client.dart';
 import 'api_response_parser.dart';
 import 'token_storage_service.dart';
 
-/// Auth API calls: register, login, logout, me, forgot/reset password.
+/// Result of verifying a phone OTP during registration.
+class PhoneRegisterVerification {
+  const PhoneRegisterVerification({
+    required this.phone,
+    required this.phoneVerificationToken,
+  });
+
+  final String phone;
+  final String phoneVerificationToken;
+}
+
+/// Auth API calls: phone OTP, register, logout, me, forgot/reset password, Google.
 class AuthService {
   AuthService({
     required ApiClient apiClient,
@@ -33,25 +44,34 @@ class AuthService {
     return _tokenStorage.clearSession();
   }
 
-  Future<UserModel> register({
-    required String fullName,
+  Future<String> sendPhoneOtp({
     required String phone,
-    required String password,
-    String? email,
+    required String purpose,
   }) async {
-    final body = <String, dynamic>{
-      'fullName': fullName,
-      'phone': phone,
-      'password': password,
-    };
+    final response = await _apiClient.dio.post(
+      '/auth/phone/send-otp',
+      data: {
+        'phone': phone,
+        'purpose': purpose,
+      },
+    );
+    return ApiResponseParser.readMessage(response.data);
+  }
 
-    if (email != null && email.isNotEmpty) {
-      body['email'] = email;
-    }
+  Future<UserModel> verifyPhoneOtpForLogin({
+    required String phone,
+    required String code,
+  }) async {
+    final response = await _apiClient.dio.post(
+      '/auth/phone/verify-otp',
+      data: {
+        'phone': phone,
+        'code': code,
+        'purpose': 'login',
+      },
+    );
 
-    final response = await _apiClient.dio.post('/auth/register', data: body);
     final data = ApiResponseParser.readMap(response.data);
-
     final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
     final accessToken = data['accessToken'] as String;
     final refreshToken = data['refreshToken'] as String;
@@ -66,19 +86,43 @@ class AuthService {
     return user;
   }
 
-  Future<UserModel> login({
+  Future<PhoneRegisterVerification> verifyPhoneOtpForRegister({
     required String phone,
-    required String password,
+    required String code,
   }) async {
     final response = await _apiClient.dio.post(
-      '/auth/login',
+      '/auth/phone/verify-otp',
       data: {
         'phone': phone,
-        'password': password,
+        'code': code,
+        'purpose': 'register',
       },
     );
 
     final data = ApiResponseParser.readMap(response.data);
+    return PhoneRegisterVerification(
+      phone: data['phone'] as String,
+      phoneVerificationToken: data['phoneVerificationToken'] as String,
+    );
+  }
+
+  Future<UserModel> register({
+    required String phoneVerificationToken,
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final response = await _apiClient.dio.post(
+      '/auth/register',
+      data: {
+        'phoneVerificationToken': phoneVerificationToken,
+        'fullName': fullName,
+        'email': email,
+        'password': password,
+      },
+    );
+    final data = ApiResponseParser.readMap(response.data);
+
     final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
     final accessToken = data['accessToken'] as String;
     final refreshToken = data['refreshToken'] as String;
@@ -113,6 +157,23 @@ class AuthService {
 
   Future<UserModel> getMe() async {
     final response = await _apiClient.dio.get('/auth/me');
+    final data = ApiResponseParser.readMap(response.data);
+    return UserModel.fromJson(data);
+  }
+
+  Future<UserModel> updateProfile({
+    required String fullName,
+    required String phone,
+    String? email,
+  }) async {
+    final response = await _apiClient.dio.patch(
+      '/auth/me',
+      data: {
+        'fullName': fullName,
+        'phone': phone,
+        'email': email?.trim() ?? '',
+      },
+    );
     final data = ApiResponseParser.readMap(response.data);
     return UserModel.fromJson(data);
   }
