@@ -11,6 +11,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/app_text_field.dart';
+import '../../widgets/logout_button.dart';
 import '../../../router/app_router.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
@@ -253,10 +254,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 onPressed: doctorProvider.isLoading ? null : _saveProfile,
               ),
               const SizedBox(height: 12),
-              AppButton(
-                label: 'Logout',
-                variant: AppButtonVariant.outline,
-                onPressed: () => _handleLogout(context),
+              LogoutButton(
+                onLogout: () => _handleLogout(context),
               ),
             ],
           );
