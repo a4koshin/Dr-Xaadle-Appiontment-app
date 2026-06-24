@@ -423,7 +423,6 @@ class _CallScreenState extends State<CallScreen> {
                                   _formatDuration(_callDuration),
                                   style: AppTextStyles.label.copyWith(
                                     color: AppColors.textOnPrimary,
-                                    fontWeight: FontWeight.w600,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -445,7 +444,6 @@ class _CallScreenState extends State<CallScreen> {
                                   'Encrypted',
                                   style: AppTextStyles.caption.copyWith(
                                     color: AppColors.textOnPrimary,
-                                    fontWeight: FontWeight.w600,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -590,7 +588,6 @@ class _LocalPipView extends StatelessWidget {
                   initials,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 18,
                   ),
                 ),
@@ -603,7 +600,6 @@ class _LocalPipView extends StatelessWidget {
               'You',
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.textOnPrimary,
-                fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
             ),
@@ -631,7 +627,6 @@ class _RemoteParticipantView extends StatelessWidget {
             participant.initials,
             style: AppTextStyles.heading2.copyWith(
               color: AppColors.textOnPrimary,
-              fontWeight: FontWeight.w700,
               fontSize: 36,
             ),
           ),
@@ -641,7 +636,6 @@ class _RemoteParticipantView extends StatelessWidget {
           participant.name,
           style: AppTextStyles.heading3.copyWith(
             color: AppColors.textOnPrimary,
-            fontWeight: FontWeight.w700,
             fontSize: 22,
           ),
         ),
