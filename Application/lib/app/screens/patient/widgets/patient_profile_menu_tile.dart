@@ -62,7 +62,6 @@ class PatientProfileMenuTile extends StatelessWidget {
                         title,
                         style: AppTextStyles.label.copyWith(
                           color: titleColor,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       if (subtitle != null && subtitle!.isNotEmpty) ...[
