@@ -13,7 +13,7 @@ import { paymentService } from './paymentService';
 import { notifyWaitlistForFreedSlot } from '../lib/waitlistNotify';
 
 export const CreateAppointmentSchema = z.object({
-  scheduledAt: z.string().datetime(),
+  scheduledAt: z.string().datetime({ local: true }),
   symptoms: z.string().min(5).max(2000),
   severity: z.number().int().min(1).max(10),
   duration: z.string().min(1).max(100),
@@ -21,7 +21,7 @@ export const CreateAppointmentSchema = z.object({
 });
 
 export const RescheduleAppointmentSchema = z.object({
-  scheduledAt: z.string().datetime(),
+  scheduledAt: z.string().datetime({ local: true }),
 });
 
 export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
