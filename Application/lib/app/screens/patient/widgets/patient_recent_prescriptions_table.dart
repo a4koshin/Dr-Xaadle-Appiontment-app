@@ -11,99 +11,41 @@ class PatientRecentPrescriptionsTable extends StatelessWidget {
     super.key,
     required this.prescription,
     required this.onTap,
+    this.showChevron = false,
   });
 
   final PrescriptionModel prescription;
   final VoidCallback onTap;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
     final medications = prescription.medications;
 
+    if (medications.isEmpty) {
+      return Text(
+        'No medications listed.',
+        style: AppTextStyles.bodySmall.copyWith(
+          color: AppColors.textMuted,
+        ),
+      );
+    }
+
     return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: Text(
-                      'MEDICINE',
-                      style: AppTextStyles.overline.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      'DOSE',
-                      style: AppTextStyles.overline.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 4,
-                    child: Text(
-                      'FREQ.',
-                      style: AppTextStyles.overline.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                ],
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          children: [
+            for (var i = 0; i < medications.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              _MedicationRow(
+                medication: medications[i],
+                showChevron: showChevron && i == medications.length - 1,
               ),
-              const SizedBox(height: 8),
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.border,
-              ),
-              if (medications.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    'No medications listed.',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                )
-              else
-                ...medications.asMap().entries.map(
-                  (entry) {
-                    final index = entry.key;
-                    final medication = entry.value;
-                    return Column(
-                      children: [
-                        if (index > 0)
-                          const Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: AppColors.border,
-                          ),
-                        _MedicationRow(medication: medication),
-                      ],
-                    );
-                  },
-                ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -111,63 +53,66 @@ class PatientRecentPrescriptionsTable extends StatelessWidget {
 }
 
 class _MedicationRow extends StatelessWidget {
-  const _MedicationRow({required this.medication});
+  const _MedicationRow({
+    required this.medication,
+    this.showChevron = false,
+  });
 
   final MedicationModel medication;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              AppIconly.prescription,
-              color: AppColors.primary,
-              size: 16,
-            ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 5,
-            child: Text(
-              medication.name,
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.secondary,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+          child: const Icon(
+            AppIconly.medicines,
+            color: AppColors.primary,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                medication.name,
+                style: AppTextStyles.label.copyWith(
+                  color: AppColors.secondary,
+                  fontSize: 14,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              medication.dosage,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 12,
+              const SizedBox(height: 2),
+              Text(
+                '${medication.dosage} · ${medication.frequency}',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
+            ],
           ),
-          Expanded(
-            flex: 4,
-            child: Text(
-              medication.frequency,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-              ),
-            ),
+        ),
+        if (showChevron)
+          const Icon(
+            AppIconly.chevronRight,
+            color: AppColors.textMuted,
+            size: 18,
           ),
-        ],
-      ),
+      ],
     );
   }
 }
