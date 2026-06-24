@@ -8,8 +8,10 @@ import 'app/services/auth_service.dart';
 import 'app/services/call_service.dart';
 import 'app/services/doctor_service.dart';
 import 'app/services/google_sign_in_service.dart';
+import 'app/services/health_profile_service.dart';
 import 'app/services/home_service.dart';
 import 'app/services/notification_service.dart';
+import 'app/services/payment_preferences_service.dart';
 import 'app/services/payment_service.dart';
 import 'app/services/prescription_service.dart';
 import 'app/services/review_service.dart';
@@ -21,8 +23,10 @@ import 'app/state/call_provider.dart';
 import 'app/state/doctor_home_provider.dart';
 import 'app/state/doctor_provider.dart';
 import 'app/state/notification_provider.dart';
+import 'app/state/payment_preferences_provider.dart';
 import 'app/state/payment_provider.dart';
 import 'app/state/prescription_provider.dart';
+import 'app/state/health_profile_provider.dart';
 import 'app/state/patient_home_provider.dart';
 import 'app/state/review_provider.dart';
 import 'app/state/splash_provider.dart';
@@ -37,8 +41,10 @@ void main() {
   );
   final doctorService = DoctorService(apiClient: apiClient);
   final homeService = HomeService(apiClient: apiClient);
+  final healthProfileService = HealthProfileService(apiClient: apiClient);
   final appointmentService = AppointmentService(apiClient: apiClient);
   final paymentService = PaymentService(apiClient: apiClient);
+  final paymentPreferencesService = PaymentPreferencesService();
   final prescriptionService = PrescriptionService(apiClient: apiClient);
   final notificationService = NotificationService(apiClient: apiClient);
   final callService = CallService(apiClient: apiClient);
@@ -52,8 +58,12 @@ void main() {
         Provider<AuthService>.value(value: authService),
         Provider<DoctorService>.value(value: doctorService),
         Provider<HomeService>.value(value: homeService),
+        Provider<HealthProfileService>.value(value: healthProfileService),
         Provider<AppointmentService>.value(value: appointmentService),
         Provider<PaymentService>.value(value: paymentService),
+        Provider<PaymentPreferencesService>.value(
+          value: paymentPreferencesService,
+        ),
         Provider<PrescriptionService>.value(value: prescriptionService),
         Provider<NotificationService>.value(value: notificationService),
         Provider<ReviewService>(
@@ -82,6 +92,11 @@ void main() {
         ChangeNotifierProvider<PatientHomeProvider>(
           create: (_) => PatientHomeProvider(homeService: homeService),
         ),
+        ChangeNotifierProvider<HealthProfileProvider>(
+          create: (_) => HealthProfileProvider(
+            healthProfileService: healthProfileService,
+          ),
+        ),
         ChangeNotifierProvider<AppointmentProvider>(
           create: (_) => AppointmentProvider(
             appointmentService: appointmentService,
@@ -89,6 +104,11 @@ void main() {
         ),
         ChangeNotifierProvider<PaymentProvider>(
           create: (_) => PaymentProvider(paymentService: paymentService),
+        ),
+        ChangeNotifierProvider<PaymentPreferencesProvider>(
+          create: (_) => PaymentPreferencesProvider(
+            paymentPreferencesService: paymentPreferencesService,
+          ),
         ),
         ChangeNotifierProvider<PrescriptionProvider>(
           create: (_) => PrescriptionProvider(
