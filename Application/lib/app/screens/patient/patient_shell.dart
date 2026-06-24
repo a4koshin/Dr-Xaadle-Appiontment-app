@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../design/app_colors.dart';
+import '../../state/auth_provider.dart';
+import '../../../router/app_router.dart';
 import 'appointments_list_screen.dart';
-import 'notifications_screen.dart';
+import 'messages_screen.dart';
 import 'patient_home_screen.dart';
 import 'patient_profile_screen.dart';
+import 'widgets/patient_bottom_nav.dart';
 
 class PatientShell extends StatefulWidget {
   const PatientShell({
@@ -23,7 +28,7 @@ class _PatientShellState extends State<PatientShell> {
   final _pages = const [
     PatientHomeScreen(),
     AppointmentsListScreen(),
-    NotificationsScreen(),
+    MessagesScreen(),
     PatientProfileScreen(),
   ];
 
@@ -31,44 +36,33 @@ class _PatientShellState extends State<PatientShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final authProvider = context.read<AuthProvider>();
+      if (authProvider.currentUser == null) {
+        authProvider.loadCurrentUser();
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.surfaceVariant,
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
+      bottomNavigationBar: PatientBottomNav(
+        currentIndex: _currentIndex,
+        onTabSelected: (index) {
           setState(() {
             _currentIndex = index;
           });
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month_rounded),
-            label: 'Appointments',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.notifications_outlined),
-            selectedIcon: Icon(Icons.notifications_rounded),
-            label: 'Alerts',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
+        onFabPressed: () {
+          AppRouter.goChooseVisitType(context);
+        },
       ),
     );
   }
