@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../design/app_colors.dart';
-import '../../design/app_text_styles.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../state/auth_provider.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
-import '../../widgets/app_text_field.dart';
+import 'widgets/auth_pill_button.dart';
+import 'widgets/auth_pill_text_field.dart';
+import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
@@ -55,7 +56,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Password reset successful. Please log in.'),
+        content: Text('Password reset successful. Please sign in.'),
       ),
     );
 
@@ -64,97 +65,89 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Reset password'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Enter verification code',
-                  style: AppTextStyles.heading3,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'We sent a code to ${widget.email}',
-                  style: AppTextStyles.bodySmall,
-                ),
-                const SizedBox(height: 28),
-                AppTextField(
-                  controller: _codeController,
-                  label: 'OTP code',
-                  hint: 'Enter 6-digit code',
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.trim().length != 6) {
-                      return 'Enter the 6-digit code';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _passwordController,
-                  label: 'New password',
-                  hint: 'Enter new password',
-                  obscureText: true,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.length < 6) {
-                      return 'Password must be at least 6 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _confirmPasswordController,
-                  label: 'Confirm password',
-                  hint: 'Re-enter new password',
-                  obscureText: true,
-                  textInputAction: TextInputAction.done,
-                  validator: (value) {
-                    if (value != _passwordController.text) {
-                      return 'Passwords do not match';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-                Consumer<AuthProvider>(
-                  builder: (context, authProvider, child) {
-                    if (authProvider.errorMessage != null) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: AppErrorBox(
-                          message: authProvider.errorMessage!,
-                          onDismiss: authProvider.clearError,
-                        ),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
-                Consumer<AuthProvider>(
-                  builder: (context, authProvider, child) {
-                    return AppButton(
-                      label: 'Reset password',
-                      isLoading: authProvider.isLoading,
-                      onPressed: authProvider.isLoading ? null : _handleSubmit,
-                    );
-                  },
-                ),
+    return AuthSplitScaffold(
+      title: 'Reset password',
+      subtitle: 'Enter the code sent to ${widget.email} and choose a new password.',
+      alternateActionLabel: 'Sign in',
+      onAlternateAction: () => AppRouter.goLogin(context),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AuthPillTextField(
+              controller: _codeController,
+              hint: '6-digit code',
+              icon: AppIconly.shield,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
               ],
+              validator: (value) {
+                if (value == null || value.trim().length != 6) {
+                  return 'Enter the 6-digit code';
+                }
+                return null;
+              },
             ),
-          ),
+            const SizedBox(height: 14),
+            AuthPillTextField(
+              controller: _passwordController,
+              hint: 'New password',
+              icon: AppIconly.shield,
+              obscureText: true,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: (value) {
+                if (value == null || value.length < 6) {
+                  return 'Password must be at least 6 characters';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            AuthPillTextField(
+              controller: _confirmPasswordController,
+              hint: 'Confirm password',
+              icon: AppIconly.shield,
+              obscureText: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _handleSubmit(),
+              autofillHints: const [AutofillHints.newPassword],
+              validator: (value) {
+                if (value != _passwordController.text) {
+                  return 'Passwords do not match';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 20),
+            Consumer<AuthProvider>(
+              builder: (context, authProvider, child) {
+                if (authProvider.errorMessage != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: AppErrorBox(
+                      message: authProvider.errorMessage!,
+                      onDismiss: authProvider.clearError,
+                    ),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+            Consumer<AuthProvider>(
+              builder: (context, authProvider, child) {
+                return AuthPillButton(
+                  label: 'Reset password',
+                  isLoading: authProvider.isLoading,
+                  onPressed: authProvider.isLoading ? null : _handleSubmit,
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
