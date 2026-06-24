@@ -39,7 +39,6 @@ class AuthPillButton extends StatelessWidget {
               color: variant == AuthPillButtonVariant.primary
                   ? AppColors.textOnPrimary
                   : AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
             ),
           );
 
