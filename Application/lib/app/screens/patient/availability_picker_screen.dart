@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_provider.dart';
@@ -9,7 +10,22 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import 'patient_formatters.dart';
+import 'widgets/booking_flow_header.dart';
 import '../../../router/app_router.dart';
+
+enum _DayPeriod { morning, afternoon, evening }
+
+class _SlotItem {
+  const _SlotItem({
+    required this.time,
+    required this.available,
+    required this.period,
+  });
+
+  final String time;
+  final bool available;
+  final _DayPeriod period;
+}
 
 class AvailabilityPickerScreen extends StatefulWidget {
   const AvailabilityPickerScreen({super.key});
@@ -20,43 +36,32 @@ class AvailabilityPickerScreen extends StatefulWidget {
 }
 
 class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
-  late DateTime _selectedDate;
+  DateTime? _selectedDate;
   String? _selectedSlot;
 
   @override
   void initState() {
     super.initState();
-    _selectedDate = DateTime.now();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadSlots();
+      context.read<DoctorProvider>().loadProfile();
     });
   }
 
-  Future<void> _loadSlots() async {
-    final doctorProvider = context.read<DoctorProvider>();
-    await doctorProvider.loadSlots(toApiDate(_selectedDate));
+  List<DateTime> get _carouselDates {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    return List.generate(14, (index) => start.add(Duration(days: index)));
   }
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 60)),
-    );
-
-    if (picked == null) {
-      return;
-    }
-
+  Future<void> _selectDate(DateTime date) async {
     setState(() {
-      _selectedDate = picked;
+      _selectedDate = date;
       _selectedSlot = null;
     });
-    await _loadSlots();
+    await context.read<DoctorProvider>().loadSlots(toApiDate(date));
   }
 
-  List<Map<String, dynamic>> _readSlots(DoctorProvider provider) {
+  List<_SlotItem> _readSlots(DoctorProvider provider) {
     final slotsData = provider.availableSlots;
     if (slotsData == null) {
       return [];
@@ -67,12 +72,38 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
       return [];
     }
 
-    final result = <Map<String, dynamic>>[];
+    final result = <_SlotItem>[];
     for (final slot in slots) {
-      if (slot is Map<String, dynamic>) {
-        result.add(slot);
+      if (slot is! Map<String, dynamic>) {
+        continue;
       }
+
+      final time = slot['time'];
+      if (time is! String) {
+        continue;
+      }
+
+      final dateTime = DateTime.parse(time).toLocal();
+      final hour = dateTime.hour;
+
+      _DayPeriod period;
+      if (hour < 12) {
+        period = _DayPeriod.morning;
+      } else if (hour < 18) {
+        period = _DayPeriod.afternoon;
+      } else {
+        period = _DayPeriod.evening;
+      }
+
+      result.add(
+        _SlotItem(
+          time: time,
+          available: slot['available'] == true,
+          period: period,
+        ),
+      );
     }
+
     return result;
   }
 
@@ -88,118 +119,390 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
     AppRouter.goAppointmentBook(context);
   }
 
+  String _doctorName(DoctorProvider doctorProvider) {
+    final name = doctorProvider.doctorUser?.fullName.trim();
+    if (name != null && name.isNotEmpty) {
+      return name;
+    }
+    return 'Dr. Xaadle';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Choose a time'),
-      ),
-      body: Consumer<DoctorProvider>(
-        builder: (context, doctorProvider, child) {
-          final slots = _readSlots(doctorProvider);
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Consumer<DoctorProvider>(
+          builder: (context, doctorProvider, child) {
+            final doctorName = _doctorName(doctorProvider);
+            final slots = _readSlots(doctorProvider);
+            final monthLabel = formatMonthYearLabel(
+              _selectedDate ?? DateTime.now(),
+            );
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Select date', style: AppTextStyles.heading4),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today_rounded),
-                      label: Text(formatShortDate(_selectedDate)),
-                    ),
-                    const SizedBox(height: 20),
-                    Text('Available slots', style: AppTextStyles.heading4),
-                    if (doctorProvider.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      AppErrorBox(message: doctorProvider.errorMessage!),
-                    ],
-                  ],
-                ),
-              ),
-              Expanded(
-                child: doctorProvider.isLoading
-                    ? const AppLoadingSpinner(message: 'Loading slots...')
-                    : slots.isEmpty
-                        ? Center(
-                            child: Text(
-                              'No slots available for this day.',
-                              style: AppTextStyles.bodySmall,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        BookingFlowHeader(
+                          doctorName: doctorName,
+                          subtitle: 'Pick a time',
+                          activeStep: 2,
+                        ),
+                        const SizedBox(height: 24),
+                        if (doctorProvider.errorMessage != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: AppErrorBox(
+                              message: doctorProvider.errorMessage!,
                             ),
-                          )
-                        : GridView.builder(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 10,
-                              childAspectRatio: 2.2,
-                            ),
-                            itemCount: slots.length,
+                          ),
+                        Text(
+                          monthLabel,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textMuted,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 88,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _carouselDates.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(width: 10),
                             itemBuilder: (context, index) {
-                              final slot = slots[index];
-                              final time = slot['time'];
-                              final available = slot['available'] == true;
-                              final timeText = time is String
-                                  ? formatSlotTime(time)
-                                  : '--:--';
-                              final isSelected = time == _selectedSlot;
+                              final date = _carouselDates[index];
+                              final isSelected = _selectedDate != null &&
+                                  _isSameDay(date, _selectedDate!);
 
-                              return GestureDetector(
-                                onTap: available && time is String
-                                    ? () {
-                                        setState(() {
-                                          _selectedSlot = time;
-                                        });
-                                      }
-                                    : null,
-                                child: Container(
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: !available
-                                        ? AppColors.surfaceVariant
-                                        : isSelected
-                                            ? AppColors.primary
-                                            : AppColors.surface,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? AppColors.primary
-                                          : AppColors.border,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    timeText,
-                                    style: AppTextStyles.label.copyWith(
-                                      color: !available
-                                          ? AppColors.textMuted
-                                          : isSelected
-                                              ? AppColors.textOnPrimary
-                                              : AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
+                              return _DateCarouselCard(
+                                date: date,
+                                isSelected: isSelected,
+                                onTap: () => _selectDate(date),
                               );
                             },
                           ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: AppButton(
-                  label: 'Continue',
-                  onPressed: _selectedSlot == null ? null : _continueToTriage,
+                        ),
+                        const SizedBox(height: 28),
+                        if (_selectedDate == null)
+                          const _SelectDayEmptyState()
+                        else if (doctorProvider.isLoading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: AppLoadingSpinner(
+                              message: 'Loading slots...',
+                            ),
+                          )
+                        else if (slots.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: Text(
+                                'No slots available for this day.',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          _TimeSlotSections(
+                            slots: slots,
+                            selectedSlot: _selectedSlot,
+                            onSlotSelected: (time) {
+                              setState(() {
+                                _selectedSlot = time;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: AppButton(
+                    label: 'Continue →',
+                    onPressed: _selectedSlot == null ? null : _continueToTriage,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+}
+
+class _DateCarouselCard extends StatelessWidget {
+  const _DateCarouselCard({
+    required this.date,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final DateTime date;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dayTextColor =
+        isSelected ? AppColors.textOnPrimary : AppColors.textMuted;
+    final dateTextColor =
+        isSelected ? AppColors.textOnPrimary : AppColors.secondary;
+    final subTextColor = isSelected
+        ? AppColors.textOnPrimary.withValues(alpha: 0.85)
+        : AppColors.textMuted;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 64,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary : AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              formatDateCarouselDay(date),
+              style: AppTextStyles.caption.copyWith(
+                color: dayTextColor,
+                fontWeight: FontWeight.w500,
               ),
-            ],
-          );
-        },
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${date.day}',
+              style: AppTextStyles.heading4.copyWith(
+                color: dateTextColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              formatDateCarouselSubLabel(date),
+              style: AppTextStyles.caption.copyWith(
+                color: subTextColor,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectDayEmptyState extends StatelessWidget {
+  const _SelectDayEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceVariant,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              AppIconly.emptyCalendar,
+              color: AppColors.textMuted,
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Select a day to see available times',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimeSlotSections extends StatelessWidget {
+  const _TimeSlotSections({
+    required this.slots,
+    required this.selectedSlot,
+    required this.onSlotSelected,
+  });
+
+  final List<_SlotItem> slots;
+  final String? selectedSlot;
+  final ValueChanged<String> onSlotSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_hasPeriod(_DayPeriod.morning)) ...[
+          _PeriodSection(
+            title: 'Morning',
+            slots: _forPeriod(_DayPeriod.morning),
+            selectedSlot: selectedSlot,
+            onSlotSelected: onSlotSelected,
+          ),
+          const SizedBox(height: 20),
+        ],
+        if (_hasPeriod(_DayPeriod.afternoon)) ...[
+          _PeriodSection(
+            title: 'Afternoon',
+            slots: _forPeriod(_DayPeriod.afternoon),
+            selectedSlot: selectedSlot,
+            onSlotSelected: onSlotSelected,
+          ),
+          const SizedBox(height: 20),
+        ],
+        if (_hasPeriod(_DayPeriod.evening))
+          _PeriodSection(
+            title: 'Evening',
+            slots: _forPeriod(_DayPeriod.evening),
+            selectedSlot: selectedSlot,
+            onSlotSelected: onSlotSelected,
+          ),
+      ],
+    );
+  }
+
+  bool _hasPeriod(_DayPeriod period) {
+    return slots.any((slot) => slot.period == period);
+  }
+
+  List<_SlotItem> _forPeriod(_DayPeriod period) {
+    return slots.where((slot) => slot.period == period).toList();
+  }
+}
+
+class _PeriodSection extends StatelessWidget {
+  const _PeriodSection({
+    required this.title,
+    required this.slots,
+    required this.selectedSlot,
+    required this.onSlotSelected,
+  });
+
+  final String title;
+  final List<_SlotItem> slots;
+  final String? selectedSlot;
+  final ValueChanged<String> onSlotSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              AppIconly.time,
+              size: 16,
+              color: AppColors.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: AppTextStyles.label.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: slots.map((slot) {
+            return _TimeSlotChip(
+              label: formatSlotTimeAmPm(slot.time),
+              isSelected: slot.time == selectedSlot,
+              isAvailable: slot.available,
+              onTap: slot.available
+                  ? () => onSlotSelected(slot.time)
+                  : null,
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+}
+
+class _TimeSlotChip extends StatelessWidget {
+  const _TimeSlotChip({
+    required this.label,
+    required this.isSelected,
+    required this.isAvailable,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final bool isAvailable;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: (MediaQuery.sizeOf(context).width - 60) / 3,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: !isAvailable
+              ? AppColors.surfaceVariant
+              : isSelected
+                  ? AppColors.primary
+                  : AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.label.copyWith(
+            fontSize: 13,
+            color: !isAvailable
+                ? AppColors.textMuted
+                : isSelected
+                    ? AppColors.textOnPrimary
+                    : AppColors.secondary,
+            decoration: !isAvailable ? TextDecoration.lineThrough : null,
+            decorationColor: AppColors.textMuted,
+          ),
+        ),
       ),
     );
   }
