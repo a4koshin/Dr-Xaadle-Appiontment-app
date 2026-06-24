@@ -162,7 +162,6 @@ class _SplashScreenState extends State<SplashScreen>
                       style: AppTextStyles.heading1.copyWith(
                         color: AppColors.textOnSecondary,
                         fontSize: 32,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -173,7 +172,6 @@ class _SplashScreenState extends State<SplashScreen>
                         color: AppColors.textOnSecondary.withValues(alpha: 0.85),
                         fontSize: 12,
                         letterSpacing: 3,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
