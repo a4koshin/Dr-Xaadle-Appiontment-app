@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +7,7 @@ import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/appointment_status.dart';
 import '../../models/enums/payment_status.dart';
+import '../../models/prescription_model.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
@@ -26,6 +29,8 @@ class PatientHomeScreen extends StatefulWidget {
 }
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
+  bool _prescriptionsVisible = true;
+
   @override
   void initState() {
     super.initState();
@@ -163,11 +168,32 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                           'Recent prescriptions',
                           style: AppTextStyles.heading4.copyWith(
                             color: AppColors.secondary,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      if (lastPrescription != null)
+                      if (lastPrescription != null) ...[
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _prescriptionsVisible = !_prescriptionsVisible;
+                              });
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                _prescriptionsVisible
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 20,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
                         GestureDetector(
                           onTap: () {
                             AppRouter.goPrescriptions(context);
@@ -176,33 +202,25 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                             'View all',
                             style: AppTextStyles.label.copyWith(
                               color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 12),
                   if (lastPrescription == null)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
+                    Text(
+                      'No prescriptions yet.',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textMuted,
                       ),
-                      child: Text(
-                        'No prescriptions yet.',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                      textAlign: TextAlign.center,
                     )
                   else
-                    PatientRecentPrescriptionsTable(
+                    _RecentPrescriptionsContent(
                       prescription: lastPrescription,
+                      isVisible: _prescriptionsVisible,
                       onTap: () {
                         AppRouter.goPrescription(
                           context,
@@ -215,6 +233,55 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RecentPrescriptionsContent extends StatelessWidget {
+  const _RecentPrescriptionsContent({
+    required this.prescription,
+    required this.isVisible,
+    required this.onTap,
+  });
+
+  final PrescriptionModel prescription;
+  final bool isVisible;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (prescription.diagnosis.trim().isNotEmpty) ...[
+          Text(
+            prescription.diagnosis,
+            style: AppTextStyles.label.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 10),
+        ],
+        PatientRecentPrescriptionsTable(
+          prescription: prescription,
+          showChevron: true,
+          onTap: onTap,
+        ),
+      ],
+    );
+
+    if (isVisible) {
+      return content;
+    }
+
+    return ImageFiltered(
+      imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+      child: AbsorbPointer(
+        child: content,
       ),
     );
   }
