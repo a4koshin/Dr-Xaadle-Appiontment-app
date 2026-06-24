@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
+import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../models/doctor_model.dart';
 import '../../../widgets/app_network_image.dart';
@@ -51,7 +52,7 @@ class DoctorInfoCard extends StatelessWidget {
                       height: 72,
                       color: AppColors.surfaceVariant,
                       child: const Icon(
-                        Icons.person_rounded,
+                        AppIconly.person,
                         color: AppColors.textMuted,
                         size: 36,
                       ),
@@ -75,7 +76,7 @@ class DoctorInfoCard extends StatelessWidget {
                   Row(
                     children: [
                       const Icon(
-                        Icons.star_rounded,
+                        AppIconly.starBold,
                         color: AppColors.warning,
                         size: 18,
                       ),
@@ -100,7 +101,7 @@ class DoctorInfoCard extends StatelessWidget {
             ),
             if (onTap != null)
               const Icon(
-                Icons.chevron_right_rounded,
+                AppIconly.chevronRight,
                 color: AppColors.textMuted,
               ),
           ],
