@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
+import 'app_fonts.dart';
 import 'app_text_styles.dart';
 
 /// Builds the app's [ThemeData] from [AppColors] and [AppTextStyles].
@@ -24,6 +25,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: AppFonts.poppins,
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.scaffoldBackground,
       colorScheme: const ColorScheme.light(
