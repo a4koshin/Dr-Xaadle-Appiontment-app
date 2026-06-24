@@ -132,7 +132,6 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -145,7 +144,6 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
                   'Resend code',
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
