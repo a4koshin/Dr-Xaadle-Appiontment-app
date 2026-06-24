@@ -192,7 +192,6 @@ class _MyMedicinesHeader extends StatelessWidget {
             'My medicines',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 17,
             ),
           ),
@@ -228,7 +227,6 @@ class _PrescriptionSection extends StatelessWidget {
                 prescription.diagnosis,
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.secondary,
-                  fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
               ),
@@ -248,12 +246,11 @@ class _PrescriptionSection extends StatelessWidget {
           formatPrescriptionDisplayId(prescription.id),
           style: AppTextStyles.caption.copyWith(
             color: AppColors.primary,
-            fontWeight: FontWeight.w600,
             fontFamily: 'monospace',
             fontSize: 11,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         PatientRecentPrescriptionsTable(
           prescription: prescription,
           onTap: onTap,
