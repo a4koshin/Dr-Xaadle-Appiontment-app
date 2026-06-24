@@ -104,15 +104,23 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   Future<bool> _requestPermissions() async {
-    await [
+    final statuses = await [
       Permission.microphone,
       Permission.camera,
     ].request();
 
-    final micGranted = await Permission.microphone.isGranted;
-    final cameraGranted = await Permission.camera.isGranted;
-    return micGranted && cameraGranted;
+    final micStatus =
+        statuses[Permission.microphone] ?? await Permission.microphone.status;
+    final cameraStatus =
+        statuses[Permission.camera] ?? await Permission.camera.status;
+
+    _permissionsPermanentlyDenied =
+        micStatus.isPermanentlyDenied || cameraStatus.isPermanentlyDenied;
+
+    return micStatus.isGranted && cameraStatus.isGranted;
   }
+
+  bool _permissionsPermanentlyDenied = false;
 
   Future<void> _startCall() async {
     final hasPermission = await _requestPermissions();
@@ -121,7 +129,9 @@ class _CallScreenState extends State<CallScreen> {
         return;
       }
       setState(() {
-        _localError = 'Camera and microphone permissions are required.';
+        _localError = _permissionsPermanentlyDenied
+            ? 'Camera and microphone access is blocked. Enable them in Settings to join the call.'
+            : 'Camera and microphone permissions are required for video calls.';
       });
       return;
     }
@@ -322,6 +332,17 @@ class _CallScreenState extends State<CallScreen> {
               child: _ErrorView(
                 message: _localError!,
                 onBack: () => Navigator.of(context).pop(),
+                onRetry: _permissionsPermanentlyDenied
+                    ? null
+                    : () {
+                        setState(() {
+                          _localError = null;
+                        });
+                        _startCall();
+                      },
+                onOpenSettings: _permissionsPermanentlyDenied
+                    ? () => openAppSettings()
+                    : null,
               ),
             );
           }
@@ -806,10 +827,14 @@ class _ErrorView extends StatelessWidget {
   const _ErrorView({
     required this.message,
     required this.onBack,
+    this.onRetry,
+    this.onOpenSettings,
   });
 
   final String message;
   final VoidCallback onBack;
+  final VoidCallback? onRetry;
+  final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -819,7 +844,45 @@ class _ErrorView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           AppErrorBox(message: message),
-          const SizedBox(height: 20),
+          if (onRetry != null) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onRetry,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textOnPrimary,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Try again'),
+              ),
+            ),
+          ],
+          if (onOpenSettings != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: onOpenSettings,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textOnPrimary,
+                  side: BorderSide(
+                    color: AppColors.textOnPrimary.withValues(alpha: 0.35),
+                  ),
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Open Settings'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           TextButton(
             onPressed: onBack,
             child: Text(
