@@ -315,7 +315,6 @@ class _MedicalProfileHeader extends StatelessWidget {
             'Medical profile',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 17,
             ),
           ),
