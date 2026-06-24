@@ -68,7 +68,6 @@ class PrivacySecurityScreen extends StatelessWidget {
                           'How we protect you',
                           style: AppTextStyles.label.copyWith(
                             color: AppColors.secondary,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -104,7 +103,6 @@ class PrivacySecurityScreen extends StatelessWidget {
                           'Account security',
                           style: AppTextStyles.label.copyWith(
                             color: AppColors.secondary,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -168,7 +166,6 @@ class PrivacySecurityScreen extends StatelessWidget {
                                       TextSpan(
                                         text: '999',
                                         style: TextStyle(
-                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                       TextSpan(
@@ -229,7 +226,6 @@ class _PrivacySecurityHeader extends StatelessWidget {
             'Privacy & security',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 17,
             ),
           ),
@@ -274,7 +270,6 @@ class _PrivacyHeroBanner extends StatelessWidget {
                   'Your privacy matters',
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnSecondary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                 ),
@@ -341,7 +336,6 @@ class _PrivacyInfoCard extends StatelessWidget {
                   title,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.secondary,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
