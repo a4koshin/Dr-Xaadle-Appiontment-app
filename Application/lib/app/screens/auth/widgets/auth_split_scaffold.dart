@@ -70,7 +70,6 @@ class AuthSplitScaffold extends StatelessWidget {
                             style: AppTextStyles.heading1.copyWith(
                               color: AppColors.textOnSecondary,
                               fontSize: 36,
-                              fontWeight: FontWeight.w700,
                               height: 1.15,
                             ),
                           ),
