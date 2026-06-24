@@ -36,6 +36,23 @@ export type AvailabilityInput = z.infer<typeof AvailabilitySchema>;
 export type CreateServiceInput = z.infer<typeof CreateServiceSchema>;
 export type UpdateServiceInput = z.infer<typeof UpdateServiceSchema>;
 
+const parseLocalDate = (dateStr: string) => {
+  const parts = dateStr.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) {
+    throw new Error("Invalid date format. Use YYYY-MM-DD.");
+  }
+  return { parts, date: new Date(parts[0], parts[1] - 1, parts[2]) };
+};
+
+const formatLocalSlotDateTime = (dateStr: string, value: Date) => {
+  const hh = String(value.getHours()).padStart(2, "0");
+  const mm = String(value.getMinutes()).padStart(2, "0");
+  return `${dateStr}T${hh}:${mm}:00`;
+};
+
+const slotKeyFromInstant = (dateStr: string, value: Date) =>
+  formatLocalSlotDateTime(dateStr, value);
+
 export const doctorService = {
   getProfile: async () => {
     const doctorUser = await prisma.user.findFirst({
@@ -73,12 +90,7 @@ export const doctorService = {
   },
 
   getAvailableSlots: async (dateStr: string) => {
-    const parts = dateStr.split("-").map(Number);
-    if (parts.length !== 3 || parts.some(isNaN))
-      throw new Error("Invalid date format. Use YYYY-MM-DD.");
-
-    // Create local midnight to avoid UTC-offset day-shift
-    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    const { parts, date } = parseLocalDate(dateStr);
     const dayName = date
       .toLocaleDateString("en-US", { weekday: "long" })
       .toUpperCase() as DayOfWeek;
@@ -99,8 +111,8 @@ export const doctorService = {
       return { date: dateStr, day: dayName, slots: [] };
     }
 
-    const dayStart = new Date(dateStr + "T00:00:00.000Z");
-    const dayEnd = new Date(dateStr + "T23:59:59.999Z");
+    const dayStart = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    const dayEnd = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999);
 
     const booked = await prisma.appointment.findMany({
       where: {
@@ -113,7 +125,11 @@ export const doctorService = {
       select: { scheduledAt: true },
     });
 
-    const bookedTimes = new Set(booked.map((a) => a.scheduledAt.toISOString()));
+    const bookedTimes = new Set(
+      booked.map((appointment) =>
+        slotKeyFromInstant(dateStr, new Date(appointment.scheduledAt)),
+      ),
+    );
 
     const slots: { time: string; available: boolean }[] = [];
 
@@ -121,17 +137,17 @@ export const doctorService = {
       const [startH, startM] = avail.startTime.split(":").map(Number);
       const [endH, endM] = avail.endTime.split(":").map(Number);
 
-      const base = new Date(dateStr);
-      const current = new Date(base);
+      const current = new Date(date);
       current.setHours(startH, startM, 0, 0);
 
-      const end = new Date(base);
+      const end = new Date(date);
       end.setHours(endH, endM, 0, 0);
 
       while (current < end) {
+        const slotTime = formatLocalSlotDateTime(dateStr, current);
         slots.push({
-          time: current.toISOString(),
-          available: !bookedTimes.has(current.toISOString()),
+          time: slotTime,
+          available: !bookedTimes.has(slotTime),
         });
         current.setTime(current.getTime() + avail.slotMinutes * 60 * 1000);
       }
