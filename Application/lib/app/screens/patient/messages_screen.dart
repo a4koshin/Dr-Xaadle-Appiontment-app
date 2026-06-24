@@ -49,7 +49,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   'Messages',
                   style: AppTextStyles.heading2.copyWith(
                     color: AppColors.secondary,
-                    fontWeight: FontWeight.w700,
                     fontSize: 22,
                   ),
                 ),
@@ -118,7 +117,6 @@ class _ConversationTile extends StatelessWidget {
                             doctorName,
                             style: AppTextStyles.label.copyWith(
                               color: AppColors.secondary,
-                              fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),
                           ),
@@ -192,7 +190,6 @@ class _PrivacyBanner extends StatelessWidget {
                     text: '999',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
                   ),
