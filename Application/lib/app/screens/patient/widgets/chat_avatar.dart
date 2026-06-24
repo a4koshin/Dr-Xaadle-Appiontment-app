@@ -37,7 +37,6 @@ class ChatAvatar extends StatelessWidget {
               initials,
               style: AppTextStyles.label.copyWith(
                 color: AppColors.textOnPrimary,
-                fontWeight: FontWeight.w700,
                 fontSize: size * 0.32,
               ),
             ),
