@@ -17,8 +17,7 @@ class AuthHeaderLink extends StatelessWidget {
   static TextStyle textStyle({Color? color}) {
     return AppTextStyles.label.copyWith(
       color: color ?? AppColors.navActive,
-      fontWeight: FontWeight.w700,
-      fontSize: 17,
+      fontSize: 14,
       height: 1.2,
       letterSpacing: 0.1,
     );
