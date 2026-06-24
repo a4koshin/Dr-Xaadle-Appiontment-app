@@ -2,7 +2,7 @@ class AppConfig {
   // Backend base URL — change this to your server IP when testing on a real device
   // For Android emulator use: http://10.0.2.2:4000/api
   // For iOS simulator use:    http://localhost:4000/api
-  static const String baseUrl = 'http://192.168.8.184:4000/api';
+  static const String baseUrl = 'http://192.168.8.78:4000/api';
 
   // App name
   static const String appName = 'Dr. Xaadle';
@@ -12,6 +12,7 @@ class AppConfig {
   static const String refreshTokenKey = 'refresh_token';
   static const String userRoleKey = 'user_role';
   static const String userIdKey = 'user_id';
+  static const String evcPlusPhoneKey = 'evc_plus_phone';
 
   // Token expiry (must match backend — 15 minutes)
   static const int tokenExpiryMinutes = 15;
