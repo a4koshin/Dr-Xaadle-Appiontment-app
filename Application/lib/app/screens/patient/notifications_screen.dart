@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_fonts.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/notification_model.dart';
 import '../../state/notification_provider.dart';
@@ -171,7 +172,6 @@ class _NotificationsHeader extends StatelessWidget {
             'Notifications',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontWeight: FontWeight.w700,
               fontSize: 17,
             ),
           ),
@@ -189,7 +189,6 @@ class _NotificationsHeader extends StatelessWidget {
                 'Mark all read',
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
               ),
@@ -269,8 +268,7 @@ class _NotificationTile extends StatelessWidget {
                               color: isUnread
                                   ? AppColors.secondary
                                   : AppColors.textSecondary,
-                              fontWeight:
-                                  isUnread ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: isUnread ? AppFonts.medium : AppFonts.light,
                               fontSize: 14,
                             ),
                           ),
@@ -283,9 +281,7 @@ class _NotificationTile extends StatelessWidget {
                               color: isUnread
                                   ? AppColors.primaryDark
                                   : AppColors.textMuted,
-                              fontWeight: isUnread
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                              fontWeight: isUnread ? AppFonts.medium : AppFonts.light,
                               fontSize: 12,
                             ),
                           ),
@@ -299,8 +295,7 @@ class _NotificationTile extends StatelessWidget {
                         color: isUnread
                             ? AppColors.textSecondary
                             : AppColors.textMuted,
-                        fontWeight:
-                            isUnread ? FontWeight.w500 : FontWeight.w400,
+                        fontWeight: isUnread ? AppFonts.medium : AppFonts.light,
                         fontSize: 13,
                         height: 1.4,
                       ),
@@ -342,7 +337,6 @@ class _NotificationIconBox extends StatelessWidget {
                 'Rx',
                 style: AppTextStyles.label.copyWith(
                   color: visual.iconColor,
-                  fontWeight: FontWeight.w800,
                   fontSize: 16,
                 ),
               )
