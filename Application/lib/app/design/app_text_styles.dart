@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
+import 'app_fonts.dart';
 
 /// Typography scale for DR Xaadle.
 abstract final class AppTextStyles {
-  static TextStyle get _base => GoogleFonts.inter(
-        color: AppColors.textPrimary,
-        height: 1.4,
-      );
+  static const TextStyle _base = TextStyle(
+    fontFamily: AppFonts.poppins,
+    color: AppColors.textPrimary,
+    height: 1.4,
+  );
 
   // Headings
   static TextStyle get heading1 => _base.copyWith(
