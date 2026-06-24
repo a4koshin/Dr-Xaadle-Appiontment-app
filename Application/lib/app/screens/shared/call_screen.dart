@@ -1,12 +1,21 @@
+import 'dart:async';
+
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
+import '../../models/enums/user_role.dart';
+import '../../state/appointment_provider.dart';
+import '../../state/auth_provider.dart';
 import '../../state/call_provider.dart';
+import '../../state/doctor_provider.dart';
 import '../../widgets/app_error_box.dart';
+import '../../../router/app_router.dart';
+import '../patient/widgets/chat_avatar.dart';
 
 /// Full-screen Agora video call used by patients and doctors.
 class CallScreen extends StatefulWidget {
@@ -30,18 +39,57 @@ class _CallScreenState extends State<CallScreen> {
   bool _isEnding = false;
   String? _localError;
 
+  DateTime? _callStartedAt;
+  Duration _callDuration = Duration.zero;
+  Timer? _timerTicker;
+
+  static const _backgroundGradient = RadialGradient(
+    center: Alignment(0, -0.15),
+    radius: 1.1,
+    colors: [
+      Color(0xFF1A3D32),
+      Color(0xFF0F1F1A),
+      Color(0xFF050807),
+    ],
+    stops: [0.0, 0.55, 1.0],
+  );
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<DoctorProvider>().loadProfile();
+      context
+          .read<AppointmentProvider>()
+          .loadAppointmentById(widget.appointmentId);
       _startCall();
     });
   }
 
   @override
   void dispose() {
+    _timerTicker?.cancel();
     _disposeEngine();
     super.dispose();
+  }
+
+  void _startCallTimer() {
+    _callStartedAt ??= DateTime.now();
+    _timerTicker?.cancel();
+    _timerTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _callStartedAt == null) {
+        return;
+      }
+      setState(() {
+        _callDuration = DateTime.now().difference(_callStartedAt!);
+      });
+    });
+  }
+
+  String _formatDuration(Duration duration) {
+    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
 
   Future<void> _disposeEngine() async {
@@ -124,6 +172,7 @@ class _CallScreenState extends State<CallScreen> {
           setState(() {
             _localUserJoined = true;
           });
+          _startCallTimer();
         },
         onUserJoined: (connection, remoteUid, elapsed) {
           if (!mounted) {
@@ -198,6 +247,7 @@ class _CallScreenState extends State<CallScreen> {
       _isEnding = true;
     });
 
+    _timerTicker?.cancel();
     await _disposeEngine();
 
     if (!mounted) {
@@ -213,22 +263,72 @@ class _CallScreenState extends State<CallScreen> {
     }
   }
 
+  void _openChat() {
+    AppRouter.goChatConversation(context);
+  }
+
+  _CallParticipant _remoteParticipant(BuildContext context) {
+    final role = context.read<AuthProvider>().userRole;
+    final doctorProvider = context.read<DoctorProvider>();
+    final appointment =
+        context.read<AppointmentProvider>().currentAppointment;
+
+    if (role == UserRole.doctor) {
+      final patientName = appointment?.patient?.fullName.trim();
+      final name = (patientName != null && patientName.isNotEmpty)
+          ? patientName
+          : 'Patient';
+      return _CallParticipant(
+        name: name,
+        subtitle: 'Patient',
+        initials: chatInitialsFromName(name),
+        avatarColor: AppColors.navActive,
+      );
+    }
+
+    final doctorUser = doctorProvider.doctorUser;
+    final doctorName = doctorUser?.fullName.trim();
+    final name = (doctorName != null && doctorName.isNotEmpty)
+        ? doctorName
+        : 'Dr. Xaadle';
+    final specialty =
+        doctorUser?.doctorProfile?.specialization ?? 'Internal Medicine';
+
+    return _CallParticipant(
+      name: name,
+      subtitle: specialty,
+      initials: chatInitialsFromName(name),
+      avatarColor: AppColors.navActive,
+    );
+  }
+
+  String _localInitials(BuildContext context) {
+    final user = context.read<AuthProvider>().currentUser;
+    final name = user?.fullName.trim();
+    if (name != null && name.isNotEmpty) {
+      return chatInitialsFromName(name);
+    }
+    return 'AY';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Consumer<CallProvider>(
-          builder: (context, callProvider, child) {
-            if (_localError != null) {
-              return _ErrorView(
+      body: Consumer<CallProvider>(
+        builder: (context, callProvider, child) {
+          if (_localError != null) {
+            return _CallBackground(
+              child: _ErrorView(
                 message: _localError!,
                 onBack: () => Navigator.of(context).pop(),
-              );
-            }
+              ),
+            );
+          }
 
-            if (callProvider.isLoading && _engine == null) {
-              return const Center(
+          if (callProvider.isLoading && _engine == null) {
+            return _CallBackground(
+              child: const Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -240,99 +340,466 @@ class _CallScreenState extends State<CallScreen> {
                     ),
                   ],
                 ),
-              );
-            }
+              ),
+            );
+          }
 
-            if (callProvider.errorMessage != null && _engine == null) {
-              return _ErrorView(
+          if (callProvider.errorMessage != null && _engine == null) {
+            return _CallBackground(
+              child: _ErrorView(
                 message: callProvider.errorMessage!,
                 onBack: () => Navigator.of(context).pop(),
-              );
-            }
+              ),
+            );
+          }
 
-            return Stack(
-              children: [
-                Positioned.fill(child: _buildRemoteVideo(callProvider)),
-                if (_localUserJoined && _engine != null && !_isCameraOff)
-                  Positioned(
-                    top: 16,
-                    right: 16,
-                    width: 110,
-                    height: 150,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: AgoraVideoView(
-                        controller: VideoViewController(
-                          rtcEngine: _engine!,
-                          canvas: const VideoCanvas(uid: 0),
-                        ),
+          final remote = _remoteParticipant(context);
+          final localInitials = _localInitials(context);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              const DecoratedBox(
+                decoration: BoxDecoration(gradient: _backgroundGradient),
+              ),
+              if (_remoteUid != null && _engine != null)
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.12,
+                    child: AgoraVideoView(
+                      controller: VideoViewController.remote(
+                        rtcEngine: _engine!,
+                        canvas: VideoCanvas(uid: _remoteUid),
+                        connection:
+                            RtcConnection(channelId: callProvider.agoraChannel),
                       ),
                     ),
                   ),
-                if (_isCameraOff)
-                  const Positioned(
-                    top: 16,
-                    right: 16,
-                    child: _CameraOffBadge(),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 24,
-                  child: _CallControls(
-                    isMuted: _isMuted,
-                    isCameraOff: _isCameraOff,
-                    isEnding: _isEnding || callProvider.isLoading,
-                    onToggleMute: _toggleMute,
-                    onToggleCamera: _toggleCamera,
-                    onSwitchCamera: _switchCamera,
-                    onEndCall: _endCall,
-                  ),
                 ),
-              ],
-            );
-          },
-        ),
+              SafeArea(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: 8,
+                      left: 20,
+                      right: 20,
+                      child: Row(
+                        children: [
+                          _StatusPill(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _formatDuration(_callDuration),
+                                  style: AppTextStyles.label.copyWith(
+                                    color: AppColors.textOnPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          _StatusPill(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  AppIconly.shield,
+                                  color: AppColors.primary,
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Encrypted',
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.textOnPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: 56,
+                      right: 20,
+                      child: _LocalPipView(
+                        engine: _engine,
+                        showVideo:
+                            _localUserJoined && _engine != null && !_isCameraOff,
+                        initials: localInitials,
+                      ),
+                    ),
+                    Center(
+                      child: _RemoteParticipantView(participant: remote),
+                    ),
+                    Positioned(
+                      left: 24,
+                      right: 24,
+                      bottom: 112,
+                      child: _TranscriptionPill(
+                        text: "Let's look at your readings from this week.",
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 28,
+                      child: _CallControlsBar(
+                        isMuted: _isMuted,
+                        isCameraOff: _isCameraOff,
+                        isEnding: _isEnding || callProvider.isLoading,
+                        onToggleMute: _toggleMute,
+                        onToggleCamera: _toggleCamera,
+                        onSwitchCamera: _switchCamera,
+                        onOpenChat: _openChat,
+                        onEndCall: _endCall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
+}
 
-  Widget _buildRemoteVideo(CallProvider callProvider) {
-    final engine = _engine;
-    if (engine == null) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: AppColors.primary),
-            SizedBox(height: 16),
-            Text(
-              'Starting video...',
-              style: TextStyle(color: AppColors.textOnPrimary),
-            ),
+class _CallBackground extends StatelessWidget {
+  const _CallBackground({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: _CallScreenState._backgroundGradient,
+      ),
+      child: SafeArea(child: child),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _LocalPipView extends StatelessWidget {
+  const _LocalPipView({
+    required this.engine,
+    required this.showVideo,
+    required this.initials,
+  });
+
+  final RtcEngine? engine;
+  final bool showVideo;
+  final String initials;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 104,
+      height: 140,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF1E3A5F),
+            Color(0xFF0A1220),
           ],
         ),
-      );
-    }
-
-    if (_remoteUid == null) {
-      return Center(
-        child: Text(
-          'Waiting for the other person to join...',
-          style: AppTextStyles.body.copyWith(color: AppColors.textOnPrimary),
-          textAlign: TextAlign.center,
-        ),
-      );
-    }
-
-    return AgoraVideoView(
-      controller: VideoViewController.remote(
-        rtcEngine: engine,
-        canvas: VideoCanvas(uid: _remoteUid),
-        connection: RtcConnection(channelId: callProvider.agoraChannel),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (showVideo && engine != null)
+            AgoraVideoView(
+              controller: VideoViewController(
+                rtcEngine: engine!,
+                canvas: const VideoCanvas(uid: 0),
+              ),
+            )
+          else
+            Center(
+              child: CircleAvatar(
+                radius: 28,
+                backgroundColor: const Color(0xFF3B6FD9),
+                child: Text(
+                  initials,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.textOnPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 10,
+            bottom: 10,
+            child: Text(
+              'You',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textOnPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _RemoteParticipantView extends StatelessWidget {
+  const _RemoteParticipantView({required this.participant});
+
+  final _CallParticipant participant;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: 56,
+          backgroundColor: participant.avatarColor,
+          child: Text(
+            participant.initials,
+            style: AppTextStyles.heading2.copyWith(
+              color: AppColors.textOnPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 36,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          participant.name,
+          style: AppTextStyles.heading3.copyWith(
+            color: AppColors.textOnPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 22,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          participant.subtitle,
+          style: AppTextStyles.body.copyWith(
+            color: AppColors.textOnPrimary.withValues(alpha: 0.55),
+            fontSize: 15,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TranscriptionPill extends StatelessWidget {
+  const _TranscriptionPill({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Text(
+        '“$text”',
+        textAlign: TextAlign.center,
+        style: AppTextStyles.body.copyWith(
+          color: AppColors.textOnPrimary.withValues(alpha: 0.92),
+          fontSize: 14,
+          height: 1.4,
+        ),
+      ),
+    );
+  }
+}
+
+class _CallControlsBar extends StatelessWidget {
+  const _CallControlsBar({
+    required this.isMuted,
+    required this.isCameraOff,
+    required this.isEnding,
+    required this.onToggleMute,
+    required this.onToggleCamera,
+    required this.onSwitchCamera,
+    required this.onOpenChat,
+    required this.onEndCall,
+  });
+
+  final bool isMuted;
+  final bool isCameraOff;
+  final bool isEnding;
+  final VoidCallback onToggleMute;
+  final VoidCallback onToggleCamera;
+  final VoidCallback onSwitchCamera;
+  final VoidCallback onOpenChat;
+  final VoidCallback onEndCall;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _ControlCircle(
+            icon: isMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
+            onPressed: isEnding ? null : onToggleMute,
+          ),
+          _ControlCircle(
+            icon: isCameraOff
+                ? Icons.videocam_off_rounded
+                : Icons.videocam_rounded,
+            onPressed: isEnding ? null : onToggleCamera,
+          ),
+          _ControlCircle(
+            icon: Icons.cameraswitch_rounded,
+            onPressed: isEnding ? null : onSwitchCamera,
+          ),
+          _ControlCircle(
+            icon: AppIconly.chat,
+            onPressed: isEnding ? null : onOpenChat,
+          ),
+          _EndCallButton(
+            onPressed: isEnding ? null : onEndCall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ControlCircle extends StatelessWidget {
+  const _ControlCircle({
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF2A3330),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 52,
+          height: 52,
+          child: Icon(
+            icon,
+            color: AppColors.textOnPrimary,
+            size: 22,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EndCallButton extends StatelessWidget {
+  const _EndCallButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.error.withValues(alpha: 0.55),
+            blurRadius: 20,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.error,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: const SizedBox(
+            width: 58,
+            height: 58,
+            child: Icon(
+              Icons.call_end_rounded,
+              color: AppColors.textOnPrimary,
+              size: 26,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CallParticipant {
+  const _CallParticipant({
+    required this.name,
+    required this.subtitle,
+    required this.initials,
+    required this.avatarColor,
+  });
+
+  final String name;
+  final String subtitle;
+  final String initials;
+  final Color avatarColor;
 }
 
 class _ErrorView extends StatelessWidget {
@@ -364,125 +831,6 @@ class _ErrorView extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _CameraOffBadge extends StatelessWidget {
-  const _CameraOffBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 110,
-      height: 150,
-      decoration: BoxDecoration(
-        color: AppColors.overlay,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(
-        Icons.videocam_off_rounded,
-        color: AppColors.textOnPrimary,
-        size: 36,
-      ),
-    );
-  }
-}
-
-class _CallControls extends StatelessWidget {
-  const _CallControls({
-    required this.isMuted,
-    required this.isCameraOff,
-    required this.isEnding,
-    required this.onToggleMute,
-    required this.onToggleCamera,
-    required this.onSwitchCamera,
-    required this.onEndCall,
-  });
-
-  final bool isMuted;
-  final bool isCameraOff;
-  final bool isEnding;
-  final VoidCallback onToggleMute;
-  final VoidCallback onToggleCamera;
-  final VoidCallback onSwitchCamera;
-  final VoidCallback onEndCall;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _ControlButton(
-          icon: isMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
-          label: isMuted ? 'Unmute' : 'Mute',
-          onPressed: isEnding ? null : onToggleMute,
-        ),
-        const SizedBox(width: 16),
-        _ControlButton(
-          icon: isCameraOff
-              ? Icons.videocam_off_rounded
-              : Icons.videocam_rounded,
-          label: isCameraOff ? 'Camera on' : 'Camera off',
-          onPressed: isEnding ? null : onToggleCamera,
-        ),
-        const SizedBox(width: 16),
-        _ControlButton(
-          icon: Icons.cameraswitch_rounded,
-          label: 'Flip',
-          onPressed: isEnding ? null : onSwitchCamera,
-        ),
-        const SizedBox(width: 16),
-        _ControlButton(
-          icon: Icons.call_end_rounded,
-          label: 'End',
-          backgroundColor: AppColors.error,
-          onPressed: isEnding ? null : onEndCall,
-        ),
-      ],
-    );
-  }
-}
-
-class _ControlButton extends StatelessWidget {
-  const _ControlButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    this.backgroundColor,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-  final Color? backgroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          color: backgroundColor ?? AppColors.secondary.withValues(alpha: 0.85),
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 56,
-              height: 56,
-              child: Icon(icon, color: AppColors.textOnPrimary),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.textOnPrimary,
-          ),
-        ),
-      ],
     );
   }
 }
