@@ -58,7 +58,6 @@ class PatientRecentPrescriptionTile extends StatelessWidget {
                       prescription.diagnosis,
                       style: AppTextStyles.label.copyWith(
                         color: AppColors.secondary,
-                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
