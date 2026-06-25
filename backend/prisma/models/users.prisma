@@ -21,6 +21,7 @@ model User {
   slotWaitlist   SlotWaitlist[]
   healthProfile  PatientHealthProfile?
   renewalRequests PrescriptionRenewalRequest[]
+  chatMessages    ChatMessage[]           @relation("ChatMessages")
 
   @@map("users")
 }
