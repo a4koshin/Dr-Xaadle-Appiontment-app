@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/appointment_status.dart';
+import '../../state/auth_provider.dart';
 import '../../state/appointment_provider.dart';
+import '../../widgets/outgoing_call_dialog.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
@@ -83,8 +85,8 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           final canApprove = appointment.status == AppointmentStatus.pending;
           final canPrescribe = appointment.status == AppointmentStatus.approved &&
               appointment.prescription == null;
-          final canJoinCall =
-              appointment.status == AppointmentStatus.approved;
+          final canStartCall = canJoinVideoCall(appointment);
+          final canMessage = canChatOnAppointment(appointment);
 
           return ListView(
             padding: const EdgeInsets.all(20),
@@ -145,12 +147,33 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                       appointmentProvider.isLoading ? null : _decline,
                 ),
               ],
-              if (canJoinCall) ...[
+              if (canMessage) ...[
                 AppButton(
-                  label: 'Join call',
+                  label: 'Message patient',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  variant: AppButtonVariant.outline,
+                  onPressed: () {
+                    AppRouter.goChatConversation(context, widget.appointmentId);
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (canStartCall) ...[
+                AppButton(
+                  label: 'Start video call',
                   icon: Icons.videocam_rounded,
                   onPressed: () {
-                    AppRouter.goCall(context, widget.appointmentId);
+                    final doctorName =
+                        context.read<AuthProvider>().currentUser?.fullName ??
+                            'Doctor';
+                    showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => OutgoingCallDialog(
+                        appointment: appointment,
+                        doctorName: doctorName,
+                      ),
+                    );
                   },
                 ),
                 const SizedBox(height: 12),
