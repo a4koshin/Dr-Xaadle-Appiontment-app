@@ -2,16 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
-import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
-import '../../models/appointment_model.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../state/payment_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
-import 'patient_formatters.dart';
 import '../../../router/app_router.dart';
 
 class PaymentReceiptScreen extends StatefulWidget {
@@ -45,14 +42,6 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
       return name;
     }
     return 'Dr. Xaadle';
-  }
-
-  String _visitLabel(AppointmentModel appointment) {
-    final symptoms = appointment.symptoms.trim();
-    if (symptoms.isEmpty) {
-      return 'General consultation';
-    }
-    return symptoms;
   }
 
   @override
@@ -98,40 +87,40 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
             return Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-                    child: Column(
-                      children: [
-                        const _SuccessIcon(),
-                        const SizedBox(height: 28),
-                        Text(
-                          "You're booked!",
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.heading2.copyWith(
-                            color: AppColors.secondary,
-                            fontSize: 28,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const _SuccessIcon(),
+                          const SizedBox(height: 28),
+                          Text(
+                            "You're booked!",
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.heading2.copyWith(
+                              color: AppColors.secondary,
+                              fontSize: 28,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Your video consultation with $doctorName is confirmed. We\'ll remind you before it starts.',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.body.copyWith(
-                            color: AppColors.textMuted,
-                            height: 1.5,
-                            fontSize: 15,
+                          const SizedBox(height: 12),
+                          Text(
+                            'Your video consultation with $doctorName is confirmed. We\'ll remind you before it starts.',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.textMuted,
+                              height: 1.5,
+                              fontSize: 15,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 28),
-                        _BookingSummaryCard(
-                          appointment: appointment,
-                          visitLabel: _visitLabel(appointment),
-                        ),
-                        if (paymentProvider.errorMessage != null) ...[
-                          const SizedBox(height: 16),
-                          AppErrorBox(message: paymentProvider.errorMessage!),
+                          if (paymentProvider.errorMessage != null) ...[
+                            const SizedBox(height: 20),
+                            AppErrorBox(
+                              message: paymentProvider.errorMessage!,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -183,115 +172,6 @@ class _SuccessIcon extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _BookingSummaryCard extends StatelessWidget {
-  const _BookingSummaryCard({
-    required this.appointment,
-    required this.visitLabel,
-  });
-
-  final AppointmentModel appointment;
-  final String visitLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheduledAt = appointment.scheduledAt.toLocal();
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  formatBookingBadgeMonth(scheduledAt),
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textOnPrimary,
-                    fontSize: 10,
-                    height: 1.1,
-                  ),
-                ),
-                Text(
-                  formatBookingBadgeDay(scheduledAt),
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColors.textOnPrimary,
-                    fontSize: 18,
-                    height: 1.1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  formatBookingTimeRow(scheduledAt),
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColors.secondary,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  visitLabel,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  AppIconly.video,
-                  size: 14,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Video',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.primary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
