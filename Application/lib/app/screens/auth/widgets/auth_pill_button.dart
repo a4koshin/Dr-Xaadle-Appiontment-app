@@ -20,14 +20,14 @@ class AuthPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
-    final borderRadius = BorderRadius.circular(12);
+    final borderRadius = BorderRadius.circular(10);
 
     final child = isLoading
         ? SizedBox(
-            height: 22,
-            width: 22,
+            height: 20,
+            width: 20,
             child: CircularProgressIndicator(
-              strokeWidth: 2.5,
+              strokeWidth: 2,
               color: variant == AuthPillButtonVariant.primary
                   ? AppColors.textOnPrimary
                   : AppColors.primary,
@@ -36,6 +36,7 @@ class AuthPillButton extends StatelessWidget {
         : Text(
             label,
             style: AppTextStyles.button.copyWith(
+              fontSize: 15,
               color: variant == AuthPillButtonVariant.primary
                   ? AppColors.textOnPrimary
                   : AppColors.textPrimary,
@@ -44,7 +45,7 @@ class AuthPillButton extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 48,
       child: switch (variant) {
         AuthPillButtonVariant.primary => ElevatedButton(
             onPressed: enabled ? onPressed : null,
@@ -52,8 +53,9 @@ class AuthPillButton extends StatelessWidget {
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.textOnPrimary,
               disabledBackgroundColor:
-                  AppColors.primary.withValues(alpha: 0.5),
+                  AppColors.primary.withValues(alpha: 0.45),
               elevation: 0,
+              shadowColor: Colors.transparent,
               shape: RoundedRectangleBorder(borderRadius: borderRadius),
             ),
             child: child,
@@ -61,9 +63,9 @@ class AuthPillButton extends StatelessWidget {
         AuthPillButtonVariant.outline => OutlinedButton(
             onPressed: enabled ? onPressed : null,
             style: OutlinedButton.styleFrom(
-              backgroundColor: AppColors.surface,
+              backgroundColor: AppColors.surfaceVariant,
               foregroundColor: AppColors.textPrimary,
-              side: const BorderSide(color: AppColors.border),
+              side: BorderSide.none,
               shape: RoundedRectangleBorder(borderRadius: borderRadius),
             ),
             child: child,
