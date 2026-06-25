@@ -3,16 +3,38 @@ import prisma from "../config/prisma";
 export const homeService = {
   getPatientHome: async (patientId: string) => {
     const now = new Date();
+    const graceStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const stalePendingCutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    const upcomingAppointment = await prisma.appointment.findFirst({
+    let upcomingAppointment = await prisma.appointment.findFirst({
       where: {
         patientId,
-        status: "APPROVED",
+        status: { in: ["PENDING", "APPROVED"] },
         scheduledAt: { gte: now },
       },
       orderBy: { scheduledAt: "asc" },
       include: { payment: true },
     });
+
+    if (!upcomingAppointment) {
+      upcomingAppointment = await prisma.appointment.findFirst({
+        where: {
+          patientId,
+          OR: [
+            {
+              status: "PENDING",
+              scheduledAt: { gte: stalePendingCutoff },
+            },
+            {
+              status: "APPROVED",
+              scheduledAt: { gte: graceStart },
+            },
+          ],
+        },
+        orderBy: { scheduledAt: "desc" },
+        include: { payment: true },
+      });
+    }
 
     const lastPrescription = await prisma.prescription.findFirst({
       where: { appointment: { patientId } },
