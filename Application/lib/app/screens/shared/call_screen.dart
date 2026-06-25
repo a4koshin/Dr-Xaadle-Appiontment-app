@@ -12,10 +12,12 @@ import '../../models/enums/user_role.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
 import '../../state/call_provider.dart';
+import '../../state/call_status.dart';
 import '../../state/doctor_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../../router/app_router.dart';
 import '../patient/widgets/chat_avatar.dart';
+import '../patient/widgets/doctor_avatar.dart';
 
 /// Full-screen Agora video call used by patients and doctors.
 class CallScreen extends StatefulWidget {
@@ -274,7 +276,7 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   void _openChat() {
-    AppRouter.goChatConversation(context);
+    AppRouter.goChatConversation(context, widget.appointmentId);
   }
 
   _CallParticipant _remoteParticipant(BuildContext context) {
@@ -308,6 +310,7 @@ class _CallScreenState extends State<CallScreen> {
       name: name,
       subtitle: specialty,
       initials: chatInitialsFromName(name),
+      avatarUrl: doctorUser?.doctorProfile?.avatarUrl,
       avatarColor: AppColors.navActive,
     );
   }
@@ -327,6 +330,23 @@ class _CallScreenState extends State<CallScreen> {
       backgroundColor: Colors.black,
       body: Consumer<CallProvider>(
         builder: (context, callProvider, child) {
+          if (callProvider.callStatus == CallStatus.ended && !_isEnding) {
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              if (!mounted || _isEnding) {
+                return;
+              }
+              setState(() {
+                _isEnding = true;
+              });
+              _timerTicker?.cancel();
+              await _disposeEngine();
+              callProvider.clearCall();
+              if (mounted) {
+                Navigator.of(context).pop();
+              }
+            });
+          }
+
           if (_localError != null) {
             return _CallBackground(
               child: _ErrorView(
@@ -620,16 +640,11 @@ class _RemoteParticipantView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircleAvatar(
-          radius: 56,
+        DoctorAvatar(
+          name: participant.name,
+          imageUrl: participant.avatarUrl,
+          size: 112,
           backgroundColor: participant.avatarColor,
-          child: Text(
-            participant.initials,
-            style: AppTextStyles.heading2.copyWith(
-              color: AppColors.textOnPrimary,
-              fontSize: 36,
-            ),
-          ),
         ),
         const SizedBox(height: 18),
         Text(
@@ -809,12 +824,14 @@ class _CallParticipant {
     required this.subtitle,
     required this.initials,
     required this.avatarColor,
+    this.avatarUrl,
   });
 
   final String name;
   final String subtitle;
   final String initials;
   final Color avatarColor;
+  final String? avatarUrl;
 }
 
 class _ErrorView extends StatelessWidget {
