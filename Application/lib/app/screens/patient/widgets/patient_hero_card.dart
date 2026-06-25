@@ -5,23 +5,24 @@ import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../models/appointment_model.dart';
 import '../patient_formatters.dart';
+import 'doctor_avatar.dart';
 
 class PatientHeroCard extends StatelessWidget {
   const PatientHeroCard({
     super.key,
-    this.upcomingAppointment,
+    required this.appointment,
     this.countdownMs,
     required this.doctorName,
     required this.doctorInitials,
-    required this.onBookNow,
+    this.doctorAvatarUrl,
     this.onJoinConsultation,
   });
 
-  final AppointmentModel? upcomingAppointment;
+  final AppointmentModel appointment;
   final int? countdownMs;
   final String doctorName;
   final String doctorInitials;
-  final VoidCallback onBookNow;
+  final String? doctorAvatarUrl;
   final VoidCallback? onJoinConsultation;
 
   @override
@@ -49,55 +50,17 @@ class PatientHeroCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(14),
-            child: upcomingAppointment != null
-                ? _UpcomingContent(
-                    appointment: upcomingAppointment!,
-                    countdownMs: countdownMs,
-                    doctorName: doctorName,
-                    doctorInitials: doctorInitials,
-                    onJoinConsultation: onJoinConsultation,
-                  )
-                : _EmptyContent(onBookNow: onBookNow),
+            child: _UpcomingContent(
+              appointment: appointment,
+              countdownMs: countdownMs,
+              doctorName: doctorName,
+              doctorInitials: doctorInitials,
+              doctorAvatarUrl: doctorAvatarUrl,
+              onJoinConsultation: onJoinConsultation,
+            ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _EmptyContent extends StatelessWidget {
-  const _EmptyContent({required this.onBookNow});
-
-  final VoidCallback onBookNow;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'No upcoming visit',
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.heroMuted,
-            fontSize: 11,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Book a video consultation with your doctor.',
-          style: AppTextStyles.heading4.copyWith(
-            color: AppColors.textOnSecondary,
-            fontSize: 15,
-            height: 1.25,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _HeroActionButton(
-          label: 'Book video visit',
-          icon: AppIconly.video,
-          onPressed: onBookNow,
-        ),
-      ],
     );
   }
 }
@@ -107,6 +70,7 @@ class _UpcomingContent extends StatelessWidget {
     required this.appointment,
     required this.doctorName,
     required this.doctorInitials,
+    this.doctorAvatarUrl,
     this.countdownMs,
     this.onJoinConsultation,
   });
@@ -114,6 +78,7 @@ class _UpcomingContent extends StatelessWidget {
   final AppointmentModel appointment;
   final String doctorName;
   final String doctorInitials;
+  final String? doctorAvatarUrl;
   final int? countdownMs;
   final VoidCallback? onJoinConsultation;
 
@@ -154,16 +119,11 @@ class _UpcomingContent extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            CircleAvatar(
-              radius: 16,
+            DoctorAvatar(
+              name: doctorName,
+              imageUrl: doctorAvatarUrl,
+              size: 32,
               backgroundColor: AppColors.primary,
-              child: Text(
-                doctorInitials,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textOnPrimary,
-                  fontSize: 11,
-                ),
-              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -210,7 +170,7 @@ class _UpcomingContent extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _HeroActionButton(
-          label: 'Join consultation',
+          label: 'Join video call',
           icon: AppIconly.video,
           onPressed: onJoinConsultation,
         ),
