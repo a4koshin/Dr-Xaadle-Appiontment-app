@@ -5,6 +5,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../patient/patient_formatters.dart';
+import 'auth_field_shell.dart';
 
 class AuthPhoneField extends FormField<String> {
   AuthPhoneField({
@@ -24,71 +25,72 @@ class AuthPhoneField extends FormField<String> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: field.hasError
-                          ? AppColors.error
-                          : AppColors.border,
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        AppIconly.phone,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        '+252',
-                        style: AppTextStyles.label.copyWith(
-                          color: AppColors.textMuted,
+                AuthFieldShell(
+                  hasError: field.hasError,
+                  builder: (focusNode) {
+                    return Row(
+                      children: [
+                        Icon(
+                          AppIconly.phone,
+                          size: 17,
+                          color: focusNode.hasFocus
+                              ? AppColors.primary
+                              : AppColors.textMuted,
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: controller,
-                          keyboardType: TextInputType.phone,
-                          textInputAction: TextInputAction.done,
-                          autofillHints: const [AutofillHints.telephoneNumber],
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          style: AppTextStyles.body.copyWith(
-                            color: AppColors.textPrimary,
+                        const SizedBox(width: 10),
+                        Text(
+                          '+252',
+                          style: AppTextStyles.label.copyWith(
+                            color: focusNode.hasFocus
+                                ? AppColors.primaryDark
+                                : AppColors.textSecondary,
+                            fontSize: 14,
                           ),
-                          decoration: InputDecoration(
-                            hintText: 'Phone number',
-                            hintStyle: AppTextStyles.body.copyWith(
-                              color: AppColors.textMuted,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            focusNode: focusNode,
+                            controller: controller,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.telephoneNumber],
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.textPrimary,
+                              fontSize: 15,
                             ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding:
-                                const EdgeInsets.symmetric(vertical: 14),
-                            isDense: true,
+                            decoration: InputDecoration(
+                              hintText: 'Phone number',
+                              hintStyle: AppTextStyles.body.copyWith(
+                                color: AppColors.textMuted,
+                                fontSize: 15,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              isDense: true,
+                            ),
+                            onChanged: field.didChange,
+                            onSubmitted: onSubmitted,
                           ),
-                          onChanged: field.didChange,
-                          onSubmitted: onSubmitted,
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
                 if (field.hasError)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8, left: 18),
+                    padding: const EdgeInsets.only(top: 6, left: 4),
                     child: Text(
                       field.errorText!,
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.error,
+                        fontSize: 11,
                       ),
                     ),
                   ),
