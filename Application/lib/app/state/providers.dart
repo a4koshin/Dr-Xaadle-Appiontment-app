@@ -2,6 +2,7 @@ export 'appointment_provider.dart';
 export 'auth_provider.dart';
 export 'call_provider.dart';
 export 'call_status.dart';
+export 'chat_provider.dart';
 export 'doctor_home_provider.dart';
 export 'doctor_provider.dart';
 export 'notification_provider.dart';
