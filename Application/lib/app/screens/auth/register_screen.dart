@@ -76,8 +76,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Text(
               'A 6-digit code will be sent to your phone via SMS.',
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodySmall.copyWith(
+              style: AppTextStyles.caption.copyWith(
                 color: AppColors.textMuted,
+                fontSize: 12,
                 height: 1.4,
               ),
             ),
