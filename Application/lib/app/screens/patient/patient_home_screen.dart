@@ -5,8 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
-import '../../models/enums/appointment_status.dart';
-import '../../models/enums/payment_status.dart';
+import '../../models/appointment_model.dart';
 import '../../models/prescription_model.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
@@ -17,6 +16,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/patient_hero_card.dart';
+import 'widgets/patient_home_card_carousel.dart';
 import 'widgets/patient_home_header.dart';
 import 'widgets/patient_quick_actions_row.dart';
 import 'widgets/patient_recent_prescriptions_table.dart';
@@ -53,26 +53,17 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     final doctorProvider = context.read<DoctorProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
 
-    await homeProvider.loadHome();
-    await doctorProvider.loadProfile();
-    await appointmentProvider.loadMyAppointments();
+    await Future.wait([
+      homeProvider.loadHome(),
+      doctorProvider.loadProfile(),
+      appointmentProvider.loadMyAppointments(),
+    ]);
   }
 
-  void _joinConsultation(
-    PatientHomeProvider homeProvider,
-    AppointmentProvider appointmentProvider,
-  ) {
-    final upcoming = homeProvider.upcomingAppointment;
-    if (upcoming == null) {
+  void _joinConsultation(AppointmentModel upcoming) {
+    if (canJoinVideoCall(upcoming)) {
+      AppRouter.goCall(context, upcoming.id);
       return;
-    }
-
-    if (upcoming.status == AppointmentStatus.approved) {
-      final payment = upcoming.payment;
-      if (payment != null && payment.status == PaymentStatus.success) {
-        AppRouter.goCall(context, upcoming.id);
-        return;
-      }
     }
 
     AppRouter.goAppointment(context, upcoming.id);
@@ -108,7 +99,16 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 return const AppLoadingSpinner(message: 'Loading home...');
               }
 
-              final upcoming = homeProvider.upcomingAppointment;
+              final upcoming = resolveUpcomingPatientAppointment(
+                fromHome: homeProvider.upcomingAppointment,
+                fromAppointments: appointmentProvider.appointments,
+              );
+              final countdownMs = upcoming != null
+                  ? (homeProvider.upcomingAppointment?.id == upcoming.id
+                      ? homeProvider.countdownMs
+                      : null) ??
+                      countdownMsForAppointment(upcoming)
+                  : null;
               final lastPrescription = homeProvider.lastPrescription;
               final fullName =
                   authProvider.currentUser?.fullName ?? 'Patient';
@@ -130,28 +130,33 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     AppErrorBox(message: homeProvider.errorMessage!),
                   ],
                   const SizedBox(height: 20),
-                  PatientHeroCard(
-                    upcomingAppointment: upcoming,
-                    countdownMs: homeProvider.countdownMs,
-                    doctorName: doctorName,
-                    doctorInitials: initialsFromName(doctorName),
-                    onBookNow: () {
-                      AppRouter.goDoctorSlots(context);
-                    },
-                    onJoinConsultation: upcoming != null
-                        ? () => _joinConsultation(
-                              homeProvider,
-                              appointmentProvider,
-                            )
-                        : null,
-                  ),
+                  if (upcoming != null)
+                    PatientHeroCard(
+                      appointment: upcoming,
+                      countdownMs: countdownMs,
+                      doctorName: doctorName,
+                      doctorInitials: initialsFromName(doctorName),
+                      doctorAvatarUrl:
+                          doctorProvider.doctorUser?.doctorProfile?.avatarUrl,
+                      onJoinConsultation: () => _joinConsultation(upcoming),
+                    )
+                  else
+                    PatientHomeCardCarousel(
+                      onBookNow: () {
+                        AppRouter.goDoctorSlots(context);
+                      },
+                    ),
                   const SizedBox(height: 20),
                   PatientQuickActionsRow(
                     onBookVideo: () {
                       AppRouter.goDoctorSlots(context);
                     },
                     onMessage: () {
-                      AppRouter.goChatConversation(context);
+                      if (upcoming != null && canChatOnAppointment(upcoming)) {
+                        AppRouter.goChatConversation(context, upcoming.id);
+                      } else {
+                        AppRouter.goPatientChatTab(context);
+                      }
                     },
                     onMyMedicines: () {
                       AppRouter.goPrescriptions(context);
