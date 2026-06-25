@@ -98,6 +98,7 @@ flutter:
     - assets/icon/iconSquare.png
     - assets/images/googleicon.avif
     - assets/images/EvcPlus.png
+    - assets/images/home_cards/
 
   fonts:
     - family: Poppins
