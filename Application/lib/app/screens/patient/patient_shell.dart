@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
+import '../../state/chat_provider.dart';
 import '../../../router/app_router.dart';
 import 'appointments_list_screen.dart';
 import 'messages_screen.dart';
@@ -59,6 +61,15 @@ class _PatientShellState extends State<PatientShell> {
           setState(() {
             _currentIndex = index;
           });
+          if (index == 2) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) {
+                return;
+              }
+              context.read<ChatProvider>().loadConversations();
+              context.read<AppointmentProvider>().loadMyAppointments();
+            });
+          }
         },
         onFabPressed: () {
           AppRouter.goChooseVisitType(context);
