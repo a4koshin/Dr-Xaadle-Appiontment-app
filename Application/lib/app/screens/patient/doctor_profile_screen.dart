@@ -8,8 +8,8 @@ import '../../state/doctor_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
-import '../../widgets/app_network_image.dart';
 import '../../../router/app_router.dart';
+import 'widgets/doctor_avatar.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
   const DoctorProfileScreen({super.key});
@@ -61,25 +61,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   child: AppErrorBox(message: doctorProvider.errorMessage!),
                 ),
               Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(60),
-                  child: doctor.avatarUrl != null && doctor.avatarUrl!.isNotEmpty
-                      ? AppNetworkImage(
-                          imageUrl: doctor.avatarUrl!,
-                          width: 120,
-                          height: 120,
-                          fit: BoxFit.cover,
-                        )
-                      : Container(
-                          width: 120,
-                          height: 120,
-                          color: AppColors.surfaceVariant,
-                          child: const Icon(
-                            AppIconly.person,
-                            size: 56,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
+                child: DoctorAvatar(
+                  name: doctor.fullName ?? 'Doctor',
+                  imageUrl: doctor.avatarUrl,
+                  size: 120,
+                  backgroundColor: AppColors.surfaceVariant,
                 ),
               ),
               const SizedBox(height: 16),
