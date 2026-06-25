@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app/config/app_config.dart';
 import 'app/design/app_theme.dart';
+import 'app/widgets/call_socket_listener.dart';
 import 'router/app_router.dart';
 
 class DrXaadleApp extends StatelessWidget {
@@ -16,6 +17,11 @@ class DrXaadleApp extends StatelessWidget {
       initialRoute: AppRoutes.splash,
       routes: AppRouter.routes,
       onGenerateRoute: AppRouter.onGenerateRoute,
+      builder: (context, child) {
+        return CallSocketListener(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }
