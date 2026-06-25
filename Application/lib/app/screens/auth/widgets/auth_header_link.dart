@@ -17,9 +17,9 @@ class AuthHeaderLink extends StatelessWidget {
   static TextStyle textStyle({Color? color}) {
     return AppTextStyles.label.copyWith(
       color: color ?? AppColors.navActive,
-      fontSize: 14,
+      fontSize: 13,
       height: 1.2,
-      letterSpacing: 0.1,
+      letterSpacing: 0,
     );
   }
 
@@ -29,10 +29,10 @@ class AuthHeaderLink extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: AppColors.navActive,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        overlayColor: AppColors.navActive.withValues(alpha: 0.14),
+        overlayColor: AppColors.navActive.withValues(alpha: 0.1),
       ),
       child: Text(label, style: textStyle()),
     );
