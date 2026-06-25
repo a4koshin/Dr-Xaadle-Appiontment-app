@@ -135,15 +135,22 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
                 ),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _resendCode,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: Text(
                   'Resend code',
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.primary,
+                    fontSize: 13,
                   ),
                 ),
               ),
