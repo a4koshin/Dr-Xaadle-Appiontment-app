@@ -29,7 +29,7 @@ class PatientQuickActionsRow extends StatelessWidget {
             color: AppColors.secondary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -82,55 +82,48 @@ class _QuickActionItem extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
 
-  static const _iconSize = 44.0;
-  static const _labelHeight = 16.0;
+  static const _iconSize = 48.0;
+  static const _labelHeight = 18.0;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: _iconSize,
-              height: _iconSize,
-              decoration: BoxDecoration(
-                color: AppColors.secondary,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.secondary.withValues(alpha: 0.8),
-                  width: 1,
-                ),
-              ),
-              child: Icon(
-                icon,
-                color: AppColors.textOnSecondary,
-                size: 22,
-              ),
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: _iconSize,
+            height: _iconSize,
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(14),
             ),
-            const SizedBox(height: 4),
-            SizedBox(
-              height: _labelHeight,
-              child: Center(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.secondary,
-                    height: 1.2,
-                    fontSize: 11,
-                  ),
+            child: Icon(
+              icon,
+              color: AppColors.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: _labelHeight,
+            child: Center(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.secondary,
+                  height: 1.1,
+                  fontSize: 12,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
