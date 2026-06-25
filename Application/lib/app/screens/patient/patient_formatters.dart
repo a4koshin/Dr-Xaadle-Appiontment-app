@@ -1,5 +1,10 @@
 import 'package:intl/intl.dart';
 
+import '../../models/appointment_model.dart';
+import '../../models/chat_conversation_model.dart';
+import '../../models/enums/appointment_status.dart';
+import '../../models/enums/payment_status.dart';
+
 /// Shared date/time formatting for patient screens.
 String formatAppointmentDateTime(DateTime dateTime) {
   return DateFormat('EEE, MMM d • HH:mm').format(dateTime);
@@ -107,6 +112,126 @@ String formatCountdownShort(int? milliseconds) {
 
   final hours = (totalMinutes / 60).ceil();
   return 'in $hours hr';
+}
+
+/// Chat is available once the doctor has approved the appointment.
+bool canChatOnAppointment(AppointmentModel appointment) {
+  return appointment.status == AppointmentStatus.approved;
+}
+
+/// Merges API conversations with approved appointments from the local list.
+List<ChatConversationModel> mergeChatConversations({
+  required List<ChatConversationModel> fromApi,
+  required List<AppointmentModel> appointments,
+}) {
+  final merged = <String, ChatConversationModel>{
+    for (final conversation in fromApi) conversation.appointmentId: conversation,
+  };
+
+  for (final appointment in appointments) {
+    if (!canChatOnAppointment(appointment)) {
+      continue;
+    }
+    merged.putIfAbsent(
+      appointment.id,
+      () => ChatConversationModel(
+        appointmentId: appointment.id,
+        scheduledAt: appointment.scheduledAt,
+        patientId: appointment.patientId,
+        patientName: appointment.patient?.fullName ?? 'Patient',
+      ),
+    );
+  }
+
+  final list = merged.values.toList();
+  list.sort((a, b) {
+    final aTime = a.lastMessageAt ?? a.scheduledAt;
+    final bTime = b.lastMessageAt ?? b.scheduledAt;
+    return bTime.compareTo(aTime);
+  });
+  return list;
+}
+
+/// Active pending appointment that is waiting for doctor approval.
+AppointmentModel? pendingChatAppointment(List<AppointmentModel> appointments) {
+  for (final appointment in appointments) {
+    if (appointment.status == AppointmentStatus.pending &&
+        isActivePatientAppointment(appointment)) {
+      return appointment;
+    }
+  }
+  return null;
+}
+
+/// Video calls require an approved appointment with successful payment.
+bool canJoinVideoCall(AppointmentModel appointment) {
+  if (appointment.status != AppointmentStatus.approved) {
+    return false;
+  }
+  final payment = appointment.payment;
+  return payment != null && payment.status == PaymentStatus.success;
+}
+
+/// Whether an appointment should appear as the patient's active home visit.
+bool isActivePatientAppointment(AppointmentModel appointment) {
+  if (appointment.status == AppointmentStatus.completed ||
+      appointment.status == AppointmentStatus.cancelled ||
+      appointment.status == AppointmentStatus.declined) {
+    return false;
+  }
+
+  if (appointment.status == AppointmentStatus.pending) {
+    // Pending bookings stay visible until the doctor acts, even after slot time.
+    final daysSinceSlot =
+        DateTime.now().difference(appointment.scheduledAt).inDays;
+    return daysSinceSlot <= 30;
+  }
+
+  // Approved: show future slots and same-day / recent visits (24h grace).
+  final diffMinutes =
+      appointment.scheduledAt.difference(DateTime.now()).inMinutes;
+  return diffMinutes >= -(24 * 60);
+}
+
+AppointmentModel? resolveUpcomingPatientAppointment({
+  AppointmentModel? fromHome,
+  required List<AppointmentModel> fromAppointments,
+}) {
+  final candidates = <AppointmentModel>{};
+
+  if (fromHome != null && isActivePatientAppointment(fromHome)) {
+    candidates.add(fromHome);
+  }
+
+  candidates.addAll(
+    fromAppointments.where(isActivePatientAppointment),
+  );
+
+  if (candidates.isEmpty) {
+    return null;
+  }
+
+  final sorted = candidates.toList()
+    ..sort((a, b) {
+      final aIsFuture = a.scheduledAt.isAfter(DateTime.now());
+      final bIsFuture = b.scheduledAt.isAfter(DateTime.now());
+
+      if (aIsFuture != bIsFuture) {
+        return aIsFuture ? -1 : 1;
+      }
+
+      if (aIsFuture) {
+        return a.scheduledAt.compareTo(b.scheduledAt);
+      }
+
+      return b.scheduledAt.compareTo(a.scheduledAt);
+    });
+
+  return sorted.first;
+}
+
+int? countdownMsForAppointment(AppointmentModel appointment) {
+  return appointment.scheduledAt.difference(DateTime.now()).inMilliseconds;
 }
 
 String initialsFromName(String name) {
