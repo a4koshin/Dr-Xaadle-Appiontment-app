@@ -13,11 +13,15 @@ export const callService = {
   ) => {
     const appt = await prisma.appointment.findUnique({
       where: { id: appointmentId },
+      include: { payment: true },
     });
 
     if (!appt) throw new Error("Appointment not found.");
     if (appt.status !== "APPROVED") {
       throw new Error("Appointment is not approved for calling.");
+    }
+    if (!appt.payment || appt.payment.status !== "SUCCESS") {
+      throw new Error("Payment must be completed before joining the call.");
     }
 
     if (requesterRole === "PATIENT" && appt.patientId !== requesterId) {
