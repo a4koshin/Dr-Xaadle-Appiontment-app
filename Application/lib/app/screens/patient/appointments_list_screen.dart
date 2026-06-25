@@ -12,6 +12,7 @@ import '../../state/doctor_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import 'patient_formatters.dart';
 import 'widgets/appointment_tile.dart';
 
 class AppointmentsListScreen extends StatefulWidget {
@@ -50,14 +51,7 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen> {
   }
 
   bool _isUpcoming(AppointmentModel appointment) {
-    if (appointment.status == AppointmentStatus.completed ||
-        appointment.status == AppointmentStatus.cancelled ||
-        appointment.status == AppointmentStatus.declined) {
-      return false;
-    }
-
-    final diff = appointment.scheduledAt.difference(DateTime.now()).inMinutes;
-    return diff >= -60;
+    return isActivePatientAppointment(appointment);
   }
 
   void _joinConsultation(AppointmentModel appointment) {
