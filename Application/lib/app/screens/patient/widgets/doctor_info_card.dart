@@ -4,7 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../models/doctor_model.dart';
-import '../../../widgets/app_network_image.dart';
+import 'doctor_avatar.dart';
 
 class DoctorInfoCard extends StatelessWidget {
   const DoctorInfoCard({
@@ -38,26 +38,13 @@ class DoctorInfoCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: doctor.avatarUrl != null && doctor.avatarUrl!.isNotEmpty
-                  ? AppNetworkImage(
-                      imageUrl: doctor.avatarUrl!,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      width: 72,
-                      height: 72,
-                      color: AppColors.surfaceVariant,
-                      child: const Icon(
-                        AppIconly.person,
-                        color: AppColors.textMuted,
-                        size: 36,
-                      ),
-                    ),
-            ),
+            DoctorAvatar(
+                name: doctor.fullName ?? 'Doctor',
+                imageUrl: doctor.avatarUrl,
+                size: 72,
+                backgroundColor: AppColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(12),
+              ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
