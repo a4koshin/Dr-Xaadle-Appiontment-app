@@ -142,36 +142,37 @@ class _SplashScreenState extends State<SplashScreen>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 148,
-                      height: 148,
+                      width: 112,
+                      height: 112,
                       alignment: Alignment.center,
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(32),
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(24),
                       ),
                       child: Image.asset(
                         _iconAsset,
                         fit: BoxFit.contain,
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 24),
                     Text(
                       AppConfig.appName,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.heading1.copyWith(
+                      style: AppTextStyles.heading2.copyWith(
                         color: AppColors.textOnSecondary,
-                        fontSize: 32,
+                        fontSize: 28,
+                        letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       _tagline,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.overline.copyWith(
-                        color: AppColors.textOnSecondary.withValues(alpha: 0.85),
-                        fontSize: 12,
-                        letterSpacing: 3,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.heroMuted,
+                        fontSize: 11,
+                        letterSpacing: 2.4,
                       ),
                     ),
                   ],
@@ -179,14 +180,14 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const Spacer(),
               const SizedBox(
-                width: 26,
-                height: 26,
+                width: 22,
+                height: 22,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.textOnSecondary,
+                  strokeWidth: 1.5,
+                  color: AppColors.heroMuted,
                 ),
               ),
-              const SizedBox(height: 56),
+              const SizedBox(height: 48),
             ],
           ),
         ),
