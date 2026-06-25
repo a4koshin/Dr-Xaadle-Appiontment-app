@@ -9,8 +9,8 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
-import 'patient_formatters.dart';
 import 'widgets/booking_flow_header.dart';
+import 'widgets/doctor_avatar.dart';
 
 enum _VisitType { video, chat }
 
@@ -93,6 +93,7 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
                           doctorName: doctorName,
                           specialization: specialization,
                           rating: rating,
+                          avatarUrl: doctor?.avatarUrl,
                         ),
                         const SizedBox(height: 24),
                         _VisitOptionTile(
@@ -146,11 +147,13 @@ class _DoctorSummaryCard extends StatelessWidget {
     required this.doctorName,
     required this.specialization,
     required this.rating,
+    this.avatarUrl,
   });
 
   final String doctorName;
   final String specialization;
   final double rating;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -162,15 +165,11 @@ class _DoctorSummaryCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
+          DoctorAvatar(
+            name: doctorName,
+            imageUrl: avatarUrl,
+            size: 48,
             backgroundColor: AppColors.primary,
-            child: Text(
-              initialsFromName(doctorName),
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.textOnPrimary,
-              ),
-            ),
           ),
           const SizedBox(width: 12),
           Expanded(
