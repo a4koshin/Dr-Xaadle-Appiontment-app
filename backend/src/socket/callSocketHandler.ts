@@ -14,7 +14,7 @@ export const initCallSocket = (io: Server): void => {
     });
 
     // Doctor → patient room
-    socket.on("initiate-call", (payload) => {
+    socket.on("initiate-call", async (payload) => {
       const {
         appointmentId,
         patientId,
@@ -31,6 +31,43 @@ export const initCallSocket = (io: Server): void => {
           patientId,
           appointmentId,
           socketId: socket.id,
+        });
+        return;
+      }
+
+      const appointment = await prisma.appointment.findUnique({
+        where: { id: appointmentId },
+        include: { payment: true },
+      });
+
+      if (!appointment) {
+        socket.emit("call-error", {
+          appointmentId,
+          message: "Appointment not found.",
+        });
+        return;
+      }
+
+      if (appointment.patientId !== patientId) {
+        socket.emit("call-error", {
+          appointmentId,
+          message: "Invalid patient for this appointment.",
+        });
+        return;
+      }
+
+      if (appointment.status !== "APPROVED") {
+        socket.emit("call-error", {
+          appointmentId,
+          message: "Appointment is not approved for calling.",
+        });
+        return;
+      }
+
+      if (!appointment.payment || appointment.payment.status !== "SUCCESS") {
+        socket.emit("call-error", {
+          appointmentId,
+          message: "Payment must be completed before starting a call.",
         });
         return;
       }
