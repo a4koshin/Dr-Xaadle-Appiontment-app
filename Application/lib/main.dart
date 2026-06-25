@@ -6,6 +6,7 @@ import 'app/services/api_client.dart';
 import 'app/services/appointment_service.dart';
 import 'app/services/auth_service.dart';
 import 'app/services/call_service.dart';
+import 'app/services/chat_service.dart';
 import 'app/services/doctor_service.dart';
 import 'app/services/google_sign_in_service.dart';
 import 'app/services/health_profile_service.dart';
@@ -15,11 +16,13 @@ import 'app/services/payment_preferences_service.dart';
 import 'app/services/payment_service.dart';
 import 'app/services/prescription_service.dart';
 import 'app/services/review_service.dart';
+import 'app/services/socket_service.dart';
 import 'app/services/token_storage_service.dart';
 import 'app/services/upload_service.dart';
 import 'app/state/appointment_provider.dart';
 import 'app/state/auth_provider.dart';
 import 'app/state/call_provider.dart';
+import 'app/state/chat_provider.dart';
 import 'app/state/doctor_home_provider.dart';
 import 'app/state/doctor_provider.dart';
 import 'app/state/notification_provider.dart';
@@ -48,6 +51,8 @@ void main() {
   final prescriptionService = PrescriptionService(apiClient: apiClient);
   final notificationService = NotificationService(apiClient: apiClient);
   final callService = CallService(apiClient: apiClient);
+  final chatService = ChatService(apiClient: apiClient);
+  final socketService = SocketService();
   final googleSignInService = GoogleSignInService();
 
   runApp(
@@ -73,6 +78,8 @@ void main() {
           create: (_) => UploadService(apiClient: apiClient),
         ),
         Provider<CallService>.value(value: callService),
+        Provider<ChatService>.value(value: chatService),
+        Provider<SocketService>.value(value: socketService),
         Provider<GoogleSignInService>.value(value: googleSignInService),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(
@@ -121,7 +128,16 @@ void main() {
           ),
         ),
         ChangeNotifierProvider<CallProvider>(
-          create: (_) => CallProvider(callService: callService),
+          create: (_) => CallProvider(
+            callService: callService,
+            socketService: socketService,
+          ),
+        ),
+        ChangeNotifierProvider<ChatProvider>(
+          create: (_) => ChatProvider(
+            chatService: chatService,
+            socketService: socketService,
+          ),
         ),
         ChangeNotifierProvider<ReviewProvider>(
           create: (context) => ReviewProvider(
