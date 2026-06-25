@@ -69,8 +69,9 @@ abstract final class AppRoutes {
   static const medicalProfile = '/profile/medical-profile';
   static const paymentMethods = '/profile/payment-methods';
   static const privacySecurity = '/profile/privacy-security';
-  static const chat = '/chat';
   static const reviews = '/reviews';
+
+  static String chatConversation(String appointmentId) => '/chat/$appointmentId';
 
   static String appointment(String id) => '/appointments/$id';
   static String paymentReceipt(String appointmentId) =>
@@ -104,7 +105,6 @@ abstract final class AppRouter {
         AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
         AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
         AppRoutes.privacySecurity: (_) => const PrivacySecurityScreen(),
-        AppRoutes.chat: (_) => const ChatConversationScreen(),
       };
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -186,6 +186,13 @@ abstract final class AppRouter {
     if (name.startsWith('/calls/')) {
       final appointmentId = name.substring('/calls/'.length);
       return _page(CallScreen(appointmentId: appointmentId));
+    }
+
+    if (name.startsWith('/chat/')) {
+      final appointmentId = name.substring('/chat/'.length);
+      if (appointmentId.isNotEmpty) {
+        return _page(ChatConversationScreen(appointmentId: appointmentId));
+      }
     }
 
     return null;
@@ -403,8 +410,13 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.privacySecurity);
   }
 
-  static void goChatConversation(BuildContext context) {
-    Navigator.of(context).pushNamed(AppRoutes.chat);
+  static void goChatConversation(
+    BuildContext context,
+    String appointmentId,
+  ) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.chatConversation(appointmentId),
+    );
   }
 
   static void goPatientChatTab(BuildContext context) {
