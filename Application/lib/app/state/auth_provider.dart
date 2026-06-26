@@ -259,6 +259,25 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> deleteAccount({String? password}) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      await authService.deleteAccount(password: password);
+      currentUser = null;
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> forgotPassword({required String email}) async {
     isLoading = true;
     errorMessage = null;
