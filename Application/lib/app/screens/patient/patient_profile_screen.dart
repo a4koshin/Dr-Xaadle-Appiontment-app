@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../design/app_fonts.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
@@ -8,6 +9,7 @@ import '../../state/auth_provider.dart';
 import '../../state/health_profile_provider.dart';
 import '../../state/payment_preferences_provider.dart';
 import '../../widgets/app_loading_spinner.dart';
+import '../../widgets/delete_account_helper.dart';
 import '../../widgets/logout_button.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
@@ -51,14 +53,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
         );
   }
 
-  String _paymentSubtitle(PaymentPreferencesProvider preferencesProvider) {
-    final phone = preferencesProvider.evcPlusPhone;
-    if (phone == null || phone.isEmpty) {
-      return 'EVC Plus';
-    }
-    return 'EVC Plus • ${formatDisplayPhone(phone)}';
-  }
-
   String _firstAllergy(String? allergies) {
     if (allergies == null || allergies.trim().isEmpty) {
       return '—';
@@ -67,143 +61,199 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     return first.isEmpty ? '—' : first;
   }
 
-  Future<void> _handleLogout() async {
+  Future<void> _logout(BuildContext context) async {
     final authProvider = context.read<AuthProvider>();
-    await authProvider.logout();
+    final success = await authProvider.logout();
 
-    if (!mounted) {
+    if (!context.mounted) {
       return;
     }
 
-    AppRouter.goLogin(context);
+    if (success) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) {
+          return;
+        }
+        AppRouter.goLogin(context);
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surfaceVariant,
-      body: SafeArea(
-        bottom: false,
-        child: Consumer3<AuthProvider, HealthProfileProvider,
-            PaymentPreferencesProvider>(
-          builder: (context, authProvider, healthProvider, paymentPrefs, child) {
-            final user = authProvider.currentUser;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-            if (user == null && authProvider.isLoading) {
-              return const AppLoadingSpinner(message: 'Loading profile...');
-            }
+    return ColoredBox(
+      color: AppColors.background,
+      child: Consumer3<AuthProvider, HealthProfileProvider,
+          PaymentPreferencesProvider>(
+        builder: (context, authProvider, healthProvider, paymentPrefs, child) {
+          final user = authProvider.currentUser;
 
-            if (user == null) {
-              return Center(
+          if (user == null && authProvider.isLoading) {
+            return const AppLoadingSpinner(message: 'Loading profile...');
+          }
+
+          if (user == null) {
+            return Center(
+              child: Text(
+                'Not logged in.',
+                style: AppTextStyles.bodySmall,
+              ),
+            );
+          }
+
+          final health = healthProvider.healthProfile;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: topInset),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: Text(
-                  'Not logged in.',
-                  style: AppTextStyles.bodySmall,
+                  'Profile',
+                  style: AppTextStyles.heading2.copyWith(
+                    color: AppColors.secondary,
+                    fontSize: 22,
+                    fontWeight: AppFonts.light,
+                  ),
                 ),
-              );
-            }
-
-            final health = healthProvider.healthProfile;
-
-            return RefreshIndicator(
-              onRefresh: _loadProfile,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-                children: [
-                  Text(
-                    'Profile',
-                    style: AppTextStyles.heading3.copyWith(
-                      color: AppColors.secondary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  PatientProfileSummaryCard(
-                    fullName: user.fullName,
-                    patientId: formatPatientDisplayId(user.id),
-                    metaLine: formatProfileMetaLine(
-                      age: health?.age,
-                      phone: user.phone,
-                    ),
-                    bloodType: health?.bloodType,
-                    weightLabel: health?.weight,
-                    allergy: _firstAllergy(health?.allergies),
-                    onEditTap: () {
-                      AppRouter.goPersonalInformation(context);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  PatientProfileMenuCard(
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _loadProfile,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(20, 20, 20, 100 + bottomInset),
                     children: [
-                      PatientProfileMenuTile(
-                        icon: AppIconly.person,
-                        title: 'Personal information',
-                        subtitle: 'Name, age, contact',
-                        onTap: () {
+                      PatientProfileSummaryCard(
+                        fullName: user.fullName,
+                        metaLine: formatProfileMetaLine(
+                          age: health?.age,
+                          phone: user.phone,
+                        ),
+                        patientDisplayId: formatPatientDisplayId(user.id),
+                        bloodType: health?.bloodType,
+                        weightLabel: health?.weight,
+                        allergy: _firstAllergy(health?.allergies),
+                        onEditTap: () {
                           AppRouter.goPersonalInformation(context);
                         },
                       ),
-                      PatientProfileMenuTile(
+                      const _SectionHeader(label: 'ACCOUNT'),
+                      _ProfileMenuRow(
+                        icon: AppIconly.person,
+                        title: 'Personal information',
+                        subtitle: 'Name, age, contact',
+                        onTap: () => AppRouter.goPersonalInformation(context),
+                      ),
+                      _ProfileMenuRow(
                         icon: AppIconly.heart,
                         title: 'Medical profile',
-                        subtitle: 'Vitals, conditions, allergies, blood type',
-                        onTap: () {
-                          AppRouter.goMedicalProfile(context);
-                        },
+                        subtitle: 'Health history & allergies',
+                        onTap: () => AppRouter.goMedicalProfile(context),
                       ),
-                      PatientProfileMenuTile(
+                      _ProfileMenuRow(
                         icon: AppIconly.wallet,
                         title: 'Payment methods',
-                        subtitle: _paymentSubtitle(paymentPrefs),
-                        onTap: () {
-                          AppRouter.goPaymentMethods(context);
-                        },
+                        subtitle: 'Cards & mobile money',
+                        onTap: () => AppRouter.goPaymentMethods(context),
                       ),
-                      PatientProfileMenuTile(
+                      _ProfileMenuRow(
                         icon: AppIconly.medicines,
-                        title: 'My medicines',
-                        subtitle: 'Active prescriptions',
-                        onTap: () {
-                          AppRouter.goPrescriptions(context);
-                        },
-                        showDivider: false,
+                        title: 'Prescriptions',
+                        subtitle: 'Active & past scripts',
+                        onTap: () => AppRouter.goPrescriptions(context),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  PatientProfileMenuCard(
-                    children: [
-                      PatientProfileMenuTile(
+                      const _SectionHeader(label: 'SETTINGS'),
+                      _ProfileMenuRow(
                         icon: AppIconly.notification,
                         title: 'Notifications',
-                        onTap: () {
-                          AppRouter.goNotifications(context);
-                        },
+                        subtitle: 'Appointments & updates',
+                        onTap: () => AppRouter.goNotifications(context),
                       ),
-                      PatientProfileMenuTile(
+                      _ProfileMenuRow(
                         icon: AppIconly.shield,
                         title: 'Privacy & security',
-                        onTap: () {
-                          AppRouter.goPrivacySecurity(context);
-                        },
+                        subtitle: 'Password & data',
+                        onTap: () => AppRouter.goPrivacySecurity(context),
                       ),
-                      PatientProfileMenuTile(
-                        icon: AppIconly.info,
-                        title: 'Help & support',
-                        onTap: () {},
-                        showDivider: false,
+                      _ProfileMenuRow(
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Delete account',
+                        subtitle: 'Permanently remove your data',
+                        destructive: true,
+                        onTap: () => DeleteAccountHelper.run(context),
+                      ),
+                      const SizedBox(height: 28),
+                      LogoutButton(
+                        isLoading: authProvider.isLoading,
+                        onLogout: () => _logout(context),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  LogoutButton(
-                    isLoading: authProvider.isLoading,
-                    onLogout: _handleLogout,
-                  ),
-                ],
+                ),
               ),
-            );
-          },
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 8),
+      child: Text(
+        label,
+        style: AppTextStyles.overline.copyWith(
+          color: AppColors.textMuted,
+          fontSize: 11,
+          fontWeight: AppFonts.light,
+          letterSpacing: 0.8,
         ),
       ),
+    );
+  }
+}
+
+class _ProfileMenuRow extends StatelessWidget {
+  const _ProfileMenuRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    return PatientProfileMenuTile(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      showDivider: false,
+      showChevron: !destructive,
+      iconBackgroundColor:
+          destructive ? AppColors.errorLight : AppColors.primaryLight,
+      iconColor: destructive ? AppColors.error : AppColors.primary,
+      titleColor: destructive ? AppColors.error : AppColors.secondary,
+      onTap: onTap,
     );
   }
 }
