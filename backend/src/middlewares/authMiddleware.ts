@@ -34,6 +34,18 @@ export const authMiddleware = async (
       role: "ADMIN" | "DOCTOR" | "PATIENT";
     };
 
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { deletedAt: true },
+    });
+
+    if (!user || user.deletedAt) {
+      return res.status(401).json({
+        success: false,
+        message: "Account has been deleted. Please log in again.",
+      });
+    }
+
     req.user = decoded;
     (req as Request & { token?: string }).token = token;
 
