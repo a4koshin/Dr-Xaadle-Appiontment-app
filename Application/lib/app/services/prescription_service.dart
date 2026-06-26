@@ -9,7 +9,7 @@ import 'api_response_parser.dart';
 
 /// Prescription API calls.
 class PrescriptionService {
-  PrescriptionService({required ApiClient apiClient}) : _apiClient = apiClient;
+  PrescriptionService({required this._apiClient});
 
   final ApiClient _apiClient;
 
