@@ -14,6 +14,7 @@ import {
   LogoutSchema,
   GoogleAuthSchema,
   UpdateProfileSchema,
+  DeleteAccountSchema,
 } from "../services/userService";
 
 const router = Router();
@@ -51,6 +52,12 @@ router.patch(
   authMiddleware,
   validate(UpdateProfileSchema),
   authController.updateProfile,
+);
+router.delete(
+  "/me",
+  authMiddleware,
+  validate(DeleteAccountSchema),
+  authController.deleteAccount,
 );
 router.patch("/fcm-token", authMiddleware, validate(FcmTokenSchema), authController.updateFcmToken);
 router.post("/forgot-password", authRateLimit, validate(ForgotPasswordSchema), authController.forgotPassword);
