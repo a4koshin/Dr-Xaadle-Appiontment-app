@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../design/app_fonts.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
@@ -12,6 +13,8 @@ class PatientProfileMenuTile extends StatelessWidget {
     this.subtitle,
     required this.onTap,
     this.showDivider = true,
+    this.fullWidthDivider = false,
+    this.minimal = false,
     this.showChevron = true,
     this.iconBackgroundColor = AppColors.primaryLight,
     this.iconColor = AppColors.primary,
@@ -24,6 +27,8 @@ class PatientProfileMenuTile extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
   final bool showDivider;
+  final bool fullWidthDivider;
+  final bool minimal;
   final bool showChevron;
   final Color iconBackgroundColor;
   final Color iconColor;
@@ -37,31 +42,43 @@ class PatientProfileMenuTile extends StatelessWidget {
         InkWell(
           onTap: isLoading ? null : onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: EdgeInsets.symmetric(
+              horizontal: fullWidthDivider ? 20 : 0,
+              vertical: minimal ? 14 : 12,
+            ),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: iconBackgroundColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
+                if (minimal)
+                  Icon(
                     icon,
-                    color: iconColor,
+                    color: AppColors.textSecondary,
                     size: 20,
+                  )
+                else
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: iconBackgroundColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: iconColor,
+                      size: 20,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 14),
+                SizedBox(width: minimal ? 16 : 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         title,
-                        style: AppTextStyles.label.copyWith(
+                        style: AppTextStyles.body.copyWith(
                           color: titleColor,
+                          fontSize: 15,
+                          fontWeight: AppFonts.light,
                         ),
                       ),
                       if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -70,6 +87,7 @@ class PatientProfileMenuTile extends StatelessWidget {
                           subtitle!,
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textMuted,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -86,21 +104,21 @@ class PatientProfileMenuTile extends StatelessWidget {
                     ),
                   )
                 else if (showChevron)
-                  const Icon(
+                  Icon(
                     AppIconly.chevronRight,
                     color: AppColors.textMuted,
-                    size: 18,
+                    size: minimal ? 16 : 18,
                   ),
               ],
             ),
           ),
         ),
         if (showDivider)
-          const Divider(
+          Divider(
             height: 1,
             thickness: 1,
-            indent: 70,
-            endIndent: 16,
+            indent: fullWidthDivider ? 0 : 70,
+            endIndent: fullWidthDivider ? 0 : 16,
             color: AppColors.border,
           ),
       ],
