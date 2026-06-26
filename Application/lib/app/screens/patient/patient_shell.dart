@@ -49,7 +49,7 @@ class _PatientShellState extends State<PatientShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceVariant,
+      backgroundColor: AppColors.background,
       extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
