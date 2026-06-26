@@ -5,7 +5,7 @@ import '../models/chat_message_model.dart';
 
 /// Chat REST API: conversations and message history.
 class ChatService {
-  ChatService({required ApiClient apiClient}) : apiClient = apiClient;
+  ChatService({required this.apiClient});
 
   final ApiClient apiClient;
 
