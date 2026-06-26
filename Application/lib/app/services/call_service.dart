@@ -3,7 +3,7 @@ import 'api_response_parser.dart';
 
 /// Call API calls: Agora token and end call.
 class CallService {
-  CallService({required ApiClient apiClient}) : apiClient = apiClient;
+  CallService({required this.apiClient});
 
   final ApiClient apiClient;
 
