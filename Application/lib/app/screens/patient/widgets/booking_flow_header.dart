@@ -26,7 +26,7 @@ class BookingFlowHeader extends StatelessWidget {
         Row(
           children: [
             Material(
-              color: AppColors.surfaceVariant,
+              color: AppColors.fieldFill,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
