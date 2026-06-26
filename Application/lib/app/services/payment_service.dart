@@ -4,7 +4,7 @@ import 'api_response_parser.dart';
 
 /// Payment API calls.
 class PaymentService {
-  PaymentService({required ApiClient apiClient}) : _apiClient = apiClient;
+  PaymentService({required this._apiClient});
 
   final ApiClient _apiClient;
 
