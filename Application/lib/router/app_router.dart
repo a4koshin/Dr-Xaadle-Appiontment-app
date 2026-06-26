@@ -219,11 +219,15 @@ abstract final class AppRouter {
   // --- Navigation helpers (use these instead of Navigator.pushNamed directly) ---
 
   static void goLogin(BuildContext context, {bool replace = true}) {
+    final navigator = Navigator.of(context, rootNavigator: true);
     if (replace) {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.authLogin);
+      navigator.pushNamedAndRemoveUntil(
+        AppRoutes.authLogin,
+        (route) => false,
+      );
       return;
     }
-    Navigator.of(context).pushNamed(AppRoutes.authLogin);
+    navigator.pushNamed(AppRoutes.authLogin);
   }
 
   static void goRegister(BuildContext context) {
