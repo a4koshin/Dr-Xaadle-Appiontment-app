@@ -99,7 +99,7 @@ class _ErrorPlaceholder extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
+        color: AppColors.fieldFill,
         borderRadius: borderRadius ?? BorderRadius.circular(8),
       ),
       child: Icon(icon, color: AppColors.textMuted, size: 32),
