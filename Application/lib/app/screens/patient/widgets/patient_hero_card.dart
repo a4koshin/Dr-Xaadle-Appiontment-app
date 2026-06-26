@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
@@ -7,11 +9,10 @@ import '../../../models/appointment_model.dart';
 import '../patient_formatters.dart';
 import 'doctor_avatar.dart';
 
-class PatientHeroCard extends StatelessWidget {
+class PatientHeroCard extends StatefulWidget {
   const PatientHeroCard({
     super.key,
     required this.appointment,
-    this.countdownMs,
     required this.doctorName,
     required this.doctorInitials,
     this.doctorAvatarUrl,
@@ -19,11 +20,33 @@ class PatientHeroCard extends StatelessWidget {
   });
 
   final AppointmentModel appointment;
-  final int? countdownMs;
   final String doctorName;
   final String doctorInitials;
   final String? doctorAvatarUrl;
   final VoidCallback? onJoinConsultation;
+
+  @override
+  State<PatientHeroCard> createState() => _PatientHeroCardState();
+}
+
+class _PatientHeroCardState extends State<PatientHeroCard> {
+  Timer? _countdownTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,12 +74,11 @@ class PatientHeroCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(14),
             child: _UpcomingContent(
-              appointment: appointment,
-              countdownMs: countdownMs,
-              doctorName: doctorName,
-              doctorInitials: doctorInitials,
-              doctorAvatarUrl: doctorAvatarUrl,
-              onJoinConsultation: onJoinConsultation,
+              appointment: widget.appointment,
+              doctorName: widget.doctorName,
+              doctorInitials: widget.doctorInitials,
+              doctorAvatarUrl: widget.doctorAvatarUrl,
+              onJoinConsultation: widget.onJoinConsultation,
             ),
           ),
         ],
@@ -71,7 +93,6 @@ class _UpcomingContent extends StatelessWidget {
     required this.doctorName,
     required this.doctorInitials,
     this.doctorAvatarUrl,
-    this.countdownMs,
     this.onJoinConsultation,
   });
 
@@ -79,7 +100,6 @@ class _UpcomingContent extends StatelessWidget {
   final String doctorName;
   final String doctorInitials;
   final String? doctorAvatarUrl;
-  final int? countdownMs;
   final VoidCallback? onJoinConsultation;
 
   @override
@@ -87,6 +107,7 @@ class _UpcomingContent extends StatelessWidget {
     final visitTitle = appointment.symptoms.trim().isNotEmpty
         ? appointment.symptoms.trim()
         : 'Follow-up consultation';
+    final countdownMs = countdownMsForAppointment(appointment);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,12 +180,12 @@ class _UpcomingContent extends StatelessWidget {
           children: [
             _ScheduleItem(
               icon: AppIconly.calendar,
-              label: formatScheduleDayLabel(appointment.scheduledAt),
+              label: formatAppointmentBookedDay(appointment.scheduledAt),
             ),
             const SizedBox(width: 16),
             _ScheduleItem(
               icon: AppIconly.time,
-              label: formatHeroTime(appointment.scheduledAt),
+              label: formatAppointmentBookedTime(appointment.scheduledAt),
             ),
           ],
         ),
