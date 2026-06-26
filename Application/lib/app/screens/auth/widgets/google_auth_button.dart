@@ -57,7 +57,7 @@ class GoogleAuthButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.surfaceVariant,
+          backgroundColor: AppColors.fieldFill,
           side: BorderSide.none,
           elevation: 0,
           shadowColor: Colors.transparent,
