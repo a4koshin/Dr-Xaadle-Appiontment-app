@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import prisma from '../config/prisma';
 import { env } from '../config/env';
-import { hashPassword } from '../lib/password';
+import { hashPassword, comparePassword } from '../lib/password';
 import { generateToken, generateRefreshToken, generatePhoneVerificationToken, verifyPhoneVerificationToken } from '../lib/jwt';
 import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
 import { sendPhoneOtpSms, generateOtpCode, isDevelopmentOtpAcceptable } from '../lib/sms';
@@ -76,6 +76,13 @@ export const UpdateProfileSchema = z.object({
   email: z.union([z.string().email(), z.literal('')]).optional(),
 });
 
+export const DeleteAccountSchema = z.object({
+  confirm: z.literal(true, {
+    message: 'Account deletion must be confirmed.',
+  }),
+  password: z.string().min(1).optional(),
+});
+
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 export type SendPhoneOtpInput = z.infer<typeof SendPhoneOtpSchema>;
 export type VerifyPhoneOtpInput = z.infer<typeof VerifyPhoneOtpSchema>;
@@ -87,7 +94,7 @@ const findUserForLogin = async (phone: string) => {
   const variants = phoneLookupVariants(phone);
 
   return prisma.user.findFirst({
-    where: { phone: { in: variants } },
+    where: { phone: { in: variants }, deletedAt: null },
     include: {
       doctorProfile: {
         select: {
@@ -109,7 +116,7 @@ const findUserForLogin = async (phone: string) => {
 const findUserByPhone = async (phone: string) => {
   const variants = phoneLookupVariants(phone);
   return prisma.user.findFirst({
-    where: { phone: { in: variants } },
+    where: { phone: { in: variants }, deletedAt: null },
   });
 };
 
@@ -137,6 +144,34 @@ const issueAuthTokens = async (user: { id: string; role: Role; phone: string }) 
   ]);
 
   return { accessToken, refreshToken };
+};
+
+const revokeUserSessions = async (
+  userId: string,
+  accessToken?: string,
+  refreshToken?: string,
+  logoutAll?: boolean,
+) => {
+  const tokensToBlacklist = new Set<string>();
+  if (accessToken) tokensToBlacklist.add(accessToken);
+
+  if (logoutAll) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { lastToken: true },
+    });
+    if (user?.lastToken) tokensToBlacklist.add(user.lastToken);
+    await prisma.refreshToken.deleteMany({ where: { userId } });
+  } else if (refreshToken) {
+    await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+  }
+
+  if (tokensToBlacklist.size > 0) {
+    await prisma.tokenBlacklist.createMany({
+      data: [...tokensToBlacklist].map((token) => ({ userId, token })),
+      skipDuplicates: true,
+    });
+  }
 };
 
 export const authService = {
@@ -229,6 +264,7 @@ export const authService = {
 
     const existing = await prisma.user.findFirst({
       where: {
+        deletedAt: null,
         OR: [
           { phone: { in: phoneLookupVariants(normalizedPhone) } },
           { email: data.email },
@@ -271,37 +307,21 @@ export const authService = {
     refreshToken?: string,
     logoutAll?: boolean,
   ) => {
-    const tokensToBlacklist = new Set<string>();
-    if (accessToken) tokensToBlacklist.add(accessToken);
-
-    if (logoutAll) {
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { lastToken: true },
-      });
-      if (user?.lastToken) tokensToBlacklist.add(user.lastToken);
-      await prisma.refreshToken.deleteMany({ where: { userId } });
-    } else if (refreshToken) {
-      await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
-    }
-
-    if (tokensToBlacklist.size > 0) {
-      await prisma.tokenBlacklist.createMany({
-        data: [...tokensToBlacklist].map((token) => ({ userId, token })),
-        skipDuplicates: true,
-      });
-    }
-
+    await revokeUserSessions(userId, accessToken, refreshToken, logoutAll);
     return null;
   },
 
   refreshAccessToken: async (refreshToken: string) => {
     const stored = await prisma.refreshToken.findUnique({
       where: { token: refreshToken },
-      include: { user: { select: { id: true, role: true, phone: true } } },
+      include: { user: { select: { id: true, role: true, phone: true, deletedAt: true } } },
     });
 
     if (!stored) throw new Error('Invalid refresh token.');
+    if (stored.user.deletedAt) {
+      await prisma.refreshToken.delete({ where: { id: stored.id } });
+      throw new Error('Account has been deleted. Please register again.');
+    }
     if (stored.expiresAt < new Date()) {
       await prisma.refreshToken.delete({ where: { id: stored.id } });
       throw new Error('Refresh token expired. Please log in again.');
@@ -334,6 +354,7 @@ export const authService = {
         email: true,
         role: true,
         fcmToken: true,
+        deletedAt: true,
         createdAt: true,
         updatedAt: true,
         doctorProfile: {
@@ -342,8 +363,9 @@ export const authService = {
       },
     });
 
-    if (!user) throw new Error('User not found.');
-    return user;
+    if (!user || user.deletedAt) throw new Error('User not found.');
+    const { deletedAt: _deletedAt, ...safeUser } = user;
+    return safeUser;
   },
 
   updateFcmToken: async (userId: string, fcmToken: string) => {
@@ -355,11 +377,18 @@ export const authService = {
   },
 
   updateProfile: async (userId: string, data: UpdateProfileInput) => {
+    const current = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { deletedAt: true },
+    });
+    if (!current || current.deletedAt) throw new Error('User not found.');
+
     const normalizedPhone = normalizePhone(data.phone);
     const phoneTaken = await prisma.user.findFirst({
       where: {
         phone: { in: phoneLookupVariants(normalizedPhone) },
         id: { not: userId },
+        deletedAt: null,
       },
     });
     if (phoneTaken) throw new Error('Phone number already in use.');
@@ -367,7 +396,7 @@ export const authService = {
     const email = data.email?.trim() || null;
     if (email) {
       const emailTaken = await prisma.user.findFirst({
-        where: { email, id: { not: userId } },
+        where: { email, id: { not: userId }, deletedAt: null },
       });
       if (emailTaken) throw new Error('Email already in use.');
     }
@@ -470,8 +499,8 @@ export const authService = {
     const email = payload.email.toLowerCase();
     const fullName = payload.name?.trim() || email.split('@')[0];
 
-    let user = await prisma.user.findUnique({
-      where: { email },
+    let user = await prisma.user.findFirst({
+      where: { email, deletedAt: null },
       include: {
         doctorProfile: {
           select: {
@@ -551,5 +580,101 @@ export const authService = {
       refreshToken,
       isNewUser,
     };
+  },
+
+  deleteAccount: async (
+    userId: string,
+    data: { confirm: true; password?: string },
+    accessToken?: string,
+    refreshToken?: string,
+  ) => {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        doctorProfile: { select: { id: true } },
+      },
+    });
+
+    if (!user || user.deletedAt) {
+      throw new Error('User not found.');
+    }
+
+    const hasEmailLogin =
+      user.email != null &&
+      user.email.trim().length > 0 &&
+      !user.phone.startsWith('google_');
+
+    if (hasEmailLogin) {
+      if (!data.password) {
+        throw new Error('Password is required to delete your account.');
+      }
+      const validPassword = await comparePassword(data.password, user.password);
+      if (!validPassword) {
+        throw new Error('Incorrect password.');
+      }
+    }
+
+    const activeAppointments = await prisma.appointment.count({
+      where: {
+        patientId: userId,
+        status: { in: ['PENDING', 'APPROVED'] },
+        scheduledAt: { gt: new Date() },
+      },
+    });
+
+    if (activeAppointments > 0) {
+      throw new Error(
+        'Cancel your upcoming appointments before deleting your account.',
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.appointment.updateMany({
+        where: {
+          patientId: userId,
+          status: { in: ['PENDING', 'APPROVED'] },
+        },
+        data: { status: 'CANCELLED' },
+      });
+
+      if (user.doctorProfile) {
+        await tx.availability.updateMany({
+          where: { doctorId: user.doctorProfile.id },
+          data: { isActive: false },
+        });
+        await tx.doctorProfile.update({
+          where: { id: user.doctorProfile.id },
+          data: {
+            bio: null,
+            avatarUrl: null,
+          },
+        });
+      }
+
+      await tx.patientHealthProfile.deleteMany({ where: { userId } });
+      await tx.slotWaitlist.deleteMany({ where: { patientId: userId } });
+      await tx.notification.deleteMany({ where: { userId } });
+
+      const anonymizedPassword = await hashPassword(
+        crypto.randomBytes(32).toString('hex'),
+      );
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          deletedAt: new Date(),
+          fullName: 'Deleted User',
+          phone: `deleted_${userId}`,
+          email: `deleted_${userId}@deleted.local`,
+          password: anonymizedPassword,
+          fcmToken: null,
+          lastToken: null,
+        },
+      });
+    });
+
+    await revokeUserSessions(userId, accessToken, refreshToken, true);
+
+    return { message: 'Account deleted successfully.' };
   },
 };
