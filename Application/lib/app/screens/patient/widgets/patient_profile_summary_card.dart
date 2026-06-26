@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../design/app_fonts.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
@@ -9,8 +10,8 @@ class PatientProfileSummaryCard extends StatelessWidget {
   const PatientProfileSummaryCard({
     super.key,
     required this.fullName,
-    required this.patientId,
     required this.metaLine,
+    required this.patientDisplayId,
     this.bloodType,
     this.weightLabel,
     this.allergy,
@@ -18,8 +19,8 @@ class PatientProfileSummaryCard extends StatelessWidget {
   });
 
   final String fullName;
-  final String patientId;
   final String metaLine;
+  final String patientDisplayId;
   final String? bloodType;
   final String? weightLabel;
   final String? allergy;
@@ -27,141 +28,185 @@ class PatientProfileSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: AppColors.primary,
-                child: Text(
-                  initialsFromName(fullName),
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColors.textOnPrimary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: AppColors.primary,
+              child: Text(
+                initialsFromName(fullName),
+                style: AppTextStyles.label.copyWith(
+                  color: AppColors.textOnPrimary,
+                  fontSize: 16,
+                  fontWeight: AppFonts.light,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          fullName,
+                          style: AppTextStyles.bodyLarge.copyWith(
+                            color: AppColors.secondary,
+                            fontSize: 17,
+                            fontWeight: AppFonts.light,
+                          ),
+                        ),
+                      ),
+                      if (onEditTap != null) ...[
+                        const SizedBox(width: 8),
+                        _EditButton(onTap: onEditTap!),
+                      ],
+                    ],
                   ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      fullName,
-                      style: AppTextStyles.heading4.copyWith(
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      metaLine,
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'ID $patientId',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textMuted,
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Material(
-                color: AppColors.surfaceVariant,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: const BorderSide(color: AppColors.border),
-                ),
-                child: InkWell(
-                  onTap: onEditTap,
-                  borderRadius: BorderRadius.circular(10),
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      AppIconly.edit,
-                      color: AppColors.secondary,
-                      size: 18,
+                  const SizedBox(height: 4),
+                  Text(
+                    metaLine,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'ID $patientDisplayId',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _StatsRow(
+          bloodType: bloodType?.isNotEmpty == true ? bloodType! : '—',
+          weight: weightLabel?.isNotEmpty == true ? weightLabel! : '—',
+          allergy: allergy?.isNotEmpty == true ? allergy! : '—',
+        ),
+      ],
+    );
+  }
+}
+
+class _EditButton extends StatelessWidget {
+  const _EditButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.fieldFill,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: const SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(
+            AppIconly.edit,
+            size: 16,
+            color: AppColors.textSecondary,
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _StatBox(
-                  value: bloodType ?? '—',
-                  label: 'Blood',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatBox(
-                  value: weightLabel ?? '—',
-                  label: 'Weight',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatBox(
-                  value: allergy ?? '—',
-                  label: 'Allergy',
-                  maxLines: 1,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _StatBox extends StatelessWidget {
-  const _StatBox({
-    required this.value,
-    required this.label,
-    this.maxLines = 2,
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({
+    required this.bloodType,
+    required this.weight,
+    required this.allergy,
   });
 
-  final String value;
-  final String label;
-  final int maxLines;
+  final String bloodType;
+  final String weight;
+  final String allergy;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: AppColors.border),
+          bottom: BorderSide(color: AppColors.border),
+        ),
       ),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _StatColumn(value: bloodType, label: 'Blood type'),
+            ),
+            const _VerticalRule(),
+            Expanded(
+              child: _StatColumn(value: weight, label: 'Weight'),
+            ),
+            const _VerticalRule(),
+            Expanded(
+              child: _StatColumn(value: allergy, label: 'Allergy'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VerticalRule extends StatelessWidget {
+  const _VerticalRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      color: AppColors.border,
+    );
+  }
+}
+
+class _StatColumn extends StatelessWidget {
+  const _StatColumn({
+    required this.value,
+    required this.label,
+  });
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         children: [
           Text(
             value,
-            maxLines: maxLines,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: AppTextStyles.label.copyWith(
+            style: AppTextStyles.body.copyWith(
               color: AppColors.secondary,
-              fontSize: 13,
+              fontSize: 15,
+              fontWeight: AppFonts.light,
             ),
           ),
           const SizedBox(height: 4),
@@ -169,7 +214,7 @@ class _StatBox extends StatelessWidget {
             label,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textMuted,
-              fontSize: 11,
+              fontSize: 12,
             ),
           ),
         ],
