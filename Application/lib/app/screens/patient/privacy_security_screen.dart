@@ -6,6 +6,7 @@ import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/auth_provider.dart';
 import '../../widgets/app_confirm_dialog.dart';
+import '../../widgets/delete_account_helper.dart';
 import '../../../router/app_router.dart';
 import 'widgets/patient_profile_menu_tile.dart';
 
@@ -33,7 +34,12 @@ class PrivacySecurityScreen extends StatelessWidget {
     }
 
     if (success) {
-      AppRouter.goLogin(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) {
+          return;
+        }
+        AppRouter.goLogin(context);
+      });
     } else if (authProvider.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(authProvider.errorMessage!)),
@@ -44,7 +50,7 @@ class PrivacySecurityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceVariant,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,7 +136,17 @@ class PrivacySecurityScreen extends StatelessWidget {
                               title: 'Log out all devices',
                               subtitle: 'Sign out everywhere',
                               onTap: () => _logoutAllDevices(context),
+                            ),
+                            PatientProfileMenuTile(
+                              icon: Icons.delete_outline_rounded,
+                              title: 'Delete account',
+                              subtitle: 'Permanently remove your data',
+                              iconBackgroundColor: AppColors.errorLight,
+                              iconColor: AppColors.error,
+                              titleColor: AppColors.error,
+                              showChevron: false,
                               showDivider: false,
+                              onTap: () => DeleteAccountHelper.run(context),
                             ),
                           ],
                         ),
