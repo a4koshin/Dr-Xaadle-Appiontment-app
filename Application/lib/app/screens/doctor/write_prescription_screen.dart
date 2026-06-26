@@ -179,7 +179,7 @@ class _WritePrescriptionScreenState extends State<WritePrescriptionScreen> {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceVariant,
+                            color: AppColors.fieldFill,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
