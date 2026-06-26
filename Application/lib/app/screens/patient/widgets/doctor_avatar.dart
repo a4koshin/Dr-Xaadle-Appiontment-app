@@ -104,13 +104,13 @@ class _AvatarImage extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          placeholder: (_, __) => _InitialsAvatar(
+          placeholder: (_, _) => _InitialsAvatar(
             size: size,
             initials: initials,
             backgroundColor: backgroundColor,
             borderRadius: borderRadius,
           ),
-          errorWidget: (_, __, ___) => _InitialsAvatar(
+          errorWidget: (_, _, _) => _InitialsAvatar(
             size: size,
             initials: initials,
             backgroundColor: backgroundColor,
