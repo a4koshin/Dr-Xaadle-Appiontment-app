@@ -324,7 +324,7 @@ class _SelectDayEmptyState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: const BoxDecoration(
-              color: AppColors.surfaceVariant,
+              color: AppColors.fieldFill,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -477,7 +477,7 @@ class _TimeSlotChip extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: !isAvailable
-              ? AppColors.surfaceVariant
+              ? AppColors.fieldFill
               : isSelected
                   ? AppColors.primary
                   : AppColors.surface,
