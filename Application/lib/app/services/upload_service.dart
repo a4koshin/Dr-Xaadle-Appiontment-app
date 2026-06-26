@@ -5,7 +5,7 @@ import 'api_response_parser.dart';
 
 /// Upload API calls (Cloudinary via backend).
 class UploadService {
-  UploadService({required ApiClient apiClient}) : _apiClient = apiClient;
+  UploadService({required this._apiClient});
 
   final ApiClient _apiClient;
 
