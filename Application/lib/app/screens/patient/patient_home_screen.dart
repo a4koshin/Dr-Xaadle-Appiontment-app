@@ -29,7 +29,7 @@ class PatientHomeScreen extends StatefulWidget {
 }
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
-  bool _prescriptionsVisible = true;
+  bool _prescriptionsVisible = false;
 
   @override
   void initState() {
@@ -103,12 +103,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 fromHome: homeProvider.upcomingAppointment,
                 fromAppointments: appointmentProvider.appointments,
               );
-              final countdownMs = upcoming != null
-                  ? (homeProvider.upcomingAppointment?.id == upcoming.id
-                      ? homeProvider.countdownMs
-                      : null) ??
-                      countdownMsForAppointment(upcoming)
-                  : null;
               final lastPrescription = homeProvider.lastPrescription;
               final fullName =
                   authProvider.currentUser?.fullName ?? 'Patient';
@@ -133,7 +127,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   if (upcoming != null)
                     PatientHeroCard(
                       appointment: upcoming,
-                      countdownMs: countdownMs,
                       doctorName: doctorName,
                       doctorInitials: initialsFromName(doctorName),
                       doctorAvatarUrl:
