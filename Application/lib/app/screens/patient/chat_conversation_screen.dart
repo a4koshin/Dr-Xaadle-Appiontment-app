@@ -427,7 +427,7 @@ class _ChatInputBar extends StatelessWidget {
                   fontSize: 14,
                 ),
                 filled: true,
-                fillColor: AppColors.surfaceVariant,
+                fillColor: AppColors.fieldFill,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
