@@ -4,7 +4,7 @@ import 'api_response_parser.dart';
 
 /// Patient health profile API.
 class HealthProfileService {
-  HealthProfileService({required ApiClient apiClient}) : _apiClient = apiClient;
+  HealthProfileService({required this._apiClient});
 
   final ApiClient _apiClient;
 
