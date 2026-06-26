@@ -42,7 +42,7 @@ class DoctorInfoCard extends StatelessWidget {
                 name: doctor.fullName ?? 'Doctor',
                 imageUrl: doctor.avatarUrl,
                 size: 72,
-                backgroundColor: AppColors.surfaceVariant,
+                backgroundColor: AppColors.fieldFill,
                 borderRadius: BorderRadius.circular(12),
               ),
             const SizedBox(width: 14),
