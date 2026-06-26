@@ -105,13 +105,62 @@ String formatCountdownShort(int? milliseconds) {
     return 'now';
   }
 
-  final totalMinutes = (milliseconds / (1000 * 60)).ceil();
-  if (totalMinutes < 60) {
-    return 'in $totalMinutes min';
+  final totalMinutes = milliseconds ~/ (1000 * 60);
+  final hours = totalMinutes ~/ 60;
+  final minutes = totalMinutes % 60;
+
+  if (hours > 0 && minutes > 0) {
+    return 'in ${hours}h ${minutes}m';
+  }
+  if (hours > 0) {
+    return 'in ${hours}h';
+  }
+  if (minutes > 0) {
+    return 'in ${minutes}m';
+  }
+  return 'now';
+}
+
+/// Human-readable time until an appointment, e.g. "2h 45m remaining".
+String formatAppointmentTimeRemaining(int? milliseconds) {
+  if (milliseconds == null || milliseconds <= 0) {
+    return 'Starting now';
   }
 
-  final hours = (totalMinutes / 60).ceil();
-  return 'in $hours hr';
+  final totalMinutes = milliseconds ~/ (1000 * 60);
+  final hours = totalMinutes ~/ 60;
+  final minutes = totalMinutes % 60;
+
+  if (hours > 0 && minutes > 0) {
+    return '${hours}h ${minutes}m remaining';
+  }
+  if (hours > 0) {
+    return '${hours}h remaining';
+  }
+  if (minutes > 0) {
+    return '${minutes}m remaining';
+  }
+  return 'Starting now';
+}
+
+/// Appointment day label: Today, Tomorrow, or full weekday date.
+String formatAppointmentBookedDay(DateTime dateTime) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final target = DateTime(dateTime.year, dateTime.month, dateTime.day);
+
+  if (target == today) {
+    return 'Today';
+  }
+  if (target == today.add(const Duration(days: 1))) {
+    return 'Tomorrow';
+  }
+  return DateFormat('EEEE, MMM d').format(dateTime);
+}
+
+/// Booked slot time, e.g. "2:30 PM".
+String formatAppointmentBookedTime(DateTime dateTime) {
+  return DateFormat('h:mm a').format(dateTime);
 }
 
 /// Chat is available once the doctor has approved the appointment.
