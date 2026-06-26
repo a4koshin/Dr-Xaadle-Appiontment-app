@@ -145,7 +145,7 @@ class _VideoIconBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: isUpcoming
             ? AppColors.primaryLight
-            : AppColors.surfaceVariant,
+            : AppColors.fieldFill,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
@@ -171,7 +171,7 @@ class _StatusPill extends StatelessWidget {
     if (isUpcoming) {
       final countdownMs =
           appointment.scheduledAt.difference(DateTime.now()).inMilliseconds;
-      final label = formatCountdownShort(
+      final label = formatAppointmentTimeRemaining(
         countdownMs > 0 ? countdownMs : 0,
       );
 
@@ -193,7 +193,7 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
+        color: AppColors.fieldFill,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
