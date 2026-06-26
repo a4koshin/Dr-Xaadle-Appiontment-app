@@ -6,8 +6,7 @@ import 'token_storage_service.dart';
 
 /// Sets up Dio, attaches the token, and refreshes on 401.
 class ApiClient {
-  ApiClient({required TokenStorageService tokenStorage})
-      : _tokenStorage = tokenStorage {
+  ApiClient({required this._tokenStorage}) {
     _dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.baseUrl,
