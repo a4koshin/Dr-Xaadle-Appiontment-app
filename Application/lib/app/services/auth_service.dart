@@ -20,10 +20,9 @@ class PhoneRegisterVerification {
 /// Auth API calls: phone OTP, register, logout, me, forgot/reset password, Google.
 class AuthService {
   AuthService({
-    required ApiClient apiClient,
+    required this._apiClient,
     required TokenStorageService tokenStorage,
-  })  : _apiClient = apiClient,
-        _tokenStorage = tokenStorage;
+  })  : _tokenStorage = tokenStorage;
 
   final ApiClient _apiClient;
   final TokenStorageService _tokenStorage;
@@ -144,12 +143,29 @@ class AuthService {
       await _apiClient.dio.post(
         '/auth/logout',
         data: {
-          if (refreshToken != null) 'refreshToken': refreshToken,
+          'refreshToken': ?refreshToken,
           'logoutAll': logoutAll,
         },
       );
     } on DioException {
       // Still clear local session if server logout fails.
+    }
+
+    await _tokenStorage.clearSession();
+  }
+
+  Future<void> deleteAccount({String? password}) async {
+    try {
+      final response = await _apiClient.dio.delete(
+        '/auth/me',
+        data: {
+          'confirm': true,
+          if (password != null && password.isNotEmpty) 'password': password,
+        },
+      );
+      ApiResponseParser.readMessage(response.data);
+    } on DioException {
+      rethrow;
     }
 
     await _tokenStorage.clearSession();
