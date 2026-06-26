@@ -151,7 +151,7 @@ class _NotificationsHeader extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Material(
-              color: AppColors.surfaceVariant,
+              color: AppColors.fieldFill,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
