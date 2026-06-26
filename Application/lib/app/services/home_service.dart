@@ -5,7 +5,7 @@ import 'api_response_parser.dart';
 
 /// Patient home dashboard API.
 class HomeService {
-  HomeService({required ApiClient apiClient}) : _apiClient = apiClient;
+  HomeService({required this._apiClient});
 
   final ApiClient _apiClient;
 
