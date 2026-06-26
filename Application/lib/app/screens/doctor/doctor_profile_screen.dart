@@ -12,6 +12,8 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/logout_button.dart';
+import '../../widgets/delete_account_helper.dart';
+import '../patient/widgets/patient_profile_menu_tile.dart';
 import '../../../router/app_router.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
@@ -122,11 +124,18 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     }
   }
 
-  Future<void> _handleLogout(BuildContext context) async {
-    await context.read<AuthProvider>().logout();
-    if (context.mounted) {
-      AppRouter.goLogin(context);
+  Future<void> _logout(BuildContext context) async {
+    final success = await context.read<AuthProvider>().logout();
+    if (!context.mounted || !success) {
+      return;
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) {
+        return;
+      }
+      AppRouter.goLogin(context);
+    });
   }
 
   @override
@@ -165,7 +174,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                             : Container(
                                 width: 120,
                                 height: 120,
-                                color: AppColors.surfaceVariant,
+                                color: AppColors.fieldFill,
                                 child: const Icon(
                                   Icons.person_rounded,
                                   size: 56,
@@ -253,9 +262,26 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 isLoading: doctorProvider.isLoading,
                 onPressed: doctorProvider.isLoading ? null : _saveProfile,
               ),
-              const SizedBox(height: 12),
-              LogoutButton(
-                onLogout: () => _handleLogout(context),
+              const SizedBox(height: 28),
+              PatientProfileMenuTile(
+                icon: Icons.delete_outline_rounded,
+                title: 'Delete account',
+                subtitle: 'Permanently remove your data',
+                iconBackgroundColor: AppColors.errorLight,
+                iconColor: AppColors.error,
+                titleColor: AppColors.error,
+                showChevron: false,
+                showDivider: false,
+                onTap: () => DeleteAccountHelper.run(context),
+              ),
+              const SizedBox(height: 28),
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return LogoutButton(
+                    isLoading: authProvider.isLoading,
+                    onLogout: () => _logout(context),
+                  );
+                },
               ),
             ],
           );
