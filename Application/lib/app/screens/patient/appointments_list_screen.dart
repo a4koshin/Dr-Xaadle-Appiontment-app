@@ -189,7 +189,7 @@ class _VisitsTabBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
+        color: AppColors.fieldFill,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
