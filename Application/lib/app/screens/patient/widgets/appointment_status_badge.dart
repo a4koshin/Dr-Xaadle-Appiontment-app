@@ -42,7 +42,7 @@ class AppointmentStatusBadge extends StatelessWidget {
     if (status == AppointmentStatus.approved) return AppColors.infoLight;
     if (status == AppointmentStatus.declined) return AppColors.errorLight;
     if (status == AppointmentStatus.completed) return AppColors.successLight;
-    return AppColors.surfaceVariant;
+    return AppColors.fieldFill;
   }
 
   Color get _textColor {
