@@ -4,7 +4,7 @@ import 'api_response_parser.dart';
 
 /// Appointment API calls.
 class AppointmentService {
-  AppointmentService({required ApiClient apiClient}) : _apiClient = apiClient;
+  AppointmentService({required this._apiClient});
 
   final ApiClient _apiClient;
 
