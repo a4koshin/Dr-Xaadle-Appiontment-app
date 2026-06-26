@@ -4,7 +4,7 @@ import 'api_response_parser.dart';
 
 /// Review API calls.
 class ReviewService {
-  ReviewService({required ApiClient apiClient}) : _apiClient = apiClient;
+  ReviewService({required this._apiClient});
 
   final ApiClient _apiClient;
 
