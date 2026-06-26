@@ -4,7 +4,7 @@ import 'api_response_parser.dart';
 
 /// Notification API calls.
 class NotificationService {
-  NotificationService({required ApiClient apiClient}) : _apiClient = apiClient;
+  NotificationService({required this._apiClient});
 
   final ApiClient _apiClient;
 
