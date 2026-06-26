@@ -65,7 +65,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   name: doctor.fullName ?? 'Doctor',
                   imageUrl: doctor.avatarUrl,
                   size: 120,
-                  backgroundColor: AppColors.surfaceVariant,
+                  backgroundColor: AppColors.fieldFill,
                 ),
               ),
               const SizedBox(height: 16),
