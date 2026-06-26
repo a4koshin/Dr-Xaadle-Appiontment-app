@@ -63,7 +63,7 @@ class AuthPillButton extends StatelessWidget {
         AuthPillButtonVariant.outline => OutlinedButton(
             onPressed: enabled ? onPressed : null,
             style: OutlinedButton.styleFrom(
-              backgroundColor: AppColors.surfaceVariant,
+              backgroundColor: AppColors.fieldFill,
               foregroundColor: AppColors.textPrimary,
               side: BorderSide.none,
               shape: RoundedRectangleBorder(borderRadius: borderRadius),
