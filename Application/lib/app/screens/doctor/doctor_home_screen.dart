@@ -119,7 +119,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
+                      color: AppColors.fieldFill,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
