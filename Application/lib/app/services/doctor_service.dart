@@ -7,7 +7,7 @@ import 'api_response_parser.dart';
 
 /// Doctor API calls: profile, slots, availability, services.
 class DoctorService {
-  DoctorService({required ApiClient apiClient}) : _apiClient = apiClient;
+  DoctorService({required this._apiClient});
 
   final ApiClient _apiClient;
 
