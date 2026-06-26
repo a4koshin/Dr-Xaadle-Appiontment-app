@@ -10,9 +10,10 @@ abstract final class AppColors {
 
   // Backgrounds
   static const Color background = Color(0xFFFFFFFF);
-  static const Color scaffoldBackground = Color(0xFFF4F6F9);
+  static const Color scaffoldBackground = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceVariant = Color(0xFFF4F6F9);
+  static const Color surfaceVariant = Color(0xFFFFFFFF);
+  static const Color fieldFill = Color(0xFFF4F6F9);
 
   // Text
   static const Color textPrimary = Color(0xFF061A40);
