@@ -12,6 +12,7 @@ import '../app/screens/auth/splash_screen.dart';
 import '../app/screens/doctor/doctor_shell.dart';
 import '../app/screens/doctor/patient_detail_screen.dart';
 import '../app/screens/doctor/prescription_receipt_screen.dart';
+import '../app/screens/doctor/renewal_requests_screen.dart';
 import '../app/screens/doctor/schedule_manager_screen.dart';
 import '../app/screens/doctor/services_manager_screen.dart';
 import '../app/screens/doctor/write_prescription_screen.dart';
@@ -32,7 +33,11 @@ import '../app/screens/patient/personal_information_screen.dart';
 import '../app/screens/patient/privacy_security_screen.dart';
 import '../app/screens/patient/prescription_detail_screen.dart';
 import '../app/screens/patient/prescriptions_list_screen.dart';
+import '../app/screens/patient/request_renewal_screen.dart';
+import '../app/screens/patient/reschedule_appointment_screen.dart';
+import '../app/screens/patient/reviews_list_screen.dart';
 import '../app/screens/patient/triage_form_screen.dart';
+import '../app/screens/patient/join_waitlist_screen.dart';
 import '../app/screens/patient/write_review_screen.dart';
 import '../app/screens/shared/call_screen.dart';
 import '../app/state/auth_provider.dart';
@@ -55,6 +60,7 @@ abstract final class AppRoutes {
   static const chooseVisitType = '/appointments/choose-visit-type';
   static const doctorAvailability = '/doctor/availability';
   static const doctorServices = '/doctor/services';
+  static const doctorRenewals = '/doctor/renewals';
 
   static const appointmentsMy = '/appointments/my';
   static const appointmentsAll = '/appointments/all';
@@ -70,16 +76,22 @@ abstract final class AppRoutes {
   static const paymentMethods = '/profile/payment-methods';
   static const privacySecurity = '/profile/privacy-security';
   static const reviews = '/reviews';
+  static const reviewsList = '/reviews/list';
+  static const waitlistJoin = '/waitlist/join';
 
   static String chatConversation(String appointmentId) => '/chat/$appointmentId';
 
   static String appointment(String id) => '/appointments/$id';
+  static String appointmentReschedule(String id) =>
+      '/appointments/$id/reschedule';
   static String paymentReceipt(String appointmentId) =>
       '/payments/$appointmentId/receipt';
   static String prescription(String appointmentId) =>
       '/prescriptions/$appointmentId';
   static String prescriptionWrite(String appointmentId) =>
       '/prescriptions/$appointmentId/write';
+  static String prescriptionRenew(String prescriptionId) =>
+      '/prescriptions/$prescriptionId/renew';
   static String call(String appointmentId) => '/calls/$appointmentId';
 }
 
@@ -97,6 +109,7 @@ abstract final class AppRouter {
         AppRoutes.doctorSlots: (_) => const AvailabilityPickerScreen(),
         AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
         AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
+        AppRoutes.doctorRenewals: (_) => const RenewalRequestsScreen(),
         AppRoutes.appointmentsMy: (_) => const AppointmentsListScreen(),
         AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
         AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
@@ -105,6 +118,7 @@ abstract final class AppRouter {
         AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
         AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
         AppRoutes.privacySecurity: (_) => const PrivacySecurityScreen(),
+        AppRoutes.reviewsList: (_) => const ReviewsListScreen(),
       };
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -157,6 +171,18 @@ abstract final class AppRouter {
       return _page(WriteReviewScreen(appointmentId: appointmentId));
     }
 
+    if (name == AppRoutes.waitlistJoin) {
+      final date = _readStringArgument(settings.arguments);
+      return _page(JoinWaitlistScreen(date: date));
+    }
+
+    if (name.startsWith('/appointments/') && name.endsWith('/reschedule')) {
+      final id = name
+          .substring('/appointments/'.length)
+          .replaceAll('/reschedule', '');
+      return _page(RescheduleAppointmentScreen(appointmentId: id));
+    }
+
     if (name.startsWith('/appointments/')) {
       final id = name.substring('/appointments/'.length);
       if (_isReservedAppointmentSegment(id)) {
@@ -177,6 +203,10 @@ abstract final class AppRouter {
       if (remainder.endsWith('/write')) {
         final appointmentId = remainder.replaceAll('/write', '');
         return _page(WritePrescriptionScreen(appointmentId: appointmentId));
+      }
+      if (remainder.endsWith('/renew')) {
+        final prescriptionId = remainder.replaceAll('/renew', '');
+        return _page(RequestRenewalScreen(prescriptionId: prescriptionId));
       }
       if (remainder.isNotEmpty) {
         return _page(_PrescriptionRouteScreen(appointmentId: remainder));
@@ -323,6 +353,10 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.doctorServices);
   }
 
+  static void goDoctorRenewals(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorRenewals);
+  }
+
   static void goAppointmentsMy(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.appointmentsMy);
   }
@@ -346,6 +380,15 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.appointment(appointmentId),
       (route) => route.settings.name == homeRoute,
+    );
+  }
+
+  static void goAppointmentReschedule(
+    BuildContext context,
+    String appointmentId,
+  ) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.appointmentReschedule(appointmentId),
     );
   }
 
@@ -379,6 +422,12 @@ abstract final class AppRouter {
 
   static void goPrescriptionWrite(BuildContext context, String appointmentId) {
     Navigator.of(context).pushNamed(AppRoutes.prescriptionWrite(appointmentId));
+  }
+
+  static void goRequestRenewal(BuildContext context, String prescriptionId) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.prescriptionRenew(prescriptionId),
+    );
   }
 
   static void goPrescriptionWriteReceipt(
@@ -444,6 +493,17 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(
       AppRoutes.reviews,
       arguments: appointmentId,
+    );
+  }
+
+  static void goReviewsList(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.reviewsList);
+  }
+
+  static void goJoinWaitlist(BuildContext context, String date) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.waitlistJoin,
+      arguments: date,
     );
   }
 
