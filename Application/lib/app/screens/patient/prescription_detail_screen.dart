@@ -6,9 +6,11 @@ import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/prescription_provider.dart';
+import '../../state/renewal_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
+import '../../../router/app_router.dart';
 
 class PrescriptionDetailScreen extends StatefulWidget {
   const PrescriptionDetailScreen({
@@ -31,6 +33,7 @@ class _PrescriptionDetailScreenState extends State<PrescriptionDetailScreen> {
       context.read<PrescriptionProvider>().loadPrescription(
             widget.appointmentId,
           );
+      context.read<RenewalProvider>().loadMyRequests();
     });
   }
 
@@ -138,6 +141,53 @@ class _PrescriptionDetailScreenState extends State<PrescriptionDetailScreen> {
                 onPressed: prescriptionProvider.isDownloadingPdf
                     ? null
                     : _downloadPdf,
+              ),
+              const SizedBox(height: 12),
+              Consumer<RenewalProvider>(
+                builder: (context, renewalProvider, child) {
+                  final hasPending = renewalProvider.hasPendingRequestFor(
+                    prescription.id,
+                  );
+
+                  if (hasPending) {
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.warningLight,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            AppIconly.time,
+                            size: 18,
+                            color: AppColors.warning,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Renewal request pending',
+                            style: AppTextStyles.label.copyWith(
+                              color: AppColors.warning,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return AppButton(
+                    label: 'Request renewal',
+                    variant: AppButtonVariant.outline,
+                    onPressed: () {
+                      AppRouter.goRequestRenewal(context, prescription.id);
+                    },
+                  );
+                },
               ),
             ],
           );
