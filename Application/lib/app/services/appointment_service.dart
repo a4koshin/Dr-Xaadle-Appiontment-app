@@ -68,9 +68,18 @@ class AppointmentService {
     return AppointmentModel.fromJson(data);
   }
 
-  Future<AppointmentModel> cancelAppointment(String appointmentId) async {
+  Future<AppointmentModel> cancelAppointment(
+    String appointmentId, {
+    String? reason,
+  }) async {
+    final body = <String, dynamic>{};
+    if (reason != null && reason.isNotEmpty) {
+      body['reason'] = reason;
+    }
+
     final response = await _apiClient.dio.patch(
       '/appointments/$appointmentId/cancel',
+      data: body,
     );
     final data = ApiResponseParser.readMap(response.data);
     return AppointmentModel.fromJson(data);
