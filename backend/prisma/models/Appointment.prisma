@@ -11,6 +11,7 @@ model Appointment {
   agoraChannel String            @unique @default(cuid())
   reminded1h   DateTime?
   reminded15m  DateTime?
+  cancellationReason String?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
