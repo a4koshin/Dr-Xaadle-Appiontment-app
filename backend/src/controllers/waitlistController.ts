@@ -4,7 +4,11 @@ import { waitlistService } from '../services/waitlistService';
 export const waitlistController = {
   join: async (req: Request, res: Response) => {
     try {
-      const result = await waitlistService.join(req.user!.id, req.body.date);
+      const result = await waitlistService.join(
+        req.user!.id,
+        req.body.date,
+        req.body.notes,
+      );
       return res.status(201).json({
         success: true,
         message: 'Added to waitlist. We will notify you if a slot opens.',
