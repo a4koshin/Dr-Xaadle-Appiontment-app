@@ -44,93 +44,97 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Consumer<NotificationProvider>(
-              builder: (context, notificationProvider, child) {
-                return _NotificationsHeader(
-                  onMarkAllRead: notificationProvider.unreadCount == 0 ||
-                          notificationProvider.isLoading
-                      ? null
-                      : notificationProvider.markAllAsRead,
-                );
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: topInset),
+          Consumer<NotificationProvider>(
+            builder: (context, notificationProvider, child) {
+              return _NotificationsHeader(
+                onMarkAllRead: notificationProvider.unreadCount == 0 ||
+                        notificationProvider.isLoading
+                    ? null
+                    : notificationProvider.markAllAsRead,
+              );
+            },
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () {
+                return context.read<NotificationProvider>().loadNotifications();
               },
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () {
-                  return context.read<NotificationProvider>().loadNotifications();
-                },
-                child: Consumer<NotificationProvider>(
-                  builder: (context, notificationProvider, child) {
-                    if (notificationProvider.isLoading &&
-                        notificationProvider.notifications.isEmpty) {
-                      return ListView(
-                        children: [
-                          const SizedBox(height: 120),
-                          const AppLoadingSpinner(
-                            message: 'Loading notifications...',
-                          ),
-                        ],
-                      );
-                    }
-
-                    if (notificationProvider.notifications.isEmpty) {
-                      return ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                        children: [
-                          if (notificationProvider.errorMessage != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: AppErrorBox(
-                                message: notificationProvider.errorMessage!,
-                              ),
-                            ),
-                          const SizedBox(height: 80),
-                          Center(
-                            child: Text(
-                              'No notifications yet.',
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-
-                    return ListView.separated(
+              child: Consumer<NotificationProvider>(
+                builder: (context, notificationProvider, child) {
+                  if (notificationProvider.isLoading &&
+                      notificationProvider.notifications.isEmpty) {
+                    return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                      itemCount: notificationProvider.notifications.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final notification =
-                            notificationProvider.notifications[index];
-
-                        return _NotificationTile(
-                          notification: notification,
-                          onTap: () {
-                            _openNotification(
-                              notificationProvider,
-                              notification.id,
-                              notification.appointmentId,
-                            );
-                          },
-                        );
-                      },
+                      padding: EdgeInsets.only(bottom: bottomInset),
+                      children: const [
+                        SizedBox(height: 120),
+                        AppLoadingSpinner(
+                          message: 'Loading notifications...',
+                        ),
+                      ],
                     );
-                  },
-                ),
+                  }
+
+                  if (notificationProvider.notifications.isEmpty) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomInset),
+                      children: [
+                        if (notificationProvider.errorMessage != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: AppErrorBox(
+                              message: notificationProvider.errorMessage!,
+                            ),
+                          ),
+                        const SizedBox(height: 80),
+                        Center(
+                          child: Text(
+                            'No notifications yet.',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+
+                  return ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset),
+                    itemCount: notificationProvider.notifications.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final notification =
+                          notificationProvider.notifications[index];
+
+                      return _NotificationTile(
+                        notification: notification,
+                        onTap: () {
+                          _openNotification(
+                            notificationProvider,
+                            notification.id,
+                            notification.appointmentId,
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -173,6 +177,7 @@ class _NotificationsHeader extends StatelessWidget {
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
               fontSize: 17,
+              fontWeight: AppFonts.light,
             ),
           ),
           Align(
@@ -190,6 +195,7 @@ class _NotificationsHeader extends StatelessWidget {
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.primary,
                   fontSize: 13,
+                  fontWeight: AppFonts.light,
                 ),
               ),
             ),
@@ -268,7 +274,8 @@ class _NotificationTile extends StatelessWidget {
                               color: isUnread
                                   ? AppColors.secondary
                                   : AppColors.textSecondary,
-                              fontWeight: isUnread ? AppFonts.medium : AppFonts.light,
+                              fontWeight:
+                                  isUnread ? AppFonts.medium : AppFonts.light,
                               fontSize: 14,
                             ),
                           ),
@@ -281,7 +288,8 @@ class _NotificationTile extends StatelessWidget {
                               color: isUnread
                                   ? AppColors.primaryDark
                                   : AppColors.textMuted,
-                              fontWeight: isUnread ? AppFonts.medium : AppFonts.light,
+                              fontWeight:
+                                  isUnread ? AppFonts.medium : AppFonts.light,
                               fontSize: 12,
                             ),
                           ),
@@ -295,7 +303,8 @@ class _NotificationTile extends StatelessWidget {
                         color: isUnread
                             ? AppColors.textSecondary
                             : AppColors.textMuted,
-                        fontWeight: isUnread ? AppFonts.medium : AppFonts.light,
+                        fontWeight:
+                            isUnread ? AppFonts.medium : AppFonts.light,
                         fontSize: 13,
                         height: 1.4,
                       ),
@@ -338,6 +347,7 @@ class _NotificationIconBox extends StatelessWidget {
                 style: AppTextStyles.label.copyWith(
                   color: visual.iconColor,
                   fontSize: 16,
+                  fontWeight: AppFonts.light,
                 ),
               )
             : Icon(
