@@ -41,7 +41,7 @@ export const prescriptionRenewalController = {
     try {
       const result = await prescriptionRenewalService.approve(
         req.params.id as string,
-        req.body.doctorNote,
+        req.body?.doctorNote,
       );
       return res.status(200).json({
         success: true,
@@ -57,7 +57,7 @@ export const prescriptionRenewalController = {
     try {
       const result = await prescriptionRenewalService.decline(
         req.params.id as string,
-        req.body.doctorNote,
+        req.body?.doctorNote,
       );
       return res.status(200).json({
         success: true,
