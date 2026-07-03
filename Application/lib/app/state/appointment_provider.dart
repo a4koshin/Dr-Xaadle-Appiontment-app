@@ -183,9 +183,9 @@ class AppointmentProvider extends ChangeNotifier {
     );
   }
 
-  Future<bool> cancelAppointment(String appointmentId) async {
+  Future<bool> cancelAppointment(String appointmentId, {String? reason}) async {
     return _updateAppointment(
-      () => appointmentService.cancelAppointment(appointmentId),
+      () => appointmentService.cancelAppointment(appointmentId, reason: reason),
     );
   }
 
