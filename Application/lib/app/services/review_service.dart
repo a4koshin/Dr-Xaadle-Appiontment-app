@@ -40,4 +40,14 @@ class ReviewService {
 
     return result;
   }
+
+  Future<void> reportReview({
+    required String reviewId,
+    required String reason,
+  }) async {
+    await _apiClient.dio.post(
+      '/reviews/$reviewId/report',
+      data: {'reason': reason},
+    );
+  }
 }
