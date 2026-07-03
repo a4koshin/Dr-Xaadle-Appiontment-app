@@ -137,6 +137,7 @@ export const appointmentController = {
       const result = await appointmentService.cancelAppointment(
         req.params.id as string,
         req.user!.id,
+        req.body,
       );
 
       return res.status(200).json({
