@@ -24,6 +24,7 @@ class AppointmentModel {
     this.payment,
     this.prescription,
     this.reviewId,
+    this.cancellationReason,
   });
 
   final String id;
@@ -44,6 +45,7 @@ class AppointmentModel {
   final PaymentModel? payment;
   final PrescriptionModel? prescription;
   final String? reviewId;
+  final String? cancellationReason;
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     AppointmentPatientModel? patient;
@@ -89,6 +91,7 @@ class AppointmentModel {
       payment: payment,
       prescription: prescription,
       reviewId: reviewId,
+      cancellationReason: parseStringOrNull(json['cancellationReason']),
     );
   }
 }
