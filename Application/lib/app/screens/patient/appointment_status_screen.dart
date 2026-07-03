@@ -16,6 +16,7 @@ import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/appointment_status_badge.dart';
 import 'widgets/booking_flow_header.dart';
+import 'widgets/cancel_appointment_dialog.dart';
 
 class AppointmentStatusScreen extends StatefulWidget {
   const AppointmentStatusScreen({
@@ -80,6 +81,15 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
     return diff <= 15 && diff >= -60;
   }
 
+  bool _canManage(AppointmentProvider provider) {
+    final appointment = provider.currentAppointment;
+    if (appointment == null) {
+      return false;
+    }
+    return appointment.status == AppointmentStatus.pending ||
+        appointment.status == AppointmentStatus.approved;
+  }
+
   String _doctorName(DoctorProvider doctorProvider) {
     final name = doctorProvider.doctorUser?.fullName.trim();
     if (name != null && name.isNotEmpty) {
@@ -134,6 +144,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
             final fee = _consultationFee(appointment, doctorProvider);
             final needsPayment = _needsPayment(appointmentProvider);
             final canJoin = _canJoinCall(appointmentProvider);
+            final canManage = _canManage(appointmentProvider);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -271,6 +282,21 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                             AppRouter.goCall(context, appointment.id);
                           },
                         ),
+                      if (canManage) ...[
+                        if (needsPayment || canJoin) const SizedBox(height: 12),
+                        AppButton(
+                          label: 'Reschedule',
+                          variant: AppButtonVariant.outline,
+                          onPressed: () {
+                            AppRouter.goAppointmentReschedule(
+                              context,
+                              appointment.id,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        _CancelAppointmentButton(appointmentId: appointment.id),
+                      ],
                       if (appointment.status == AppointmentStatus.completed &&
                           appointment.reviewId == null) ...[
                         if (canJoin) const SizedBox(height: 12),
@@ -284,6 +310,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                       ],
                       if (appointment.prescription != null) ...[
                         if (canJoin ||
+                            canManage ||
                             (appointment.status ==
                                     AppointmentStatus.completed &&
                                 appointment.reviewId == null))
@@ -471,6 +498,31 @@ class _FeeRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CancelAppointmentButton extends StatelessWidget {
+  const _CancelAppointmentButton({required this.appointmentId});
+
+  final String appointmentId;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: () => CancelAppointmentDialog.run(context, appointmentId),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          foregroundColor: AppColors.error,
+          side: const BorderSide(color: AppColors.error),
+        ),
+        child: Text(
+          'Cancel appointment',
+          style: AppTextStyles.button.copyWith(color: AppColors.error),
+        ),
       ),
     );
   }
