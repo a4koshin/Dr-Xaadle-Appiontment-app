@@ -97,6 +97,18 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              Center(
+                child: GestureDetector(
+                  onTap: () => AppRouter.goReviewsList(context),
+                  child: Text(
+                    'View Reviews',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
               if (doctor.bio != null && doctor.bio!.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 Text(doctor.bio!, style: AppTextStyles.body),
