@@ -6,6 +6,7 @@ import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_provider.dart';
+import '../../state/waitlist_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
@@ -58,7 +59,16 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
       _selectedDate = date;
       _selectedSlot = null;
     });
-    await context.read<DoctorProvider>().loadSlots(toApiDate(date));
+    final doctorProvider = context.read<DoctorProvider>();
+    await doctorProvider.loadSlots(toApiDate(date));
+    if (!mounted) {
+      return;
+    }
+
+    final hasAvailable = _readSlots(doctorProvider).any((s) => s.available);
+    if (!hasAvailable) {
+      await context.read<WaitlistProvider>().checkStatus(toApiDate(date));
+    }
   }
 
   List<_SlotItem> _readSlots(DoctorProvider provider) {
@@ -132,10 +142,11 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Consumer<DoctorProvider>(
-          builder: (context, doctorProvider, child) {
+        child: Consumer2<DoctorProvider, WaitlistProvider>(
+          builder: (context, doctorProvider, waitlistProvider, child) {
             final doctorName = _doctorName(doctorProvider);
             final slots = _readSlots(doctorProvider);
+            final hasAvailable = slots.any((slot) => slot.available);
             final monthLabel = formatMonthYearLabel(
               _selectedDate ?? DateTime.now(),
             );
@@ -200,17 +211,23 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
                               message: 'Loading slots...',
                             ),
                           )
-                        else if (slots.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 48),
-                            child: Center(
-                              child: Text(
-                                'No slots available for this day.',
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ),
+                        else if (!hasAvailable)
+                          _FullyBookedWaitlistCard(
+                            date: _selectedDate!,
+                            isOnWaitlist:
+                                waitlistProvider.isOnWaitlistForSelectedDate,
+                            isSubmitting: waitlistProvider.isSubmitting,
+                            onJoinWaitlist: () {
+                              AppRouter.goJoinWaitlist(
+                                context,
+                                toApiDate(_selectedDate!),
+                              );
+                            },
+                            onLeaveWaitlist: () {
+                              context.read<WaitlistProvider>().leave(
+                                    toApiDate(_selectedDate!),
+                                  );
+                            },
                           )
                         else
                           _TimeSlotSections(
@@ -341,6 +358,78 @@ class _SelectDayEmptyState extends StatelessWidget {
               color: AppColors.textMuted,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FullyBookedWaitlistCard extends StatelessWidget {
+  const _FullyBookedWaitlistCard({
+    required this.date,
+    required this.isOnWaitlist,
+    required this.isSubmitting,
+    required this.onJoinWaitlist,
+    required this.onLeaveWaitlist,
+  });
+
+  final DateTime date;
+  final bool isOnWaitlist;
+  final bool isSubmitting;
+  final VoidCallback onJoinWaitlist;
+  final VoidCallback onLeaveWaitlist;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: AppColors.fieldFill,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isOnWaitlist
+                  ? Icons.check_circle_rounded
+                  : AppIconly.emptyCalendar,
+              color: isOnWaitlist ? AppColors.primary : AppColors.textMuted,
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'This day is fully booked',
+            style: AppTextStyles.label.copyWith(color: AppColors.secondary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isOnWaitlist
+                ? 'You\'re on the waitlist. We\'ll notify you if a slot opens.'
+                : 'Join the waitlist and we\'ll notify you the moment a slot opens.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (isOnWaitlist)
+            AppButton(
+              label: 'Leave waitlist',
+              variant: AppButtonVariant.outline,
+              isExpanded: false,
+              isLoading: isSubmitting,
+              onPressed: isSubmitting ? null : onLeaveWaitlist,
+            )
+          else
+            AppButton(
+              label: 'Join waitlist',
+              isExpanded: false,
+              onPressed: onJoinWaitlist,
+            ),
         ],
       ),
     );
