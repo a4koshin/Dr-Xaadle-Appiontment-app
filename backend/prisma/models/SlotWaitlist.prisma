@@ -3,6 +3,7 @@ model SlotWaitlist {
   patientId  String
   waitDate   DateTime       @db.Date
   status     WaitlistStatus @default(WAITING)
+  notes      String?
   notifiedAt DateTime?
   createdAt  DateTime       @default(now())
 
