@@ -10,9 +10,11 @@ export const CreateRenewalSchema = z.object({
   patientNote: z.string().max(1000).optional(),
 });
 
-export const RespondRenewalSchema = z.object({
-  doctorNote: z.string().max(1000).optional(),
-});
+export const RespondRenewalSchema = z
+  .object({
+    doctorNote: z.string().max(1000).optional(),
+  })
+  .optional();
 
 export const prescriptionRenewalService = {
   createRequest: async (
