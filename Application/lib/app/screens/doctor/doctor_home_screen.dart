@@ -5,6 +5,7 @@ import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_home_provider.dart';
+import '../../state/renewal_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
@@ -29,12 +30,17 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
   Future<void> _loadData() async {
     final homeProvider = context.read<DoctorHomeProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
+    final renewalProvider = context.read<RenewalProvider>();
 
     await homeProvider.loadHome();
     if (!mounted) {
       return;
     }
     await appointmentProvider.loadPendingAppointments();
+    if (!mounted) {
+      return;
+    }
+    await renewalProvider.loadPendingRequests();
   }
 
   @override
@@ -46,8 +52,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _loadData,
-        child: Consumer2<DoctorHomeProvider, AppointmentProvider>(
-          builder: (context, homeProvider, appointmentProvider, child) {
+        child: Consumer3<DoctorHomeProvider, AppointmentProvider, RenewalProvider>(
+          builder: (context, homeProvider, appointmentProvider, renewalProvider, child) {
             if (homeProvider.isLoading && homeProvider.todayAppointments.isEmpty) {
               return const AppLoadingSpinner(message: 'Loading dashboard...');
             }
@@ -102,6 +108,11 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                _RenewalRequestsCard(
+                  pendingCount: renewalProvider.pendingRequests.length,
+                  onTap: () => AppRouter.goDoctorRenewals(context),
                 ),
                 const SizedBox(height: 28),
                 Row(
@@ -178,6 +189,53 @@ class _StatCard extends StatelessWidget {
           Text(value, style: AppTextStyles.heading3),
           Text(subtitle, style: AppTextStyles.bodySmall),
         ],
+      ),
+    );
+  }
+}
+
+class _RenewalRequestsCard extends StatelessWidget {
+  const _RenewalRequestsCard({
+    required this.pendingCount,
+    required this.onTap,
+  });
+
+  final int pendingCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final highlight = pendingCount > 0;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: highlight ? AppColors.warningLight : AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: highlight ? AppColors.warning : AppColors.border,
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.medication_outlined),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Prescription renewal requests',
+                style: AppTextStyles.label,
+              ),
+            ),
+            if (highlight) ...[
+              Badge(label: Text('$pendingCount')),
+              const SizedBox(width: 8),
+            ],
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
       ),
     );
   }
