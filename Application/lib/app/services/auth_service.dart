@@ -21,8 +21,8 @@ class PhoneRegisterVerification {
 class AuthService {
   AuthService({
     required this._apiClient,
-    required TokenStorageService tokenStorage,
-  })  : _tokenStorage = tokenStorage;
+    required this._tokenStorage,
+  });
 
   final ApiClient _apiClient;
   final TokenStorageService _tokenStorage;
