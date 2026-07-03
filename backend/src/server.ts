@@ -7,6 +7,7 @@ import { initSocket } from "./socket/socketHandler";
 import { initCallSocket } from "./socket/callSocketHandler";
 import { initChatSocket } from "./socket/chatHandler";
 import { startReminderJobs } from "./jobs/reminderJob";
+import { startWaitlistExpiryJob } from "./jobs/waitlistExpiryJob";
 
 dotenv.config();
 
@@ -29,5 +30,6 @@ initChatSocket(io);
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startReminderJobs();
+  startWaitlistExpiryJob();
   console.log("Reminder jobs started.");
 });
