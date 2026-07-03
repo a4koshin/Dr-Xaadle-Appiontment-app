@@ -3,6 +3,7 @@ import prisma from '../config/prisma';
 
 export const JoinWaitlistSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  notes: z.string().trim().max(500).optional(),
 });
 
 function parseWaitDate(dateStr: string): Date {
@@ -10,7 +11,7 @@ function parseWaitDate(dateStr: string): Date {
 }
 
 export const waitlistService = {
-  join: async (patientId: string, dateStr: string) => {
+  join: async (patientId: string, dateStr: string, notes?: string) => {
     const waitDate = parseWaitDate(dateStr);
 
     const existing = await prisma.slotWaitlist.findUnique({
@@ -24,12 +25,12 @@ export const waitlistService = {
     if (existing?.status === 'CANCELLED') {
       return prisma.slotWaitlist.update({
         where: { id: existing.id },
-        data: { status: 'WAITING', notifiedAt: null },
+        data: { status: 'WAITING', notifiedAt: null, notes },
       });
     }
 
     return prisma.slotWaitlist.create({
-      data: { patientId, waitDate },
+      data: { patientId, waitDate, notes },
     });
   },
 
