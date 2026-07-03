@@ -15,10 +15,12 @@ import 'app/services/notification_service.dart';
 import 'app/services/payment_preferences_service.dart';
 import 'app/services/payment_service.dart';
 import 'app/services/prescription_service.dart';
+import 'app/services/renewal_service.dart';
 import 'app/services/review_service.dart';
 import 'app/services/socket_service.dart';
 import 'app/services/token_storage_service.dart';
 import 'app/services/upload_service.dart';
+import 'app/services/waitlist_service.dart';
 import 'app/state/appointment_provider.dart';
 import 'app/state/auth_provider.dart';
 import 'app/state/call_provider.dart';
@@ -31,8 +33,10 @@ import 'app/state/payment_provider.dart';
 import 'app/state/prescription_provider.dart';
 import 'app/state/health_profile_provider.dart';
 import 'app/state/patient_home_provider.dart';
+import 'app/state/renewal_provider.dart';
 import 'app/state/review_provider.dart';
 import 'app/state/splash_provider.dart';
+import 'app/state/waitlist_provider.dart';
 
 void main() {
   final tokenStorage = TokenStorageService();
@@ -49,11 +53,13 @@ void main() {
   final paymentService = PaymentService(apiClient: apiClient);
   final paymentPreferencesService = PaymentPreferencesService();
   final prescriptionService = PrescriptionService(apiClient: apiClient);
+  final renewalService = RenewalService(apiClient: apiClient);
   final notificationService = NotificationService(apiClient: apiClient);
   final callService = CallService(apiClient: apiClient);
   final chatService = ChatService(apiClient: apiClient);
   final socketService = SocketService();
   final googleSignInService = GoogleSignInService();
+  final waitlistService = WaitlistService(apiClient: apiClient);
 
   runApp(
     MultiProvider(
@@ -70,6 +76,7 @@ void main() {
           value: paymentPreferencesService,
         ),
         Provider<PrescriptionService>.value(value: prescriptionService),
+        Provider<RenewalService>.value(value: renewalService),
         Provider<NotificationService>.value(value: notificationService),
         Provider<ReviewService>(
           create: (_) => ReviewService(apiClient: apiClient),
@@ -81,6 +88,7 @@ void main() {
         Provider<ChatService>.value(value: chatService),
         Provider<SocketService>.value(value: socketService),
         Provider<GoogleSignInService>.value(value: googleSignInService),
+        Provider<WaitlistService>.value(value: waitlistService),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(
             authService: authService,
@@ -122,6 +130,9 @@ void main() {
             prescriptionService: prescriptionService,
           ),
         ),
+        ChangeNotifierProvider<RenewalProvider>(
+          create: (_) => RenewalProvider(renewalService: renewalService),
+        ),
         ChangeNotifierProvider<NotificationProvider>(
           create: (_) => NotificationProvider(
             notificationService: notificationService,
@@ -143,6 +154,9 @@ void main() {
           create: (context) => ReviewProvider(
             reviewService: context.read<ReviewService>(),
           ),
+        ),
+        ChangeNotifierProvider<WaitlistProvider>(
+          create: (_) => WaitlistProvider(waitlistService: waitlistService),
         ),
       ],
       child: const DrXaadleApp(),
