@@ -24,8 +24,15 @@ export const RescheduleAppointmentSchema = z.object({
   scheduledAt: z.string().datetime({ local: true }),
 });
 
+export const CancelAppointmentSchema = z
+  .object({
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .optional();
+
 export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
 export type RescheduleAppointmentInput = z.infer<typeof RescheduleAppointmentSchema>;
+export type CancelAppointmentInput = z.infer<typeof CancelAppointmentSchema>;
 
 /** Appointments that block a patient from booking again or hold a time slot. */
 const holdsSlotWhere = {
@@ -343,7 +350,11 @@ export const appointmentService = {
     return updated;
   },
 
-  cancelAppointment: async (id: string, patientId: string) => {
+  cancelAppointment: async (
+    id: string,
+    patientId: string,
+    data: CancelAppointmentInput = {},
+  ) => {
     const appt = await prisma.appointment.findUnique({
       where: { id },
       include: {
@@ -359,10 +370,11 @@ export const appointmentService = {
 
     const updated = await prisma.appointment.update({
       where: { id },
-      data: { status: 'CANCELLED' },
+      data: { status: 'CANCELLED', cancellationReason: data.reason },
     });
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+    const reasonSuffix = data.reason ? ` Reason: ${data.reason}` : '';
 
     // Notify doctor (fire and forget)
     (async () => {
@@ -376,7 +388,7 @@ export const appointmentService = {
         sendPushNotification({
           token: doctor.fcmToken,
           title: FcmTitles.APPOINTMENT_CANCELLED,
-          body: `Appointment with ${appt.patient.fullName} on ${scheduledStr} was cancelled.`,
+          body: `Appointment with ${appt.patient.fullName} on ${scheduledStr} was cancelled.${reasonSuffix}`,
           data: { appointmentId: id, type: 'APPOINTMENT_CANCELLED' },
         });
       }
@@ -385,7 +397,7 @@ export const appointmentService = {
         userId: doctor.id,
         appointmentId: id,
         title: FcmTitles.APPOINTMENT_CANCELLED,
-        body: `Appointment with ${appt.patient.fullName} on ${scheduledStr} was cancelled.`,
+        body: `Appointment with ${appt.patient.fullName} on ${scheduledStr} was cancelled.${reasonSuffix}`,
       });
 
       try {
