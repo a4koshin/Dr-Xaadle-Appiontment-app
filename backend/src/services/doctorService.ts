@@ -11,6 +11,10 @@ export const UpdateProfileSchema = z.object({
   avatarUrl: z.string().url().optional(),
 });
 
+export const UpdateAcceptingStatusSchema = z.object({
+  isAcceptingConsultations: z.boolean(),
+});
+
 export const AvailabilitySchema = z.object({
   slots: z.array(
     z.object({
@@ -35,6 +39,9 @@ export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
 export type AvailabilityInput = z.infer<typeof AvailabilitySchema>;
 export type CreateServiceInput = z.infer<typeof CreateServiceSchema>;
 export type UpdateServiceInput = z.infer<typeof UpdateServiceSchema>;
+export type UpdateAcceptingStatusInput = z.infer<
+  typeof UpdateAcceptingStatusSchema
+>;
 
 const parseLocalDate = (dateStr: string) => {
   const parts = dateStr.split("-").map(Number);
@@ -218,6 +225,23 @@ export const doctorService = {
         avatarUrl: input.avatarUrl,
       },
       update: input,
+    });
+  },
+
+  updateAcceptingStatus: async (
+    doctorUserId: string,
+    input: UpdateAcceptingStatusInput,
+  ) => {
+    return prisma.doctorProfile.upsert({
+      where: { userId: doctorUserId },
+      create: {
+        userId: doctorUserId,
+        specialization: "General Practice",
+        isAcceptingConsultations: input.isAcceptingConsultations,
+      },
+      update: {
+        isAcceptingConsultations: input.isAcceptingConsultations,
+      },
     });
   },
 
