@@ -2,6 +2,7 @@ model PatientHealthProfile {
   id                String   @id @default(cuid())
   userId            String   @unique
   age               Int?
+  gender            String?
   bloodType         String?
   weight            String?
   height            String?
