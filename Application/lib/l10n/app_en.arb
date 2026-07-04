@@ -1,0 +1,107 @@
+{
+  "@@locale": "en",
+
+  "signIn": "Sign in",
+  "@signIn": {"description": "Login screen title and submit button label"},
+
+  "signInSubtitle": "Enter your phone number and we will send you a verification code.",
+  "@signInSubtitle": {"description": "Login screen subtitle"},
+
+  "register": "Register",
+  "@register": {"description": "Link to switch from login to registration"},
+
+  "phoneNumberHint": "Phone number",
+  "@phoneNumberHint": {"description": "Hint text for the phone number field"},
+
+  "invalidPhoneNumber": "Enter a valid phone number",
+  "@invalidPhoneNumber": {"description": "Validation error for phone field"},
+
+  "or": "or",
+  "@or": {"description": "Divider text between sign-in options"},
+
+  "continueWithGoogle": "Continue with Google",
+  "@continueWithGoogle": {"description": "Google sign-in button label"},
+
+  "helloGreeting": "Hello,",
+  "@helloGreeting": {"description": "Greeting above the patient's name on Home"},
+
+  "quickAction": "Quick Action",
+  "@quickAction": {"description": "Section title for home quick actions"},
+
+  "consult": "Consult",
+  "@consult": {"description": "Quick action: start a video consultation"},
+
+  "chat": "Chat",
+  "@chat": {"description": "Quick action: open chat"},
+
+  "meds": "Meds",
+  "@meds": {"description": "Quick action: view prescriptions"},
+
+  "results": "Results",
+  "@results": {"description": "Quick action: view lab/results"},
+
+  "videoConsultationsTitle": "Video consultations",
+  "@videoConsultationsTitle": {"description": "Home promo card title"},
+
+  "videoConsultationsSubtitle": "Talk to your doctor from anywhere",
+  "@videoConsultationsSubtitle": {"description": "Home promo card subtitle"},
+
+  "digitalPrescriptionsTitle": "Digital prescriptions",
+  "@digitalPrescriptionsTitle": {"description": "Home promo card title"},
+
+  "digitalPrescriptionsSubtitle": "View medicines and dosage in one place",
+  "@digitalPrescriptionsSubtitle": {"description": "Home promo card subtitle"},
+
+  "secureMessagingTitle": "Secure messaging",
+  "@secureMessagingTitle": {"description": "Home promo card title"},
+
+  "secureMessagingSubtitle": "Chat with your care team anytime",
+  "@secureMessagingSubtitle": {"description": "Home promo card subtitle"},
+
+  "placeholderLabel": "Placeholder",
+  "@placeholderLabel": {"description": "Shown on promo cards without a real image asset yet"},
+
+  "upcomingCountdown": "Upcoming · {countdown}",
+  "@upcomingCountdown": {
+    "description": "Badge on the hero card showing time until the appointment",
+    "placeholders": {
+      "countdown": {"type": "String"}
+    }
+  },
+
+  "followUpConsultation": "Follow-up consultation",
+  "@followUpConsultation": {"description": "Fallback visit title when no symptoms were recorded"},
+
+  "joinVideoCall": "Join video call",
+  "@joinVideoCall": {"description": "Button to join the upcoming video call"},
+
+  "loadingHome": "Loading home...",
+  "@loadingHome": {"description": "Loading message on the patient home screen"},
+
+  "recentPrescriptions": "Recent prescriptions",
+  "@recentPrescriptions": {"description": "Section title on patient home"},
+
+  "viewAll": "View all",
+  "@viewAll": {"description": "Link to the full prescriptions list"},
+
+  "noPrescriptionsYet": "No prescriptions yet.",
+  "@noPrescriptionsYet": {"description": "Empty state for recent prescriptions"},
+
+  "languageMenuTitle": "Language",
+  "@languageMenuTitle": {"description": "Profile menu entry to open language settings"},
+
+  "languageMenuSubtitle": "App language",
+  "@languageMenuSubtitle": {"description": "Profile menu subtitle for the language entry"},
+
+  "languageSettingsTitle": "Language",
+  "@languageSettingsTitle": {"description": "Title of the language settings screen"},
+
+  "english": "English",
+  "@english": {"description": "English language option"},
+
+  "somali": "Somali",
+  "@somali": {"description": "Somali language option"},
+
+  "languageChangedMessage": "Language updated",
+  "@languageChangedMessage": {"description": "Confirmation shown after switching language"}
+}
