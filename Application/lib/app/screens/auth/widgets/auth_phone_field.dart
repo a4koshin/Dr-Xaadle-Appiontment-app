@@ -12,12 +12,14 @@ class AuthPhoneField extends FormField<String> {
     super.key,
     required TextEditingController controller,
     ValueChanged<String>? onSubmitted,
+    String hintText = 'Phone number',
+    String invalidMessage = 'Enter a valid phone number',
   }) : super(
           initialValue: controller.text,
           validator: (value) {
             final normalized = normalizePhoneNumber(value?.trim() ?? '');
             if (normalized.length < 11) {
-              return 'Enter a valid phone number';
+              return invalidMessage;
             }
             return null;
           },
@@ -63,7 +65,7 @@ class AuthPhoneField extends FormField<String> {
                               fontSize: 15,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Phone number',
+                              hintText: hintText,
                               hintStyle: AppTextStyles.body.copyWith(
                                 color: AppColors.textMuted,
                                 fontSize: 15,
