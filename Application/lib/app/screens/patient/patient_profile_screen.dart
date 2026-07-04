@@ -11,6 +11,7 @@ import '../../state/payment_preferences_provider.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../widgets/delete_account_helper.dart';
 import '../../widgets/logout_button.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/patient_profile_menu_tile.dart';
@@ -48,9 +49,13 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       return;
     }
 
-    await context.read<PaymentPreferencesProvider>().loadPreferences(
-          fallbackPhone: authProvider.currentUser?.phone,
-        );
+    final userId = authProvider.currentUser?.id;
+    if (userId != null) {
+      await context.read<PaymentPreferencesProvider>().loadPreferences(
+            userId: userId,
+            fallbackPhone: authProvider.currentUser?.phone,
+          );
+    }
   }
 
   String _firstAllergy(String? allergies) {
@@ -135,6 +140,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                           phone: user.phone,
                         ),
                         patientDisplayId: formatPatientDisplayId(user.id),
+                        avatarUrl: user.avatarUrl,
                         bloodType: health?.bloodType,
                         weightLabel: health?.weight,
                         allergy: _firstAllergy(health?.allergies),
@@ -162,6 +168,12 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                         onTap: () => AppRouter.goPaymentMethods(context),
                       ),
                       _ProfileMenuRow(
+                        icon: AppIconly.labResults,
+                        title: 'Payment history',
+                        subtitle: 'Transactions & receipts',
+                        onTap: () => AppRouter.goPaymentHistory(context),
+                      ),
+                      _ProfileMenuRow(
                         icon: AppIconly.medicines,
                         title: 'Prescriptions',
                         subtitle: 'Active & past scripts',
@@ -173,6 +185,20 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                         title: 'Notifications',
                         subtitle: 'Appointments & updates',
                         onTap: () => AppRouter.goNotifications(context),
+                      ),
+                      _ProfileMenuRow(
+                        icon: Icons.tune_rounded,
+                        title: 'Notification preferences',
+                        subtitle: 'SMS, push, and email settings',
+                        onTap: () =>
+                            AppRouter.goNotificationPreferences(context),
+                      ),
+                      _ProfileMenuRow(
+                        icon: Icons.language_rounded,
+                        title: AppLocalizations.of(context).languageMenuTitle,
+                        subtitle:
+                            AppLocalizations.of(context).languageMenuSubtitle,
+                        onTap: () => AppRouter.goLanguageSettings(context),
                       ),
                       _ProfileMenuRow(
                         icon: AppIconly.shield,
