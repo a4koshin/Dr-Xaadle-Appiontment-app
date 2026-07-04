@@ -13,6 +13,7 @@ import '../../state/doctor_provider.dart';
 import '../../state/patient_home_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/patient_hero_card.dart';
@@ -95,8 +96,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               appointmentProvider,
               child,
             ) {
+              final l10n = AppLocalizations.of(context);
+
               if (homeProvider.isLoading && doctorProvider.doctorUser == null) {
-                return const AppLoadingSpinner(message: 'Loading home...');
+                return AppLoadingSpinner(message: l10n.loadingHome);
               }
 
               final upcoming = resolveUpcomingPatientAppointment(
@@ -163,7 +166,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Recent prescriptions',
+                          l10n.recentPrescriptions,
                           style: AppTextStyles.heading4.copyWith(
                             color: AppColors.secondary,
                           ),
@@ -197,7 +200,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                             AppRouter.goPrescriptions(context);
                           },
                           child: Text(
-                            'View all',
+                            l10n.viewAll,
                             style: AppTextStyles.label.copyWith(
                               color: AppColors.primary,
                             ),
@@ -209,7 +212,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   const SizedBox(height: 12),
                   if (lastPrescription == null)
                     Text(
-                      'No prescriptions yet.',
+                      l10n.noPrescriptionsYet,
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textMuted,
                       ),
