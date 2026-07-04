@@ -50,18 +50,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
         return;
       }
 
-      final preferencesProvider = context.read<PaymentPreferencesProvider>();
-      await preferencesProvider.loadPreferences(
-        fallbackPhone: authProvider.currentUser?.phone,
-      );
+      final userId = authProvider.currentUser?.id;
+      if (userId != null) {
+        final preferencesProvider = context.read<PaymentPreferencesProvider>();
+        await preferencesProvider.loadPreferences(
+          userId: userId,
+          fallbackPhone: authProvider.currentUser?.phone,
+        );
 
-      if (!mounted) {
-        return;
-      }
+        if (!mounted) {
+          return;
+        }
 
-      final savedPhone = preferencesProvider.evcPlusPhone;
-      if (savedPhone != null && savedPhone.isNotEmpty) {
-        _phoneController.text = phoneLocalPart(savedPhone);
+        final savedPhone = preferencesProvider.evcPlusPhone;
+        if (savedPhone != null && savedPhone.isNotEmpty) {
+          _phoneController.text = phoneLocalPart(savedPhone);
+        }
       }
 
       setState(() {});
