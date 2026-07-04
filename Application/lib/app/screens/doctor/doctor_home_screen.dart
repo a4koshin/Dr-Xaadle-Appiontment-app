@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_home_provider.dart';
+import '../../state/doctor_provider.dart';
+import '../../state/notification_provider.dart';
 import '../../state/renewal_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import '../patient/patient_formatters.dart';
 import 'widgets/doctor_appointment_tile.dart';
+import 'widgets/doctor_home_header.dart';
+import 'widgets/doctor_up_next_card.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -29,10 +35,16 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
 
   Future<void> _loadData() async {
     final homeProvider = context.read<DoctorHomeProvider>();
+    final doctorProvider = context.read<DoctorProvider>();
     final appointmentProvider = context.read<AppointmentProvider>();
     final renewalProvider = context.read<RenewalProvider>();
+    final notificationProvider = context.read<NotificationProvider>();
 
-    await homeProvider.loadHome();
+    await Future.wait([
+      homeProvider.loadHome(),
+      doctorProvider.loadProfile(),
+      notificationProvider.loadNotifications(),
+    ]);
     if (!mounted) {
       return;
     }
@@ -43,151 +55,330 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
     await renewalProvider.loadPendingRequests();
   }
 
+  Future<void> _toggleAccepting(bool value) async {
+    await context.read<DoctorProvider>().toggleAcceptingStatus(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Doctor dashboard'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
-        child: Consumer3<DoctorHomeProvider, AppointmentProvider, RenewalProvider>(
-          builder: (context, homeProvider, appointmentProvider, renewalProvider, child) {
-            if (homeProvider.isLoading && homeProvider.todayAppointments.isEmpty) {
-              return const AppLoadingSpinner(message: 'Loading dashboard...');
-            }
+      backgroundColor: AppColors.secondary,
+      body: Consumer4<DoctorHomeProvider, DoctorProvider, AppointmentProvider,
+          RenewalProvider>(
+        builder: (
+          context,
+          homeProvider,
+          doctorProvider,
+          appointmentProvider,
+          renewalProvider,
+          child,
+        ) {
+          if (homeProvider.isLoading && homeProvider.todayAppointments.isEmpty) {
+            return const AppLoadingSpinner(message: 'Loading dashboard...');
+          }
 
-            final stats = homeProvider.stats;
-            final pendingCount = stats.pendingCount;
+          final doctorUser = doctorProvider.doctorUser;
+          final doctorName = doctorUser?.fullName.trim().isNotEmpty == true
+              ? doctorUser!.fullName.trim()
+              : 'Dr. Xaadle';
+          final avatarUrl = doctorUser?.doctorProfile?.avatarUrl;
+          final isAccepting =
+              doctorUser?.doctorProfile?.isAcceptingConsultations ?? true;
+          final stats = homeProvider.stats;
+          final pendingCount = stats.pendingCount;
 
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              children: [
-                if (homeProvider.errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: AppErrorBox(message: homeProvider.errorMessage!),
-                  ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StatCard(
-                        label: 'Today',
-                        value: '${stats.confirmedToday}',
-                        subtitle: 'confirmed',
+          final appointments = homeProvider.todayAppointments;
+          final nextAppointment =
+              appointments.isNotEmpty ? appointments.first : null;
+          final laterAppointments =
+              appointments.length > 1 ? appointments.sublist(1) : const [];
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DoctorHomeHeader(
+                        doctorName: doctorName,
+                        avatarUrl: avatarUrl,
+                        hasUnreadNotifications:
+                            context.watch<NotificationProvider>().unreadCount >
+                                0,
+                        onNotificationTap: () {
+                          AppRouter.goNotifications(context);
+                        },
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _StatCard(
-                        label: 'Completed',
-                        value: '${stats.completedToday}',
-                        subtitle: 'today',
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _DarkStatCard(
+                              icon: Icons.people_alt_rounded,
+                              label: 'PATIENTS',
+                              value: '${stats.totalPatients}',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _DarkStatCard(
+                              icon: Icons.check_circle_outline_rounded,
+                              label: 'COMPLETED',
+                              value: '${stats.completedToday}',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _DarkStatCard(
+                              icon: AppIconly.wallet,
+                              label: 'EARNED',
+                              value:
+                                  '\$${stats.dailyEarnings.toStringAsFixed(0)}',
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StatCard(
-                        label: 'Earnings',
-                        value: '\$${stats.dailyEarnings.toStringAsFixed(0)}',
-                        subtitle: 'today',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _StatCard(
-                        label: 'Pending',
-                        value: '$pendingCount',
-                        subtitle: 'requests',
-                        highlight: pendingCount > 0,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _RenewalRequestsCard(
-                  pendingCount: renewalProvider.pendingRequests.length,
-                  onTap: () => AppRouter.goDoctorRenewals(context),
-                ),
-                const SizedBox(height: 28),
-                Row(
-                  children: [
-                    Text("Today's appointments", style: AppTextStyles.heading4),
-                    if (pendingCount > 0) ...[
-                      const SizedBox(width: 8),
-                      Badge(label: Text('$pendingCount')),
                     ],
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                if (homeProvider.todayAppointments.isEmpty)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.fieldFill,
-                      borderRadius: BorderRadius.circular(12),
+              ),
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(24),
+                      topRight: Radius.circular(24),
                     ),
-                    child: Text(
-                      'No appointments scheduled for today.',
-                      style: AppTextStyles.bodySmall,
-                      textAlign: TextAlign.center,
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: RefreshIndicator(
+                      onRefresh: _loadData,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                        children: [
+                          if (homeProvider.errorMessage != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: AppErrorBox(
+                                message: homeProvider.errorMessage!,
+                              ),
+                            ),
+                          _AcceptingStatusCard(
+                            isAccepting: isAccepting,
+                            isSaving: doctorProvider.isLoading,
+                            onChanged: _toggleAccepting,
+                          ),
+                          const SizedBox(height: 20),
+                          _RenewalRequestsCard(
+                            pendingCount: renewalProvider.pendingRequests.length,
+                            onTap: () => AppRouter.goDoctorRenewals(context),
+                          ),
+                          const SizedBox(height: 28),
+                          Text('Up next', style: AppTextStyles.heading4),
+                          const SizedBox(height: 12),
+                          if (nextAppointment == null)
+                            _EmptyStateCard(
+                              message: 'No upcoming appointments right now.',
+                            )
+                          else
+                            DoctorUpNextCard(
+                              appointment: nextAppointment,
+                              onChart: () {
+                                AppRouter.goAppointment(
+                                  context,
+                                  nextAppointment.id,
+                                );
+                              },
+                              onStart: canJoinVideoCall(nextAppointment)
+                                  ? () {
+                                      AppRouter.goCall(
+                                        context,
+                                        nextAppointment.id,
+                                      );
+                                    }
+                                  : null,
+                            ),
+                          const SizedBox(height: 28),
+                          Row(
+                            children: [
+                              Text(
+                                'Later today',
+                                style: AppTextStyles.heading4,
+                              ),
+                              if (laterAppointments.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '· ${laterAppointments.length}',
+                                  style: AppTextStyles.heading4.copyWith(
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                              if (pendingCount > 0) ...[
+                                const SizedBox(width: 8),
+                                Badge(label: Text('$pendingCount')),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          if (laterAppointments.isEmpty)
+                            _EmptyStateCard(
+                              message: 'No other appointments scheduled today.',
+                            )
+                          else
+                            ...laterAppointments.map((appointment) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: DoctorAppointmentTile(
+                                  appointment: appointment,
+                                  onTap: () {
+                                    AppRouter.goAppointment(
+                                      context,
+                                      appointment.id,
+                                    );
+                                  },
+                                  onJoin: canJoinVideoCall(appointment)
+                                      ? () {
+                                          AppRouter.goCall(
+                                            context,
+                                            appointment.id,
+                                          );
+                                        }
+                                      : null,
+                                ),
+                              );
+                            }),
+                        ],
+                      ),
                     ),
-                  )
-                else
-                  ...homeProvider.todayAppointments.map((appointment) {
-                    return DoctorAppointmentTile(
-                      appointment: appointment,
-                      onTap: () {
-                        AppRouter.goAppointment(context, appointment.id);
-                      },
-                    );
-                  }),
-              ],
-            );
-          },
-        ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
+class _DarkStatCard extends StatelessWidget {
+  const _DarkStatCard({
+    required this.icon,
     required this.label,
     required this.value,
-    required this.subtitle,
-    this.highlight = false,
   });
 
+  final IconData icon;
   final String label;
   final String value;
-  final String subtitle;
-  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: highlight ? AppColors.warningLight : AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: highlight ? AppColors.warning : AppColors.border,
-        ),
+        color: AppColors.heroBadge,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppTextStyles.caption),
-          const SizedBox(height: 6),
-          Text(value, style: AppTextStyles.heading3),
-          Text(subtitle, style: AppTextStyles.bodySmall),
+          Row(
+            children: [
+              Icon(icon, size: 14, color: AppColors.heroMuted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.heroMuted,
+                    fontSize: 10,
+                    letterSpacing: 0.4,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: AppTextStyles.heading3.copyWith(
+              color: AppColors.textOnSecondary,
+              fontSize: 22,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AcceptingStatusCard extends StatelessWidget {
+  const _AcceptingStatusCard({
+    required this.isAccepting,
+    required this.isSaving,
+    required this.onChanged,
+  });
+
+  final bool isAccepting;
+  final bool isSaving;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: isAccepting ? AppColors.primary : AppColors.textMuted,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAccepting ? "You're online" : "You're offline",
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.secondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isAccepting
+                      ? 'Accepting consultations'
+                      : 'Not accepting new consultations',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: isAccepting,
+            onChanged: isSaving ? null : onChanged,
+          ),
         ],
       ),
     );
@@ -236,6 +427,29 @@ class _RenewalRequestsCard extends StatelessWidget {
             const Icon(Icons.chevron_right_rounded),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EmptyStateCard extends StatelessWidget {
+  const _EmptyStateCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.fieldFill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        message,
+        style: AppTextStyles.bodySmall,
+        textAlign: TextAlign.center,
       ),
     );
   }
