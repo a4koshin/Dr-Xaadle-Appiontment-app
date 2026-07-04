@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Promotional home cards shown when the patient has no upcoming appointment.
 ///
-/// Replace [PatientHomeCardCarousel.slides] image paths once assets are added
-/// under `assets/images/home_cards/`.
+/// Replace the slide image paths once assets are added under
+/// `assets/images/home_cards/`.
 class PatientHomeCardCarousel extends StatefulWidget {
   const PatientHomeCardCarousel({
     super.key,
@@ -17,29 +18,32 @@ class PatientHomeCardCarousel extends StatefulWidget {
   final VoidCallback onBookNow;
 
   /// Swap in real assets when available, e.g. `assets/images/home_cards/slide_1.png`.
-  static const slides = <_HomeCardSlide>[
-    _HomeCardSlide(
-      imageAsset: null,
-      title: 'Video consultations',
-      subtitle: 'Talk to your doctor from anywhere',
-      icon: AppIconly.video,
-      gradient: [Color(0xFF061A40), Color(0xFF0C2D5A)],
-    ),
-    _HomeCardSlide(
-      imageAsset: null,
-      title: 'Digital prescriptions',
-      subtitle: 'View medicines and dosage in one place',
-      icon: AppIconly.medicines,
-      gradient: [Color(0xFF2E9A73), Color(0xFF3FB489)],
-    ),
-    _HomeCardSlide(
-      imageAsset: null,
-      title: 'Secure messaging',
-      subtitle: 'Chat with your care team anytime',
-      icon: AppIconly.message,
-      gradient: [Color(0xFF061A40), Color(0xFF2E9A73)],
-    ),
-  ];
+  static List<HomeCardSlide> slidesFor(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      HomeCardSlide(
+        imageAsset: null,
+        title: l10n.videoConsultationsTitle,
+        subtitle: l10n.videoConsultationsSubtitle,
+        icon: AppIconly.video,
+        gradient: const [Color(0xFF061A40), Color(0xFF0C2D5A)],
+      ),
+      HomeCardSlide(
+        imageAsset: null,
+        title: l10n.digitalPrescriptionsTitle,
+        subtitle: l10n.digitalPrescriptionsSubtitle,
+        icon: AppIconly.medicines,
+        gradient: const [Color(0xFF2E9A73), Color(0xFF3FB489)],
+      ),
+      HomeCardSlide(
+        imageAsset: null,
+        title: l10n.secureMessagingTitle,
+        subtitle: l10n.secureMessagingSubtitle,
+        icon: AppIconly.message,
+        gradient: const [Color(0xFF061A40), Color(0xFF2E9A73)],
+      ),
+    ];
+  }
 
   @override
   State<PatientHomeCardCarousel> createState() =>
@@ -60,19 +64,21 @@ class _PatientHomeCardCarouselState extends State<PatientHomeCardCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final slides = PatientHomeCardCarousel.slidesFor(context);
+
     return Column(
       children: [
         SizedBox(
           height: _cardHeight,
           child: PageView.builder(
             controller: _pageController,
-            itemCount: PatientHomeCardCarousel.slides.length,
+            itemCount: slides.length,
             onPageChanged: (index) {
               setState(() => _currentPage = index);
             },
             itemBuilder: (context, index) {
               return _CarouselCard(
-                slide: PatientHomeCardCarousel.slides[index],
+                slide: slides[index],
                 onTap: widget.onBookNow,
               );
             },
@@ -82,7 +88,7 @@ class _PatientHomeCardCarouselState extends State<PatientHomeCardCarousel> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
-            PatientHomeCardCarousel.slides.length,
+            slides.length,
             (index) => AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -108,7 +114,7 @@ class _CarouselCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final _HomeCardSlide slide;
+  final HomeCardSlide slide;
   final VoidCallback onTap;
 
   @override
@@ -205,7 +211,7 @@ class _CarouselCard extends StatelessWidget {
                   right: 12,
                   bottom: 8,
                   child: Text(
-                    'Placeholder',
+                    AppLocalizations.of(context).placeholderLabel,
                     style: AppTextStyles.caption.copyWith(
                       color: Colors.white.withValues(alpha: 0.35),
                       fontSize: 10,
@@ -220,8 +226,8 @@ class _CarouselCard extends StatelessWidget {
   }
 }
 
-class _HomeCardSlide {
-  const _HomeCardSlide({
+class HomeCardSlide {
+  const HomeCardSlide({
     this.imageAsset,
     required this.title,
     required this.subtitle,
