@@ -6,6 +6,7 @@ import { validate, validateQuery } from "../middlewares/validateMiddleware";
 import {
   AvailabilitySchema,
   UpdateProfileSchema,
+  UpdateAcceptingStatusSchema,
   CreateServiceSchema,
   UpdateServiceSchema,
 } from "../services/doctorService";
@@ -32,6 +33,13 @@ router.patch(
   doctorOnly("DOCTOR"),
   validate(UpdateProfileSchema),
   doctorController.updateProfile,
+);
+router.patch(
+  "/status",
+  authMiddleware,
+  doctorOnly("DOCTOR"),
+  validate(UpdateAcceptingStatusSchema),
+  doctorController.updateAcceptingStatus,
 );
 
 // Doctor services
