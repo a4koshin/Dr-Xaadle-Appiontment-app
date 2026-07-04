@@ -74,6 +74,7 @@ export const UpdateProfileSchema = z.object({
   fullName: z.string().min(2).max(100),
   phone: z.string().min(8).max(20),
   email: z.union([z.string().email(), z.literal('')]).optional(),
+  avatarUrl: z.string().url().optional(),
 });
 
 export const DeleteAccountSchema = z.object({
@@ -354,6 +355,7 @@ export const authService = {
         email: true,
         role: true,
         fcmToken: true,
+        avatarUrl: true,
         deletedAt: true,
         createdAt: true,
         updatedAt: true,
@@ -407,6 +409,7 @@ export const authService = {
         fullName: data.fullName,
         phone: normalizedPhone,
         email,
+        ...(data.avatarUrl ? { avatarUrl: data.avatarUrl } : {}),
       },
       select: {
         id: true,
@@ -414,6 +417,7 @@ export const authService = {
         phone: true,
         email: true,
         role: true,
+        avatarUrl: true,
         createdAt: true,
         updatedAt: true,
       },
