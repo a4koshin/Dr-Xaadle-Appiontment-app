@@ -29,10 +29,22 @@ router.post(
   paymentController.confirm,
 );
 router.get(
+  "/my",
+  authMiddleware,
+  doctorOnly("PATIENT"),
+  paymentController.getMyPayments,
+);
+router.get(
   "/:appointmentId/receipt",
   authMiddleware,
   doctorOnly("PATIENT"),
   paymentController.getReceipt,
+);
+router.get(
+  "/:appointmentId/receipt/pdf",
+  authMiddleware,
+  doctorOnly("PATIENT"),
+  paymentController.getReceiptPdf,
 );
 router.post(
   "/:appointmentId/refund",
