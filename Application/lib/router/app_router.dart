@@ -22,8 +22,10 @@ import '../app/screens/patient/choose_visit_type_screen.dart';
 import '../app/screens/patient/availability_picker_screen.dart';
 import '../app/screens/patient/doctor_profile_screen.dart';
 import '../app/screens/patient/chat_conversation_screen.dart';
+import '../app/screens/patient/notification_preferences_screen.dart';
 import '../app/screens/patient/notifications_screen.dart';
 import '../app/screens/patient/patient_shell.dart';
+import '../app/screens/patient/payment_history_screen.dart';
 import '../app/screens/patient/payment_methods_screen.dart';
 import '../app/screens/patient/payment_otp_screen.dart';
 import '../app/screens/patient/payment_receipt_screen.dart';
@@ -38,6 +40,7 @@ import '../app/screens/patient/reschedule_appointment_screen.dart';
 import '../app/screens/patient/reviews_list_screen.dart';
 import '../app/screens/patient/triage_form_screen.dart';
 import '../app/screens/patient/join_waitlist_screen.dart';
+import '../app/screens/patient/language_settings_screen.dart';
 import '../app/screens/patient/write_review_screen.dart';
 import '../app/screens/shared/call_screen.dart';
 import '../app/state/auth_provider.dart';
@@ -71,10 +74,13 @@ abstract final class AppRoutes {
   static const paymentsConfirm = '/payments/confirm';
 
   static const notifications = '/notifications';
+  static const notificationPreferences = '/notifications/preferences';
   static const personalInformation = '/profile/personal-information';
   static const medicalProfile = '/profile/medical-profile';
   static const paymentMethods = '/profile/payment-methods';
+  static const paymentHistory = '/profile/payment-history';
   static const privacySecurity = '/profile/privacy-security';
+  static const languageSettings = '/profile/language';
   static const reviews = '/reviews';
   static const reviewsList = '/reviews/list';
   static const waitlistJoin = '/waitlist/join';
@@ -114,11 +120,15 @@ abstract final class AppRouter {
         AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
         AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
         AppRoutes.notifications: (_) => const NotificationsScreen(),
+        AppRoutes.notificationPreferences: (_) =>
+            const NotificationPreferencesScreen(),
         AppRoutes.personalInformation: (_) => const PersonalInformationScreen(),
         AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
         AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
+        AppRoutes.paymentHistory: (_) => const PaymentHistoryScreen(),
         AppRoutes.privacySecurity: (_) => const PrivacySecurityScreen(),
         AppRoutes.reviewsList: (_) => const ReviewsListScreen(),
+        AppRoutes.languageSettings: (_) => const LanguageSettingsScreen(),
       };
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
@@ -447,6 +457,10 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.notifications);
   }
 
+  static void goNotificationPreferences(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.notificationPreferences);
+  }
+
   static void goPersonalInformation(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.personalInformation);
   }
@@ -459,8 +473,16 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.paymentMethods);
   }
 
+  static void goPaymentHistory(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.paymentHistory);
+  }
+
   static void goPrivacySecurity(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.privacySecurity);
+  }
+
+  static void goLanguageSettings(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.languageSettings);
   }
 
   static void goChatConversation(
