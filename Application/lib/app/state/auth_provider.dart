@@ -206,6 +206,7 @@ class AuthProvider extends ChangeNotifier {
     required String fullName,
     required String phone,
     String? email,
+    String? avatarUrl,
   }) async {
     isLoading = true;
     errorMessage = null;
@@ -216,6 +217,7 @@ class AuthProvider extends ChangeNotifier {
         fullName: fullName,
         phone: phone,
         email: email,
+        avatarUrl: avatarUrl,
       );
       final previous = currentUser;
       currentUser = UserModel(
@@ -225,6 +227,7 @@ class AuthProvider extends ChangeNotifier {
         role: updated.role,
         email: updated.email,
         fcmToken: previous?.fcmToken,
+        avatarUrl: updated.avatarUrl ?? previous?.avatarUrl,
         createdAt: updated.createdAt ?? previous?.createdAt,
         updatedAt: updated.updatedAt,
         doctorProfile: previous?.doctorProfile,
