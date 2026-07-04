@@ -13,13 +13,16 @@ class PaymentPreferencesProvider extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
-  Future<bool> loadPreferences({String? fallbackPhone}) async {
+  Future<bool> loadPreferences({
+    required String userId,
+    String? fallbackPhone,
+  }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
     try {
-      evcPlusPhone = await paymentPreferencesService.getEvcPlusPhone();
+      evcPlusPhone = await paymentPreferencesService.getEvcPlusPhone(userId);
       if ((evcPlusPhone == null || evcPlusPhone!.isEmpty) &&
           fallbackPhone != null &&
           fallbackPhone.isNotEmpty) {
@@ -36,13 +39,13 @@ class PaymentPreferencesProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> saveEvcPlusPhone(String phone) async {
+  Future<bool> saveEvcPlusPhone(String userId, String phone) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
     try {
-      await paymentPreferencesService.saveEvcPlusPhone(phone);
+      await paymentPreferencesService.saveEvcPlusPhone(userId, phone);
       evcPlusPhone = phone;
       isLoading = false;
       notifyListeners();
