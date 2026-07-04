@@ -55,6 +55,15 @@ class DoctorService {
     return DoctorModel.fromJson(data);
   }
 
+  Future<DoctorModel> updateAcceptingStatus(bool isAccepting) async {
+    final response = await _apiClient.dio.patch(
+      '/doctor/status',
+      data: {'isAcceptingConsultations': isAccepting},
+    );
+    final data = ApiResponseParser.readMap(response.data);
+    return DoctorModel.fromJson(data);
+  }
+
   Future<List<DoctorServiceModel>> getServices() async {
     final response = await _apiClient.dio.get('/doctor/services');
     final list = ApiResponseParser.readList(response.data);
