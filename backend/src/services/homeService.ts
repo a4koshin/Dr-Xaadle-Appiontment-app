@@ -70,34 +70,43 @@ export const homeService = {
     const endOfDay = new Date(now);
     endOfDay.setHours(23, 59, 59, 999);
 
-    const [pendingCount, confirmedToday, completedToday, dailyEarnings] =
-      await Promise.all([
-        prisma.appointment.count({
-          where: {
-            status: "PENDING",
-            payment: { status: "SUCCESS" },
-          },
-        }),
-        prisma.appointment.count({
-          where: {
-            status: "APPROVED",
-            scheduledAt: { gte: startOfDay, lte: endOfDay },
-          },
-        }),
-        prisma.appointment.count({
-          where: {
-            status: "COMPLETED",
-            updatedAt: { gte: startOfDay, lte: endOfDay },
-          },
-        }),
-        prisma.payment.aggregate({
-          _sum: { amount: true },
-          where: {
-            status: "SUCCESS",
-            paidAt: { gte: startOfDay, lte: endOfDay },
-          },
-        }),
-      ]);
+    const [
+      pendingCount,
+      confirmedToday,
+      completedToday,
+      dailyEarnings,
+      distinctPatients,
+    ] = await Promise.all([
+      prisma.appointment.count({
+        where: {
+          status: "PENDING",
+          payment: { status: "SUCCESS" },
+        },
+      }),
+      prisma.appointment.count({
+        where: {
+          status: "APPROVED",
+          scheduledAt: { gte: startOfDay, lte: endOfDay },
+        },
+      }),
+      prisma.appointment.count({
+        where: {
+          status: "COMPLETED",
+          updatedAt: { gte: startOfDay, lte: endOfDay },
+        },
+      }),
+      prisma.payment.aggregate({
+        _sum: { amount: true },
+        where: {
+          status: "SUCCESS",
+          paidAt: { gte: startOfDay, lte: endOfDay },
+        },
+      }),
+      prisma.appointment.findMany({
+        distinct: ["patientId"],
+        select: { patientId: true },
+      }),
+    ]);
 
     const todayAppointments = await prisma.appointment.findMany({
       where: {
@@ -105,7 +114,14 @@ export const homeService = {
         scheduledAt: { gte: startOfDay },
       },
       include: {
-        patient: { select: { id: true, fullName: true, phone: true } },
+        patient: {
+          select: {
+            id: true,
+            fullName: true,
+            phone: true,
+            healthProfile: { select: { age: true } },
+          },
+        },
         payment: true,
       },
       orderBy: { scheduledAt: "asc" },
@@ -117,6 +133,7 @@ export const homeService = {
         confirmedToday,
         completedToday,
         dailyEarnings: dailyEarnings._sum.amount ?? 0,
+        totalPatients: distinctPatients.length,
       },
       todayAppointments,
     };
