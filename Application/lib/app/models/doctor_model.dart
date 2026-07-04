@@ -13,6 +13,7 @@ class DoctorModel {
     this.fullName,
     this.bio,
     this.avatarUrl,
+    this.isAcceptingConsultations = true,
     this.createdAt,
     this.updatedAt,
     this.availability = const [],
@@ -28,6 +29,7 @@ class DoctorModel {
   final String? fullName;
   final String? bio;
   final String? avatarUrl;
+  final bool isAcceptingConsultations;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<AvailabilityModel> availability;
@@ -64,6 +66,7 @@ class DoctorModel {
       fullName: parseStringOrNull(json['fullName']),
       bio: parseStringOrNull(json['bio']),
       avatarUrl: parseStringOrNull(json['avatarUrl']),
+      isAcceptingConsultations: json['isAcceptingConsultations'] != false,
       createdAt: parseDateTimeOrNull(json['createdAt']),
       updatedAt: parseDateTimeOrNull(json['updatedAt']),
       availability: availability,
