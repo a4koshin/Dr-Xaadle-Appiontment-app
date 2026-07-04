@@ -2,7 +2,7 @@ class AppConfig {
   // Backend base URL — change this to your server IP when testing on a real device
   // For Android emulator use: http://10.0.2.2:4000/api
   // For iOS simulator use:    http://localhost:4000/api
-  static const String baseUrl = 'http://192.168.8.78:4000/api';
+  static const String baseUrl = 'http://192.168.100.182:4000/api';
 
   /// Socket.IO server URL (same host as [baseUrl], without `/api`).
   static String get socketUrl {
