@@ -181,15 +181,19 @@ class AuthService {
     required String fullName,
     required String phone,
     String? email,
+    String? avatarUrl,
   }) async {
-    final response = await _apiClient.dio.patch(
-      '/auth/me',
-      data: {
-        'fullName': fullName,
-        'phone': phone,
-        'email': email?.trim() ?? '',
-      },
-    );
+    final body = <String, dynamic>{
+      'fullName': fullName,
+      'phone': phone,
+      'email': email?.trim() ?? '',
+    };
+
+    if (avatarUrl != null && avatarUrl.isNotEmpty) {
+      body['avatarUrl'] = avatarUrl;
+    }
+
+    final response = await _apiClient.dio.patch('/auth/me', data: body);
     final data = ApiResponseParser.readMap(response.data);
     return UserModel.fromJson(data);
   }
