@@ -9,6 +9,7 @@ import 'widgets/auth_phone_field.dart';
 import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_split_scaffold.dart';
 import 'widgets/google_auth_button.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -55,11 +56,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return AuthSplitScaffold(
-      title: 'Sign in',
-      subtitle:
-          'Enter your phone number and we will send you a verification code.',
-      alternateActionLabel: 'Register',
+      title: l10n.signIn,
+      subtitle: l10n.signInSubtitle,
+      alternateActionLabel: l10n.register,
       onAlternateAction: () => AppRouter.goRegister(context),
       child: Form(
         key: _formKey,
@@ -69,6 +71,8 @@ class _LoginScreenState extends State<LoginScreen> {
             AuthPhoneField(
               controller: _phoneController,
               onSubmitted: (_) => _handleSignIn(),
+              hintText: l10n.phoneNumberHint,
+              invalidMessage: l10n.invalidPhoneNumber,
             ),
             const SizedBox(height: 24),
             Consumer<AuthProvider>(
@@ -88,14 +92,14 @@ class _LoginScreenState extends State<LoginScreen> {
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 return AuthPillButton(
-                  label: 'Sign in',
+                  label: l10n.signIn,
                   isLoading: authProvider.isLoading,
                   onPressed: authProvider.isLoading ? null : _handleSignIn,
                 );
               },
             ),
             const SizedBox(height: 20),
-            const AuthDivider(),
+            AuthDivider(text: l10n.or),
             const SizedBox(height: 20),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
@@ -103,6 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     authProvider.isLoading || authProvider.isGoogleLoading;
                 return GoogleAuthButton(
                   isLoading: authProvider.isGoogleLoading,
+                  label: l10n.continueWithGoogle,
                   onPressed:
                       isBusy ? null : () => handleGoogleSignIn(context),
                 );
