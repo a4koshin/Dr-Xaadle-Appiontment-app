@@ -10,6 +10,7 @@ class UserModel {
     required this.role,
     this.email,
     this.fcmToken,
+    this.avatarUrl,
     this.createdAt,
     this.updatedAt,
     this.doctorProfile,
@@ -21,6 +22,7 @@ class UserModel {
   final UserRole role;
   final String? email;
   final String? fcmToken;
+  final String? avatarUrl;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DoctorModel? doctorProfile;
@@ -39,6 +41,7 @@ class UserModel {
       role: UserRole.fromString(json['role'] as String),
       email: parseStringOrNull(json['email']),
       fcmToken: parseStringOrNull(json['fcmToken']),
+      avatarUrl: parseStringOrNull(json['avatarUrl']),
       createdAt: parseDateTimeOrNull(json['createdAt']),
       updatedAt: parseDateTimeOrNull(json['updatedAt']),
       doctorProfile: doctorProfile,
