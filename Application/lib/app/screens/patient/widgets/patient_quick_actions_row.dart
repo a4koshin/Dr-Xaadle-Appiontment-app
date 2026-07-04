@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class PatientQuickActionsRow extends StatelessWidget {
   const PatientQuickActionsRow({
@@ -20,11 +21,13 @@ class PatientQuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Quick Action',
+          l10n.quickAction,
           style: AppTextStyles.heading4.copyWith(
             color: AppColors.secondary,
           ),
@@ -35,7 +38,7 @@ class PatientQuickActionsRow extends StatelessWidget {
           children: [
             Expanded(
               child: _QuickActionItem(
-                label: 'Consult',
+                label: l10n.consult,
                 icon: AppIconly.video,
                 onTap: onBookVideo,
               ),
@@ -43,7 +46,7 @@ class PatientQuickActionsRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _QuickActionItem(
-                label: 'Chat',
+                label: l10n.chat,
                 icon: AppIconly.message,
                 onTap: onMessage,
               ),
@@ -51,7 +54,7 @@ class PatientQuickActionsRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _QuickActionItem(
-                label: 'Meds',
+                label: l10n.meds,
                 icon: AppIconly.medicines,
                 onTap: onMyMedicines,
               ),
@@ -59,7 +62,7 @@ class PatientQuickActionsRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _QuickActionItem(
-                label: 'Results',
+                label: l10n.results,
                 icon: AppIconly.labResults,
                 onTap: onLabResults,
               ),
