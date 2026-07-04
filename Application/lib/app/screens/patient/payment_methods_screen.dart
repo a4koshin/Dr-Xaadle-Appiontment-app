@@ -48,7 +48,20 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       await authProvider.loadCurrentUser();
     }
 
+    if (!mounted) {
+      return;
+    }
+
+    final userId = authProvider.currentUser?.id;
+    if (userId == null) {
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
     await preferencesProvider.loadPreferences(
+      userId: userId,
       fallbackPhone: authProvider.currentUser?.phone,
     );
 
@@ -75,13 +88,24 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       return;
     }
 
+    final userId = context.read<AuthProvider>().currentUser?.id;
+    if (userId == null) {
+      setState(() {
+        _errorMessage = 'You must be signed in to save a payment method.';
+      });
+      return;
+    }
+
     setState(() {
       _isSaving = true;
       _errorMessage = null;
     });
 
     final preferencesProvider = context.read<PaymentPreferencesProvider>();
-    final success = await preferencesProvider.saveEvcPlusPhone(normalized);
+    final success = await preferencesProvider.saveEvcPlusPhone(
+      userId,
+      normalized,
+    );
 
     if (!mounted) {
       return;
