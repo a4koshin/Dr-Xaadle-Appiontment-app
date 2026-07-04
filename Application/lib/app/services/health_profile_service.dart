@@ -25,6 +25,7 @@ class HealthProfileService {
 
   Future<HealthProfileModel> upsertMyProfile({
     int? age,
+    String? gender,
     String? bloodType,
     String? weight,
     String? height,
@@ -35,6 +36,7 @@ class HealthProfileService {
       '/health-profile/me',
       data: {
         'age': age,
+        'gender': gender,
         'bloodType': bloodType,
         'weight': weight,
         'height': height,
