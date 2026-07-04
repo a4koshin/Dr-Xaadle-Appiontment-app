@@ -4,7 +4,9 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
 
 class AuthDivider extends StatelessWidget {
-  const AuthDivider({super.key});
+  const AuthDivider({super.key, this.text = 'or'});
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +22,7 @@ class AuthDivider extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
-            'or',
+            text,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textMuted,
               fontSize: 12,
@@ -44,10 +46,12 @@ class GoogleAuthButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.isLoading = false,
+    this.label = 'Continue with Google',
   });
 
   final VoidCallback? onPressed;
   final bool isLoading;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +89,7 @@ class GoogleAuthButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Continue with Google',
+                    label,
                     style: AppTextStyles.label.copyWith(
                       color: AppColors.textSecondary,
                       fontSize: 14,
