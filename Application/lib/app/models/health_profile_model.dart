@@ -5,6 +5,7 @@ class HealthProfileModel {
     required this.id,
     required this.userId,
     this.age,
+    this.gender,
     this.bloodType,
     this.weight,
     this.height,
@@ -17,6 +18,7 @@ class HealthProfileModel {
   final String id;
   final String userId;
   final int? age;
+  final String? gender;
   final String? bloodType;
   final String? weight;
   final String? height;
@@ -35,6 +37,7 @@ class HealthProfileModel {
       id: json['id'] as String,
       userId: json['userId'] as String,
       age: age,
+      gender: parseStringOrNull(json['gender']),
       bloodType: parseStringOrNull(json['bloodType']),
       weight: parseStringOrNull(json['weight']),
       height: parseStringOrNull(json['height']),
