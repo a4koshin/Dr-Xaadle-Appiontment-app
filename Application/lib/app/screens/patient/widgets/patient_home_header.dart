@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../patient_formatters.dart';
 
 class PatientHomeHeader extends StatelessWidget {
@@ -37,7 +38,7 @@ class PatientHomeHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hello,',
+                AppLocalizations.of(context).helloGreeting,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textMuted,
                 ),
