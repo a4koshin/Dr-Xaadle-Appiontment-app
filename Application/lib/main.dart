@@ -11,6 +11,8 @@ import 'app/services/doctor_service.dart';
 import 'app/services/google_sign_in_service.dart';
 import 'app/services/health_profile_service.dart';
 import 'app/services/home_service.dart';
+import 'app/services/locale_storage_service.dart';
+import 'app/services/notification_preferences_service.dart';
 import 'app/services/notification_service.dart';
 import 'app/services/payment_preferences_service.dart';
 import 'app/services/payment_service.dart';
@@ -27,11 +29,13 @@ import 'app/state/call_provider.dart';
 import 'app/state/chat_provider.dart';
 import 'app/state/doctor_home_provider.dart';
 import 'app/state/doctor_provider.dart';
+import 'app/state/notification_preferences_provider.dart';
 import 'app/state/notification_provider.dart';
 import 'app/state/payment_preferences_provider.dart';
 import 'app/state/payment_provider.dart';
 import 'app/state/prescription_provider.dart';
 import 'app/state/health_profile_provider.dart';
+import 'app/state/locale_provider.dart';
 import 'app/state/patient_home_provider.dart';
 import 'app/state/renewal_provider.dart';
 import 'app/state/review_provider.dart';
@@ -55,11 +59,15 @@ void main() {
   final prescriptionService = PrescriptionService(apiClient: apiClient);
   final renewalService = RenewalService(apiClient: apiClient);
   final notificationService = NotificationService(apiClient: apiClient);
+  final notificationPreferencesService = NotificationPreferencesService(
+    apiClient: apiClient,
+  );
   final callService = CallService(apiClient: apiClient);
   final chatService = ChatService(apiClient: apiClient);
   final socketService = SocketService();
   final googleSignInService = GoogleSignInService();
   final waitlistService = WaitlistService(apiClient: apiClient);
+  final localeStorageService = LocaleStorageService();
 
   runApp(
     MultiProvider(
@@ -78,6 +86,9 @@ void main() {
         Provider<PrescriptionService>.value(value: prescriptionService),
         Provider<RenewalService>.value(value: renewalService),
         Provider<NotificationService>.value(value: notificationService),
+        Provider<NotificationPreferencesService>.value(
+          value: notificationPreferencesService,
+        ),
         Provider<ReviewService>(
           create: (_) => ReviewService(apiClient: apiClient),
         ),
@@ -89,6 +100,7 @@ void main() {
         Provider<SocketService>.value(value: socketService),
         Provider<GoogleSignInService>.value(value: googleSignInService),
         Provider<WaitlistService>.value(value: waitlistService),
+        Provider<LocaleStorageService>.value(value: localeStorageService),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(
             authService: authService,
@@ -138,6 +150,11 @@ void main() {
             notificationService: notificationService,
           ),
         ),
+        ChangeNotifierProvider<NotificationPreferencesProvider>(
+          create: (_) => NotificationPreferencesProvider(
+            notificationPreferencesService: notificationPreferencesService,
+          ),
+        ),
         ChangeNotifierProvider<CallProvider>(
           create: (_) => CallProvider(
             callService: callService,
@@ -157,6 +174,11 @@ void main() {
         ),
         ChangeNotifierProvider<WaitlistProvider>(
           create: (_) => WaitlistProvider(waitlistService: waitlistService),
+        ),
+        ChangeNotifierProvider<LocaleProvider>(
+          create: (_) => LocaleProvider(
+            localeStorageService: localeStorageService,
+          )..loadSavedLocale(),
         ),
       ],
       child: const DrXaadleApp(),
