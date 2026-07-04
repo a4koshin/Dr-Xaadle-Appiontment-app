@@ -207,6 +207,16 @@ export const paymentService = {
     return { received: true };
   },
 
+  getMyPayments: async (patientId: string) => {
+    return prisma.payment.findMany({
+      where: { patientId },
+      include: {
+        appointment: { select: { scheduledAt: true, symptoms: true, status: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  },
+
   getReceipt: async (appointmentId: string, requesterId: string) => {
     const payment = await prisma.payment.findUnique({
       where: { appointmentId },
