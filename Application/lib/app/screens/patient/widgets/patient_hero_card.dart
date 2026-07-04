@@ -6,6 +6,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../models/appointment_model.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../patient_formatters.dart';
 import 'doctor_avatar.dart';
 
@@ -104,9 +105,10 @@ class _UpcomingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final visitTitle = appointment.symptoms.trim().isNotEmpty
         ? appointment.symptoms.trim()
-        : 'Follow-up consultation';
+        : l10n.followUpConsultation;
     final countdownMs = countdownMsForAppointment(appointment);
 
     return Column(
@@ -128,7 +130,7 @@ class _UpcomingContent extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                'Upcoming · ${formatCountdownShort(countdownMs)}',
+                l10n.upcomingCountdown(formatCountdownShort(countdownMs)),
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primaryLight,
                   fontSize: 11,
@@ -191,7 +193,7 @@ class _UpcomingContent extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _HeroActionButton(
-          label: 'Join video call',
+          label: l10n.joinVideoCall,
           icon: AppIconly.video,
           onPressed: onJoinConsultation,
         ),
