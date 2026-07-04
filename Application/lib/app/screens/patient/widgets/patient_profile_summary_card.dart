@@ -4,6 +4,7 @@ import '../../../design/app_fonts.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import '../../../widgets/app_network_image.dart';
 import '../patient_formatters.dart';
 
 class PatientProfileSummaryCard extends StatelessWidget {
@@ -12,6 +13,7 @@ class PatientProfileSummaryCard extends StatelessWidget {
     required this.fullName,
     required this.metaLine,
     required this.patientDisplayId,
+    this.avatarUrl,
     this.bloodType,
     this.weightLabel,
     this.allergy,
@@ -21,6 +23,7 @@ class PatientProfileSummaryCard extends StatelessWidget {
   final String fullName;
   final String metaLine;
   final String patientDisplayId;
+  final String? avatarUrl;
   final String? bloodType;
   final String? weightLabel;
   final String? allergy;
@@ -34,18 +37,7 @@ class PatientProfileSummaryCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: AppColors.primary,
-              child: Text(
-                initialsFromName(fullName),
-                style: AppTextStyles.label.copyWith(
-                  color: AppColors.textOnPrimary,
-                  fontSize: 16,
-                  fontWeight: AppFonts.light,
-                ),
-              ),
-            ),
+            _Avatar(fullName: fullName, avatarUrl: avatarUrl),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -98,6 +90,41 @@ class PatientProfileSummaryCard extends StatelessWidget {
           allergy: allergy?.isNotEmpty == true ? allergy! : '—',
         ),
       ],
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.fullName, this.avatarUrl});
+
+  final String fullName;
+  final String? avatarUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    if (avatarUrl != null && avatarUrl!.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: AppNetworkImage(
+          imageUrl: avatarUrl!,
+          width: 56,
+          height: 56,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    return CircleAvatar(
+      radius: 28,
+      backgroundColor: AppColors.primary,
+      child: Text(
+        initialsFromName(fullName),
+        style: AppTextStyles.label.copyWith(
+          color: AppColors.textOnPrimary,
+          fontSize: 16,
+          fontWeight: AppFonts.light,
+        ),
+      ),
     );
   }
 }
