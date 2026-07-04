@@ -32,7 +32,10 @@ class HealthProfileProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> savePersonalDetails({required int? age}) async {
+  Future<bool> savePersonalDetails({
+    required int? age,
+    String? gender,
+  }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
@@ -41,6 +44,7 @@ class HealthProfileProvider extends ChangeNotifier {
       final existing = healthProfile;
       healthProfile = await healthProfileService.upsertMyProfile(
         age: age,
+        gender: gender ?? existing?.gender,
         bloodType: existing?.bloodType,
         weight: existing?.weight,
         height: existing?.height,
