@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../design/app_colors.dart';
+import '../patient/messages_screen.dart';
 import 'doctor_home_screen.dart';
 import 'doctor_profile_screen.dart';
 import 'patients_list_screen.dart';
+import 'widgets/doctor_bottom_nav.dart';
 
 class DoctorShell extends StatefulWidget {
   const DoctorShell({
@@ -22,6 +25,7 @@ class _DoctorShellState extends State<DoctorShell> {
   final _pages = const [
     DoctorHomeScreen(),
     PatientsListScreen(),
+    MessagesScreen(),
     DoctorProfileScreen(),
   ];
 
@@ -34,34 +38,19 @@ class _DoctorShellState extends State<DoctorShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
+      bottomNavigationBar: DoctorBottomNav(
+        currentIndex: _currentIndex,
+        onTabSelected: (index) {
           setState(() {
             _currentIndex = index;
           });
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline_rounded),
-            selectedIcon: Icon(Icons.people_rounded),
-            label: 'Patients',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
       ),
     );
   }
