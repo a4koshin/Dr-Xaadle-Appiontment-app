@@ -96,12 +96,14 @@ class DoctorHomeStats {
     this.confirmedToday = 0,
     this.completedToday = 0,
     this.dailyEarnings = 0,
+    this.totalPatients = 0,
   });
 
   final int pendingCount;
   final int confirmedToday;
   final int completedToday;
   final double dailyEarnings;
+  final int totalPatients;
 
   factory DoctorHomeStats.fromJson(Map<String, dynamic> json) {
     double dailyEarnings = 0;
@@ -121,6 +123,7 @@ class DoctorHomeStats {
       confirmedToday: readInt(json['confirmedToday']),
       completedToday: readInt(json['completedToday']),
       dailyEarnings: dailyEarnings,
+      totalPatients: readInt(json['totalPatients']),
     );
   }
 }
