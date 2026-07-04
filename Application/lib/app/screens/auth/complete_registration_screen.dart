@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_text_styles.dart';
 import '../../state/auth_provider.dart';
+import '../../state/health_profile_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../patient/patient_formatters.dart';
 import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_pill_text_field.dart';
 import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
+
+const _genderOptions = ['Male', 'Female', 'Other'];
 
 class CompleteRegistrationScreen extends StatefulWidget {
   const CompleteRegistrationScreen({
@@ -32,6 +37,9 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  String? _gender;
+  String? _genderError;
+
   @override
   void dispose() {
     _fullNameController.dispose();
@@ -45,7 +53,11 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
     final authProvider = context.read<AuthProvider>();
     authProvider.clearError();
 
-    if (!_formKey.currentState!.validate()) {
+    setState(() {
+      _genderError = _gender == null ? 'Please select your gender' : null;
+    });
+
+    if (!_formKey.currentState!.validate() || _gender == null) {
       return;
     }
 
@@ -62,6 +74,15 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
 
     final user = authProvider.currentUser;
     if (user == null) {
+      return;
+    }
+
+    await context.read<HealthProfileProvider>().savePersonalDetails(
+          age: null,
+          gender: _gender,
+        );
+
+    if (!mounted) {
       return;
     }
 
@@ -94,6 +115,61 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                 return null;
               },
             ),
+            const SizedBox(height: 14),
+            Text('Gender', style: AppTextStyles.label),
+            const SizedBox(height: 8),
+            Row(
+              children: _genderOptions.map((option) {
+                final isSelected = _gender == option;
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _gender = option;
+                        _genderError = null;
+                      });
+                    },
+                    child: Container(
+                      margin: EdgeInsets.only(
+                        right: option == _genderOptions.last ? 0 : 8,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.fieldFill,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.border,
+                        ),
+                      ),
+                      child: Text(
+                        option,
+                        style: AppTextStyles.label.copyWith(
+                          fontSize: 13,
+                          color: isSelected
+                              ? AppColors.textOnPrimary
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            if (_genderError != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _genderError!,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.error,
+                  fontSize: 12,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             AuthPillTextField(
               controller: _emailController,
