@@ -19,7 +19,7 @@ const router = Router();
 router.post(
   "/avatar",
   authMiddleware,
-  doctorOnly("DOCTOR"),
+  doctorOnly("DOCTOR", "PATIENT"),
   upload.single("avatar"),
   uploadController.uploadAvatar,
 );
