@@ -3,6 +3,7 @@ import prisma from '../config/prisma';
 
 export const HealthProfileSchema = z.object({
   age: z.number().int().min(1).max(120).optional().nullable(),
+  gender: z.string().max(20).optional().nullable(),
   bloodType: z.string().max(10).optional().nullable(),
   weight: z.string().max(20).optional().nullable(),
   height: z.string().max(20).optional().nullable(),
@@ -37,6 +38,7 @@ export const healthProfileService = {
       create: {
         userId,
         age: data.age ?? null,
+        gender: data.gender ?? null,
         bloodType: data.bloodType ?? null,
         weight: data.weight ?? null,
         height: data.height ?? null,
@@ -45,6 +47,7 @@ export const healthProfileService = {
       },
       update: {
         age: data.age ?? null,
+        gender: data.gender ?? null,
         bloodType: data.bloodType ?? null,
         weight: data.weight ?? null,
         height: data.height ?? null,
