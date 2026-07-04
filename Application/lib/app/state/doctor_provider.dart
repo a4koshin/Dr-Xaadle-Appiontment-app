@@ -114,6 +114,25 @@ class DoctorProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> toggleAcceptingStatus(bool isAccepting) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      await doctorService.updateAcceptingStatus(isAccepting);
+      doctorUser = await doctorService.getProfile();
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> createService({
     required String title,
     required int durationMin,
