@@ -16,6 +16,8 @@ class PaymentModel {
     this.paidAt,
     this.createdAt,
     this.updatedAt,
+    this.appointmentScheduledAt,
+    this.appointmentSymptoms,
   });
 
   final String id;
@@ -30,8 +32,20 @@ class PaymentModel {
   final DateTime? paidAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? appointmentScheduledAt;
+  final String? appointmentSymptoms;
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
+    DateTime? appointmentScheduledAt;
+    String? appointmentSymptoms;
+    final appointmentJson = json['appointment'];
+    if (appointmentJson is Map<String, dynamic>) {
+      appointmentScheduledAt = parseDateTimeOrNull(
+        appointmentJson['scheduledAt'],
+      );
+      appointmentSymptoms = parseStringOrNull(appointmentJson['symptoms']);
+    }
+
     return PaymentModel(
       id: json['id'] as String,
       appointmentId: json['appointmentId'] as String,
@@ -45,6 +59,8 @@ class PaymentModel {
       paidAt: parseDateTimeOrNull(json['paidAt']),
       createdAt: parseDateTimeOrNull(json['createdAt']),
       updatedAt: parseDateTimeOrNull(json['updatedAt']),
+      appointmentScheduledAt: appointmentScheduledAt,
+      appointmentSymptoms: appointmentSymptoms,
     );
   }
 }
