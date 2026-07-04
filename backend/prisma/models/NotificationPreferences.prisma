@@ -1,0 +1,19 @@
+model NotificationPreferences {
+  id                        String   @id @default(cuid())
+  userId                    String   @unique
+  appointmentRemindersSms   Boolean  @default(false)
+  appointmentRemindersPush  Boolean  @default(true)
+  appointmentRemindersEmail Boolean  @default(true)
+  prescriptionUpdatesSms    Boolean  @default(false)
+  prescriptionUpdatesPush   Boolean  @default(true)
+  prescriptionUpdatesEmail  Boolean  @default(true)
+  marketingMessagesSms      Boolean  @default(false)
+  marketingMessagesPush     Boolean  @default(false)
+  marketingMessagesEmail    Boolean  @default(false)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
