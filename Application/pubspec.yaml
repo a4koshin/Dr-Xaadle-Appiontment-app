@@ -37,6 +37,10 @@ dependencies:
   # State Management
   provider: ^6.1.2
 
+  # Localization (Somali + English)
+  flutter_localizations:
+    sdk: flutter
+
   # Networking
   dio: ^5.7.0
 
@@ -48,7 +52,7 @@ dependencies:
   shimmer: ^3.0.0
 
   # Date & Time Formatting
-  intl: ^0.19.0
+  intl: ^0.20.2
 
   # Real-time (Socket.IO)
   socket_io_client: ^2.0.3+1
@@ -88,6 +92,9 @@ flutter:
   # CocoaPods is more stable for Agora/Firebase than SPM on iOS.
   config:
     enable-swift-package-manager: false
+
+  # Generates AppLocalizations from lib/l10n/*.arb (see l10n.yaml).
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
