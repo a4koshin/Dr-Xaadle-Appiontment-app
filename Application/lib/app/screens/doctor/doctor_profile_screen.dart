@@ -150,7 +150,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           final user = doctorProvider.doctorUser;
 
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
             children: [
               if (doctorProvider.errorMessage != null)
                 Padding(
