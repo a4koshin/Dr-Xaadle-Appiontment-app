@@ -1,10 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../models/payment_model.dart';
 import '../services/payment_service.dart';
 import 'provider_error_helper.dart';
 
-/// Holds payment status, method, and OTP flow state.
+/// Holds payment status, method, OTP flow, and history state.
 class PaymentProvider extends ChangeNotifier {
   PaymentProvider({required this.paymentService});
 
@@ -20,6 +22,11 @@ class PaymentProvider extends ChangeNotifier {
 
   bool isLoading = false;
   String? errorMessage;
+
+  List<PaymentModel> payments = [];
+  bool isLoadingPayments = false;
+  Uint8List? receiptPdfBytes;
+  bool isDownloadingReceipt = false;
 
   void setSelectedMethod(String method) {
     selectedMethod = method;
@@ -112,6 +119,42 @@ class PaymentProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadMyPayments() async {
+    isLoadingPayments = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      payments = await paymentService.getMyPayments();
+      isLoadingPayments = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoadingPayments = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> downloadReceiptPdf(String appointmentId) async {
+    isDownloadingReceipt = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      receiptPdfBytes = await paymentService.downloadReceiptPdf(appointmentId);
+      isDownloadingReceipt = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isDownloadingReceipt = false;
       errorMessage = getProviderErrorMessage(error);
       notifyListeners();
       return false;
