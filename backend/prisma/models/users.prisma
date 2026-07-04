@@ -7,6 +7,7 @@ model User {
   role       Role     @default(PATIENT)
   fcmToken   String?
   lastToken  String?
+  avatarUrl  String?
   deletedAt  DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -23,6 +24,7 @@ model User {
   healthProfile  PatientHealthProfile?
   renewalRequests PrescriptionRenewalRequest[]
   chatMessages    ChatMessage[]           @relation("ChatMessages")
+  notificationPreferences NotificationPreferences?
 
   @@map("users")
 }
