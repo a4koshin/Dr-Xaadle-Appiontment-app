@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
+import '../../services/upload_service.dart';
 import '../../state/auth_provider.dart';
 import '../../state/health_profile_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
+import '../../widgets/app_network_image.dart';
 import '../../widgets/app_text_field.dart';
 import 'patient_formatters.dart';
 
@@ -27,6 +30,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   final _ageController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+
+  String? _avatarUrl;
+  bool _isUploadingAvatar = false;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -69,6 +75,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     _fullNameController.text = user.fullName;
     _phoneController.text = phoneLocalPart(user.phone);
     _emailController.text = user.email ?? '';
+    _avatarUrl = user.avatarUrl;
 
     final age = healthProvider.healthProfile?.age;
     if (age != null) {
@@ -76,6 +83,41 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     }
 
     setState(() {});
+  }
+
+  Future<void> _pickAvatar() async {
+    final picker = ImagePicker();
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+
+    if (image == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _isUploadingAvatar = true;
+    });
+
+    try {
+      final uploadService = context.read<UploadService>();
+      final url = await uploadService.uploadAvatar(image.path);
+      setState(() {
+        _avatarUrl = url;
+        _isUploadingAvatar = false;
+      });
+    } catch (error) {
+      setState(() {
+        _isUploadingAvatar = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Photo upload failed: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _handleSave() async {
@@ -98,6 +140,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
       fullName: _fullNameController.text.trim(),
       phone: normalizedPhone,
       email: email.isEmpty ? null : email,
+      avatarUrl: _avatarUrl,
     );
 
     if (!profileSuccess) {
@@ -171,6 +214,70 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            Center(
+                              child: GestureDetector(
+                                onTap: _isUploadingAvatar ? null : _pickAvatar,
+                                child: Stack(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(48),
+                                      child: _avatarUrl != null &&
+                                              _avatarUrl!.isNotEmpty
+                                          ? AppNetworkImage(
+                                              imageUrl: _avatarUrl!,
+                                              width: 96,
+                                              height: 96,
+                                              fit: BoxFit.cover,
+                                            )
+                                          : Container(
+                                              width: 96,
+                                              height: 96,
+                                              color: AppColors.fieldFill,
+                                              child: const Icon(
+                                                Icons.person_rounded,
+                                                size: 44,
+                                                color: AppColors.textMuted,
+                                              ),
+                                            ),
+                                    ),
+                                    Positioned(
+                                      bottom: 0,
+                                      right: 0,
+                                      child: CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: AppColors.primary,
+                                        child: _isUploadingAvatar
+                                            ? const SizedBox(
+                                                width: 14,
+                                                height: 14,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color:
+                                                      AppColors.textOnPrimary,
+                                                ),
+                                              )
+                                            : const Icon(
+                                                Icons.camera_alt_rounded,
+                                                size: 16,
+                                                color: AppColors.textOnPrimary,
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Center(
+                              child: Text(
+                                'Tap to change photo',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
                             Text(
                               'Update your name, age, and contact details.',
                               style: AppTextStyles.bodySmall.copyWith(
