@@ -158,7 +158,7 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                   }
 
                   return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
                     itemCount: patients.length,
                     itemBuilder: (context, index) {
                       final patient = patients[index];
