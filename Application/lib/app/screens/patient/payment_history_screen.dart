@@ -11,6 +11,7 @@ import '../../state/payment_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import 'patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PaymentHistoryScreen extends StatefulWidget {
   const PaymentHistoryScreen({super.key});
@@ -127,7 +128,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           children: [
             const _PaymentHistoryHeader(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 12.h),
               child: TextField(
                 controller: _searchController,
                 decoration: const InputDecoration(
@@ -157,16 +158,16 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                     if (filtered.isEmpty) {
                       return ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 20.h),
                         children: [
                           if (paymentProvider.errorMessage != null)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
+                              padding: EdgeInsets.only(bottom: 16.h),
                               child: AppErrorBox(
                                 message: paymentProvider.errorMessage!,
                               ),
                             ),
-                          const SizedBox(height: 80),
+                          SizedBox(height: 80.h),
                           Center(
                             child: Text(
                               paymentProvider.payments.isEmpty
@@ -185,18 +186,18 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
 
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 24.h),
                       children: [
                         if (paymentProvider.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
+                            padding: EdgeInsets.only(bottom: 16.h),
                             child: AppErrorBox(
                               message: paymentProvider.errorMessage!,
                             ),
                           ),
                         ...groups.entries.map((entry) {
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 20),
+                            padding: EdgeInsets.only(bottom: 20.h),
                             child: _MonthSection(
                               monthLabel: entry.key,
                               total: _monthTotal(entry.value),
@@ -227,7 +228,7 @@ class _PaymentHistoryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -235,17 +236,17 @@ class _PaymentHistoryHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(12),
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 40.w,
+                  height: 40.h,
                   child: Icon(
                     AppIconly.arrowBack,
                     color: AppColors.secondary,
-                    size: 20,
+                    size: 20.sp,
                   ),
                 ),
               ),
@@ -255,7 +256,7 @@ class _PaymentHistoryHeader extends StatelessWidget {
             'Payments',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 17,
+              fontSize: 17.sp,
             ),
           ),
         ],
@@ -293,7 +294,7 @@ class _MonthSection extends StatelessWidget {
                 monthLabel,
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.secondary,
-                  fontSize: 15,
+                  fontSize: 15.sp,
                 ),
               ),
             ),
@@ -305,7 +306,7 @@ class _MonthSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10.h),
         ...payments.map((payment) {
           return _PaymentTile(
             payment: payment,
@@ -363,11 +364,11 @@ class _PaymentTile extends StatelessWidget {
     final date = payment.appointmentScheduledAt;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -387,7 +388,7 @@ class _PaymentTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       date != null ? formatShortDate(date) : '—',
                       style: AppTextStyles.caption.copyWith(
@@ -406,21 +407,21 @@ class _PaymentTile extends StatelessWidget {
                       color: AppColors.secondary,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2.h),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 2.h,
                     ),
                     decoration: BoxDecoration(
                       color: _statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Text(
                       _statusLabel,
                       style: AppTextStyles.caption.copyWith(
                         color: _statusColor,
-                        fontSize: 11,
+                        fontSize: 11.sp,
                       ),
                     ),
                   ),
@@ -429,35 +430,35 @@ class _PaymentTile extends StatelessWidget {
             ],
           ),
           if (payment.status == PaymentStatus.success) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
             Material(
               color: Colors.transparent,
               child: InkWell(
                 onTap: isDownloading ? null : onDownload,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(8.r),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: EdgeInsets.symmetric(vertical: 6.h),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (isDownloading)
-                        const SizedBox(
-                          width: 14,
-                          height: 14,
+                        SizedBox(
+                          width: 14.w,
+                          height: 14.h,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       else
-                        const Icon(
+                        Icon(
                           AppIconly.download,
-                          size: 16,
+                          size: 16.sp,
                           color: AppColors.primary,
                         ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6.w),
                       Text(
                         'Download Receipt',
                         style: AppTextStyles.label.copyWith(
                           color: AppColors.primary,
-                          fontSize: 13,
+                          fontSize: 13.sp,
                         ),
                       ),
                     ],
