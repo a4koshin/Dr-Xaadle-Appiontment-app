@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Inline error banner for form and API errors.
 class AppErrorBox extends StatelessWidget {
@@ -20,17 +21,17 @@ class AppErrorBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: AppColors.errorLight,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.error, size: 20),
-          const SizedBox(width: 10),
+          Icon(icon, color: AppColors.error, size: 20.sp),
+          SizedBox(width: 10.w),
           Expanded(
             child: Text(
               message,
@@ -40,9 +41,9 @@ class AppErrorBox extends StatelessWidget {
           if (onDismiss != null)
             GestureDetector(
               onTap: onDismiss,
-              child: const Icon(
+              child: Icon(
                 Icons.close,
-                size: 18,
+                size: 18.sp,
                 color: AppColors.error,
               ),
             ),
