@@ -5,6 +5,7 @@ import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientHomeHeader extends StatelessWidget {
   const PatientHomeHeader({
@@ -32,7 +33,7 @@ class PatientHomeHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,30 +56,30 @@ class PatientHomeHeader extends StatelessWidget {
         Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
             side: const BorderSide(color: AppColors.border),
           ),
           child: InkWell(
             onTap: onNotificationTap,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
             child: SizedBox(
-              width: 44,
-              height: 44,
+              width: 44.w,
+              height: 44.h,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     AppIconly.notification,
                     color: AppColors.secondary,
-                    size: 22,
+                    size: 22.sp,
                   ),
                   if (hasUnreadNotifications)
                     Positioned(
                       top: 10,
                       right: 11,
                       child: Container(
-                        width: 8,
-                        height: 8,
+                        width: 8.w,
+                        height: 8.h,
                         decoration: const BoxDecoration(
                           color: AppColors.error,
                           shape: BoxShape.circle,
