@@ -22,6 +22,7 @@ class ChatProvider extends ChangeNotifier {
   List<ChatConversationModel> conversations = [];
   List<ChatMessageModel> messages = [];
   String? activeAppointmentId;
+  String? activePatientId;
   bool isLoading = false;
   String? errorMessage;
 
@@ -35,6 +36,7 @@ class ChatProvider extends ChangeNotifier {
     }
     socketService.disconnectChat();
     activeAppointmentId = null;
+    activePatientId = null;
     messages = [];
     conversations = [];
     notifyListeners();
@@ -64,6 +66,7 @@ class ChatProvider extends ChangeNotifier {
     }
 
     activeAppointmentId = appointmentId;
+    activePatientId = conversationFor(appointmentId)?.patientId;
     isLoading = true;
     errorMessage = null;
     notifyListeners();
@@ -71,6 +74,15 @@ class ChatProvider extends ChangeNotifier {
     try {
       socketService.joinChatRoom(appointmentId);
       messages = await chatService.getMessages(appointmentId);
+      if (activePatientId == null) {
+        for (final message in messages) {
+          final patientId = message.patientId;
+          if (patientId != null && patientId.isNotEmpty) {
+            activePatientId = patientId;
+            break;
+          }
+        }
+      }
       isLoading = false;
       notifyListeners();
       return true;
@@ -87,6 +99,7 @@ class ChatProvider extends ChangeNotifier {
       socketService.leaveChatRoom(activeAppointmentId!);
     }
     activeAppointmentId = null;
+    activePatientId = null;
     messages = [];
     notifyListeners();
   }
@@ -110,9 +123,19 @@ class ChatProvider extends ChangeNotifier {
     return null;
   }
 
+  bool _belongsToActiveThread(ChatMessageModel message) {
+    if (activePatientId != null &&
+        message.patientId != null &&
+        message.patientId == activePatientId) {
+      return true;
+    }
+    return activeAppointmentId != null &&
+        message.appointmentId == activeAppointmentId;
+  }
+
   void _handleNewMessage(Map<String, dynamic> data) {
     final message = ChatMessageModel.fromJson(data);
-    if (message.appointmentId != activeAppointmentId) {
+    if (!_belongsToActiveThread(message)) {
       _upsertConversationPreview(message);
       notifyListeners();
       return;
@@ -140,9 +163,13 @@ class ChatProvider extends ChangeNotifier {
   }
 
   void _upsertConversationPreview(ChatMessageModel message) {
-    final index = conversations.indexWhere(
-      (conversation) => conversation.appointmentId == message.appointmentId,
-    );
+    final index = conversations.indexWhere((conversation) {
+      if (message.patientId != null &&
+          conversation.patientId == message.patientId) {
+        return true;
+      }
+      return conversation.appointmentId == message.appointmentId;
+    });
 
     if (index == -1) {
       return;
