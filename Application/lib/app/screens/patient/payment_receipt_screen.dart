@@ -10,6 +10,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PaymentReceiptScreen extends StatefulWidget {
   const PaymentReceiptScreen({
@@ -70,7 +71,7 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
             if (appointment == null) {
               return Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: EdgeInsets.all(24.w),
                   child: Text(
                     appointmentProvider.errorMessage ??
                         paymentProvider.errorMessage ??
@@ -89,32 +90,32 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const _SuccessIcon(),
-                          const SizedBox(height: 28),
+                          SizedBox(height: 28.h),
                           Text(
                             "You're booked!",
                             textAlign: TextAlign.center,
                             style: AppTextStyles.heading2.copyWith(
                               color: AppColors.secondary,
-                              fontSize: 28,
+                              fontSize: 28.sp,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12.h),
                           Text(
                             'Your video consultation with $doctorName is confirmed. We\'ll remind you before it starts.',
                             textAlign: TextAlign.center,
                             style: AppTextStyles.body.copyWith(
                               color: AppColors.textMuted,
                               height: 1.5,
-                              fontSize: 15,
+                              fontSize: 15.sp,
                             ),
                           ),
                           if (paymentProvider.errorMessage != null) ...[
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20.h),
                             AppErrorBox(
                               message: paymentProvider.errorMessage!,
                             ),
@@ -125,7 +126,7 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 16.h),
                   child: AppButton(
                     label: 'View my appointments',
                     onPressed: () {
@@ -151,24 +152,24 @@ class _SuccessIcon extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         Container(
-          width: 112,
-          height: 112,
+          width: 112.w,
+          height: 112.h,
           decoration: BoxDecoration(
             color: AppColors.primaryLight.withValues(alpha: 0.55),
             shape: BoxShape.circle,
           ),
         ),
         Container(
-          width: 80,
-          height: 80,
+          width: 80.w,
+          height: 80.h,
           decoration: const BoxDecoration(
             color: AppColors.primary,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.check_rounded,
             color: AppColors.textOnPrimary,
-            size: 44,
+            size: 44.sp,
           ),
         ),
       ],
