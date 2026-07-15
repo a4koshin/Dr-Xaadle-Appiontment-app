@@ -8,6 +8,7 @@ import '../../../models/enums/appointment_status.dart';
 import '../../../models/enums/payment_status.dart';
 import '../../patient/patient_formatters.dart';
 import '../../patient/widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorUpNextCard extends StatelessWidget {
   const DoctorUpNextCard({
@@ -48,10 +49,10 @@ class DoctorUpNextCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.divider),
       ),
       child: Column(
@@ -63,9 +64,9 @@ class DoctorUpNextCard extends StatelessWidget {
               DoctorAvatar(
                 name: _patientName,
                 imageUrl: null,
-                size: 44,
+                size: 44.sp,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,17 +75,17 @@ class DoctorUpNextCard extends StatelessWidget {
                       _patientName,
                       style: AppTextStyles.label.copyWith(
                         color: AppColors.secondary,
-                        fontSize: 15,
+                        fontSize: 15.sp,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       _visitLabel,
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textMuted,
-                        fontSize: 12,
+                        fontSize: 12.sp,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -92,17 +93,17 @@ class DoctorUpNextCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8.w),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10.w,
+                  vertical: 5.h,
                 ),
                 decoration: BoxDecoration(
                   color: _isWaiting
                       ? AppColors.warningLight
                       : AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
                   _statusLabel,
@@ -110,29 +111,29 @@ class DoctorUpNextCard extends StatelessWidget {
                     color: _isWaiting
                         ? AppColors.warning
                         : AppColors.primaryDark,
-                    fontSize: 11,
+                    fontSize: 11.sp,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14.h),
           Row(
             children: [
               _InfoChip(
                 icon: AppIconly.time,
                 label: formatHeroTime(appointment.scheduledAt),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: 16.w),
               const _InfoChip(icon: AppIconly.videoBold, label: 'Video'),
-              const SizedBox(width: 16),
+              SizedBox(width: 16.w),
               _InfoChip(
                 icon: AppIconly.wallet,
                 label: _isPaid ? 'Paid' : 'Unpaid',
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14.h),
           Row(
             children: [
               Expanded(
@@ -147,20 +148,20 @@ class DoctorUpNextCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(AppIconly.records, size: 16),
-                      const SizedBox(width: 8),
+                      Icon(AppIconly.records, size: 16.sp),
+                      SizedBox(width: 8.w),
                       Text(
                         'Chart',
                         style: AppTextStyles.button.copyWith(
                           color: AppColors.secondary,
-                          fontSize: 14,
+                          fontSize: 14.sp,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: ElevatedButton(
                   onPressed: onStart,
@@ -176,12 +177,12 @@ class DoctorUpNextCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(AppIconly.videoBold, size: 16),
-                      const SizedBox(width: 8),
+                      Icon(AppIconly.videoBold, size: 16.sp),
+                      SizedBox(width: 8.w),
                       Text(
                         'Start',
                         style: AppTextStyles.button.copyWith(
-                          fontSize: 14,
+                          fontSize: 14.sp,
                         ),
                       ),
                     ],
@@ -207,13 +208,13 @@ class _InfoChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.textMuted),
-        const SizedBox(width: 4),
+        Icon(icon, size: 14.sp, color: AppColors.textMuted),
+        SizedBox(width: 4.w),
         Text(
           label,
           style: AppTextStyles.caption.copyWith(
             color: AppColors.textSecondary,
-            fontSize: 11,
+            fontSize: 11.sp,
           ),
         ),
       ],
