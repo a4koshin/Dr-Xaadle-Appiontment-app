@@ -8,6 +8,7 @@ import '../state/auth_provider.dart';
 import '../../router/app_router.dart';
 import 'app_confirm_dialog.dart';
 import 'app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Shared delete-account confirmation and API flow.
 abstract final class DeleteAccountHelper {
@@ -110,7 +111,7 @@ class _DeleteAccountPasswordDialogState
     return AlertDialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       title: Text(
         'Delete your account?',
@@ -129,7 +130,7 @@ class _DeleteAccountPasswordDialogState
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           AppTextField(
             controller: _controller,
             label: 'Password',
