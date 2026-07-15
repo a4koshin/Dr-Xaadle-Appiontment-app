@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../design/app_colors.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Network image with shimmer placeholder and error fallback.
 class AppNetworkImage extends StatelessWidget {
@@ -73,7 +74,7 @@ class _ShimmerPlaceholder extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: AppColors.shimmerBase,
-          borderRadius: borderRadius ?? BorderRadius.circular(8),
+          borderRadius: borderRadius ?? BorderRadius.circular(8.r),
         ),
       ),
     );
@@ -100,9 +101,9 @@ class _ErrorPlaceholder extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: AppColors.fieldFill,
-        borderRadius: borderRadius ?? BorderRadius.circular(8),
+        borderRadius: borderRadius ?? BorderRadius.circular(8.r),
       ),
-      child: Icon(icon, color: AppColors.textMuted, size: 32),
+      child: Icon(icon, color: AppColors.textMuted, size: 32.sp),
     );
   }
 }
