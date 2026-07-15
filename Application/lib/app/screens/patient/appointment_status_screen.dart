@@ -17,6 +17,7 @@ import 'patient_formatters.dart';
 import 'widgets/appointment_status_badge.dart';
 import 'widgets/booking_flow_header.dart';
 import 'widgets/cancel_appointment_dialog.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AppointmentStatusScreen extends StatefulWidget {
   const AppointmentStatusScreen({
@@ -148,20 +149,20 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
             backgroundColor: AppColors.background,
             appBar: AppBar(title: Text('Book with $doctorName')),
             body: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20.w),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppErrorBox(message: message),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
                   AppButton(
                     label: 'Try again',
                     onPressed: appointmentProvider.isLoading
                         ? null
                         : _loadAppointment,
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   AppButton(
                     label: 'Go back',
                     variant: AppButtonVariant.outline,
@@ -188,12 +189,12 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.symmetric(vertical: 8.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        padding: EdgeInsets.symmetric(horizontal: 20.w),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -204,7 +205,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                               showNavigation: false,
                             ),
                             if (!needsPayment) ...[
-                              const SizedBox(height: 16),
+                              SizedBox(height: 16.h),
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: AppointmentStatusBadge(
@@ -212,10 +213,10 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20.h),
                             if (appointmentProvider.errorMessage != null)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
+                                padding: EdgeInsets.only(bottom: 16.h),
                                 child: AppErrorBox(
                                   message: appointmentProvider.errorMessage!,
                                 ),
@@ -253,23 +254,23 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                         ),
                       if (needsPayment) ...[
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 0.h),
                           child: _PaymentCard(
                             consultationFee: fee,
                             serviceFee: 0,
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                          padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 0.h),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
+                              Icon(
                                 AppIconly.shield,
-                                size: 16,
+                                size: 16.sp,
                                 color: AppColors.primary,
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8.w),
                               Expanded(
                                 child: Text(
                                   'Free cancellation up to 2 hours before your appointment.',
@@ -286,7 +287,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                       if (!needsPayment &&
                           appointment.notes != null &&
                           appointment.notes!.isNotEmpty) ...[
-                        const SizedBox(height: 14),
+                        SizedBox(height: 14.h),
                         _ReviewDetailsSection(
                           children: [
                             _ReviewRow(
@@ -296,13 +297,13 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                           ],
                         ),
                       ],
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20.h),
                     ],
                   ),
                 ),
               ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 16.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -326,7 +327,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                           },
                         ),
                       if (canManage) ...[
-                        if (needsPayment || canJoin) const SizedBox(height: 12),
+                        if (needsPayment || canJoin) SizedBox(height: 12.h),
                         AppButton(
                           label: 'Reschedule',
                           onPressed: () {
@@ -336,12 +337,12 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                             );
                           },
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12.h),
                         _CancelAppointmentButton(appointmentId: appointment.id),
                       ],
                       if (appointment.status == AppointmentStatus.completed &&
                           appointment.reviewId == null) ...[
-                        if (canJoin) const SizedBox(height: 12),
+                        if (canJoin) SizedBox(height: 12.h),
                         AppButton(
                           label: 'Write a review',
                           variant: AppButtonVariant.outline,
@@ -356,7 +357,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                             (appointment.status ==
                                     AppointmentStatus.completed &&
                                 appointment.reviewId == null))
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12.h),
                         AppButton(
                           label: 'View prescription',
                           variant: AppButtonVariant.outline,
@@ -385,7 +386,7 @@ class _ReviewDetailsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 4.h),
       color: AppColors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,7 +401,7 @@ class _ReviewDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(height: 1, color: AppColors.border);
+    return Divider(height: 1.h, color: AppColors.border);
   }
 }
 
@@ -416,7 +417,7 @@ class _ReviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: EdgeInsets.symmetric(vertical: 14.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -426,7 +427,7 @@ class _ReviewRow extends StatelessWidget {
               color: AppColors.textMuted,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4.h),
           Text(
             value,
             style: AppTextStyles.label.copyWith(
@@ -453,10 +454,10 @@ class _PaymentCard extends StatelessWidget {
     final total = consultationFee + serviceFee;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -465,14 +466,14 @@ class _PaymentCard extends StatelessWidget {
             label: 'Consultation fee',
             value: formatMoneyFixed(consultationFee),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1.h, color: AppColors.border),
           _FeeRow(
             label: 'Service fee',
             value: formatMoneyFixed(serviceFee),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1.h, color: AppColors.border),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: EdgeInsets.symmetric(vertical: 14.h),
             child: Row(
               children: [
                 Text(
@@ -486,7 +487,7 @@ class _PaymentCard extends StatelessWidget {
                   formatMoneyFixed(total),
                   style: AppTextStyles.heading3.copyWith(
                     color: AppColors.primary,
-                    fontSize: 20,
+                    fontSize: 20.sp,
                   ),
                 ),
               ],
@@ -510,7 +511,7 @@ class _FeeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: EdgeInsets.symmetric(vertical: 14.h),
       child: Row(
         children: [
           Text(
