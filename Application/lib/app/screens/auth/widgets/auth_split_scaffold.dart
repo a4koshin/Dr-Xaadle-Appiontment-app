@@ -5,6 +5,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import 'auth_header_link.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Split auth layout: dark header on top, white rounded sheet below.
 class AuthSplitScaffold extends StatelessWidget {
@@ -35,7 +36,7 @@ class AuthSplitScaffold extends StatelessWidget {
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+                padding: EdgeInsets.fromLTRB(4.w, 0.h, 16.w, 0.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -43,10 +44,10 @@ class AuthSplitScaffold extends StatelessWidget {
                       children: [
                         IconButton(
                           onPressed: () => Navigator.of(context).maybePop(),
-                          icon: const Icon(
+                          icon: Icon(
                             AppIconly.arrowBack,
                             color: AppColors.textOnSecondary,
-                            size: 20,
+                            size: 20.sp,
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -58,11 +59,11 @@ class AuthSplitScaffold extends StatelessWidget {
                             onPressed: onAlternateAction!,
                           )
                         else
-                          const SizedBox(width: 48),
+                          SizedBox(width: 48.w),
                       ],
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+                      padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 22.h),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -70,17 +71,17 @@ class AuthSplitScaffold extends StatelessWidget {
                             title,
                             style: AppTextStyles.heading2.copyWith(
                               color: AppColors.textOnSecondary,
-                              fontSize: 28,
+                              fontSize: 28.sp,
                               height: 1.15,
                               letterSpacing: -0.3,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8.h),
                           Text(
                             subtitle,
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.heroMuted,
-                              fontSize: 14,
+                              fontSize: 14.sp,
                               height: 1.45,
                             ),
                           ),
@@ -93,16 +94,16 @@ class AuthSplitScaffold extends StatelessWidget {
             ),
             Expanded(
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(12),
+                    top: Radius.circular(12.r),
                   ),
                 ),
                 child: SafeArea(
                   top: false,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                    padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 24.h),
                     child: child,
                   ),
                 ),
