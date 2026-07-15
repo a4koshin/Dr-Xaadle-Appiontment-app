@@ -10,6 +10,7 @@ import '../../state/review_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 enum _RatingFilter { all, five, four, three }
 
@@ -96,13 +97,13 @@ class _ReviewsListScreenState extends State<ReviewsListScreen> {
 
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
               children: [
                 _RatingSummaryHeader(
                   rating: avgRating,
                   totalReviews: reviewProvider.reviews.length,
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
                 _FilterChips(
                   selected: _filter,
                   onChanged: (filter) {
@@ -111,15 +112,15 @@ class _ReviewsListScreenState extends State<ReviewsListScreen> {
                     });
                   },
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
                 if (reviewProvider.errorMessage != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(message: reviewProvider.errorMessage!),
                   ),
                 if (filtered.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 60),
+                    padding: EdgeInsets.symmetric(vertical: 60.h),
                     child: Center(
                       child: Text(
                         'No reviews yet.',
@@ -160,10 +161,10 @@ class _RatingSummaryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -172,7 +173,7 @@ class _RatingSummaryHeader extends StatelessWidget {
             rating.toStringAsFixed(1),
             style: AppTextStyles.heading1.copyWith(color: AppColors.secondary),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(5, (index) {
@@ -182,11 +183,11 @@ class _RatingSummaryHeader extends StatelessWidget {
                     ? AppIconly.starBold
                     : AppIconly.star,
                 color: AppColors.warning,
-                size: 20,
+                size: 20.sp,
               );
             }),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6.h),
           Text(
             '$totalReviews review${totalReviews == 1 ? '' : 's'}',
             style: AppTextStyles.bodySmall.copyWith(
@@ -215,11 +216,11 @@ class _FilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 36,
+      height: 36.h,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _options.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        separatorBuilder: (context, index) => SizedBox(width: 8.w),
         itemBuilder: (context, index) {
           final (filter, label) = _options[index];
           final isSelected = filter == selected;
@@ -227,16 +228,16 @@ class _FilterChips extends StatelessWidget {
           return GestureDetector(
             onTap: () => onChanged(filter),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.primary : AppColors.fieldFill,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(18.r),
               ),
               child: Text(
                 label,
                 style: AppTextStyles.label.copyWith(
-                  fontSize: 13,
+                  fontSize: 13.sp,
                   color: isSelected
                       ? AppColors.textOnPrimary
                       : AppColors.textSecondary,
@@ -277,11 +278,11 @@ class _ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.only(bottom: 14.h),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -293,10 +294,10 @@ class _ReviewCard extends StatelessWidget {
                 child: Text(_reviewerName, style: AppTextStyles.label),
               ),
               PopupMenuButton<String>(
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_vert_rounded,
                   color: AppColors.textMuted,
-                  size: 20,
+                  size: 20.sp,
                 ),
                 onSelected: (_) => onReport(),
                 enabled: !isReported,
@@ -309,7 +310,7 @@ class _ReviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4.h),
           Row(
             children: List.generate(5, (index) {
               final starIndex = index + 1;
@@ -318,16 +319,16 @@ class _ReviewCard extends StatelessWidget {
                     ? AppIconly.starBold
                     : AppIconly.star,
                 color: AppColors.warning,
-                size: 16,
+                size: 16.sp,
               );
             }),
           ),
           if (review.comment != null && review.comment!.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
             Text(review.comment!, style: AppTextStyles.bodySmall),
           ],
           if (isReported) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
             Text(
               'You reported this review',
               style: AppTextStyles.caption.copyWith(
@@ -373,7 +374,7 @@ class _ReportReviewDialogState extends State<_ReportReviewDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       title: Text(
         'Report review',
         style: AppTextStyles.heading4.copyWith(color: AppColors.secondary),
@@ -389,7 +390,7 @@ class _ReportReviewDialogState extends State<_ReportReviewDialog> {
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           AppTextField(
             controller: _controller,
             label: 'Reason',
