@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class BookingFlowHeader extends StatelessWidget {
   const BookingFlowHeader({
@@ -30,22 +31,22 @@ class BookingFlowHeader extends StatelessWidget {
             children: [
               Material(
                 color: AppColors.fieldFill,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
                 child: InkWell(
                   onTap: () => Navigator.of(context).pop(),
-                  borderRadius: BorderRadius.circular(12),
-                  child: const SizedBox(
-                    width: 40,
-                    height: 40,
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: SizedBox(
+                    width: 40.w,
+                    height: 40.h,
                     child: Icon(
                       AppIconly.arrowBack,
                       color: AppColors.secondary,
-                      size: 20,
+                      size: 20.sp,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +57,7 @@ class BookingFlowHeader extends StatelessWidget {
                         color: AppColors.secondary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       subtitle,
                       style: AppTextStyles.bodySmall.copyWith(
@@ -68,18 +69,18 @@ class BookingFlowHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
         ],
         Row(
           children: List.generate(totalSteps, (index) {
             final isActive = index < activeStep;
             return Expanded(
               child: Container(
-                height: 4,
+                height: 4.h,
                 margin: EdgeInsets.only(right: index == totalSteps - 1 ? 0 : 6),
                 decoration: BoxDecoration(
                   color: isActive ? AppColors.primary : AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(2.r),
                 ),
               ),
             );
