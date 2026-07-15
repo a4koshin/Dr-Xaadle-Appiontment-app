@@ -9,6 +9,7 @@ import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_pill_text_field.dart';
 import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({
@@ -92,7 +93,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14.h),
             AuthPillTextField(
               controller: _passwordController,
               hint: 'New password',
@@ -107,7 +108,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14.h),
             AuthPillTextField(
               controller: _confirmPasswordController,
               hint: 'Confirm password',
@@ -123,12 +124,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 if (authProvider.errorMessage != null) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: authProvider.errorMessage!,
                       onDismiss: authProvider.clearError,
