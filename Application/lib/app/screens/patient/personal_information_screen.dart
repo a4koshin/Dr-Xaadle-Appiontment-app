@@ -15,6 +15,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/app_text_field.dart';
 import 'patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PersonalInformationScreen extends StatefulWidget {
   const PersonalInformationScreen({super.key});
@@ -208,7 +209,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
               child: isLoading
                   ? const AppLoadingSpinner(message: 'Loading profile...')
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -220,22 +221,22 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 child: Stack(
                                   children: [
                                     ClipRRect(
-                                      borderRadius: BorderRadius.circular(48),
+                                      borderRadius: BorderRadius.circular(48.r),
                                       child: _avatarUrl != null &&
                                               _avatarUrl!.isNotEmpty
                                           ? AppNetworkImage(
                                               imageUrl: _avatarUrl!,
-                                              width: 96,
-                                              height: 96,
+                                              width: 96.w,
+                                              height: 96.h,
                                               fit: BoxFit.cover,
                                             )
                                           : Container(
-                                              width: 96,
-                                              height: 96,
+                                              width: 96.w,
+                                              height: 96.h,
                                               color: AppColors.fieldFill,
-                                              child: const Icon(
+                                              child: Icon(
                                                 Icons.person_rounded,
-                                                size: 44,
+                                                size: 44.sp,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),
@@ -247,9 +248,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                         radius: 16,
                                         backgroundColor: AppColors.primary,
                                         child: _isUploadingAvatar
-                                            ? const SizedBox(
-                                                width: 14,
-                                                height: 14,
+                                            ? SizedBox(
+                                                width: 14.w,
+                                                height: 14.h,
                                                 child:
                                                     CircularProgressIndicator(
                                                   strokeWidth: 2,
@@ -257,9 +258,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                                       AppColors.textOnPrimary,
                                                 ),
                                               )
-                                            : const Icon(
+                                            : Icon(
                                                 Icons.camera_alt_rounded,
-                                                size: 16,
+                                                size: 16.sp,
                                                 color: AppColors.textOnPrimary,
                                               ),
                                       ),
@@ -268,7 +269,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8.h),
                             Center(
                               child: Text(
                                 'Tap to change photo',
@@ -277,14 +278,14 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20.h),
                             Text(
                               'Update your name, age, and contact details.',
                               style: AppTextStyles.bodySmall.copyWith(
                                 color: AppColors.textMuted,
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20.h),
                             AppTextField(
                               controller: _fullNameController,
                               label: 'Full name',
@@ -298,7 +299,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             AppTextField(
                               controller: _ageController,
                               label: 'Age',
@@ -310,36 +311,36 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 LengthLimitingTextInputFormatter(3),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             Text(
                               'Phone number',
                               style: AppTextStyles.label,
                             ),
-                            const SizedBox(height: 6),
+                            SizedBox(height: 6.h),
                             Container(
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(12.r),
                                 border: Border.all(color: AppColors.border),
                               ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     AppIconly.phone,
-                                    size: 18,
+                                    size: 18.sp,
                                     color: AppColors.textMuted,
                                   ),
-                                  const SizedBox(width: 8),
+                                  SizedBox(width: 8.w),
                                   Text(
                                     '+252',
                                     style: AppTextStyles.label.copyWith(
                                       color: AppColors.textMuted,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  SizedBox(width: 8.w),
                                   Expanded(
                                     child: TextFormField(
                                       controller: _phoneController,
@@ -349,13 +350,13 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                         FilteringTextInputFormatter.digitsOnly,
                                       ],
                                       style: AppTextStyles.body,
-                                      decoration: const InputDecoration(
+                                      decoration: InputDecoration(
                                         hintText: '618 555 0142',
                                         border: InputBorder.none,
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         contentPadding: EdgeInsets.symmetric(
-                                          vertical: 14,
+                                          vertical: 14.h,
                                         ),
                                       ),
                                       validator: (value) {
@@ -372,7 +373,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             AppTextField(
                               controller: _emailController,
                               label: 'Email (optional)',
@@ -394,10 +395,10 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                               },
                             ),
                             if (_errorMessage != null) ...[
-                              const SizedBox(height: 16),
+                              SizedBox(height: 16.h),
                               AppErrorBox(message: _errorMessage!),
                             ],
-                            const SizedBox(height: 24),
+                            SizedBox(height: 24.h),
                             AppButton(
                               label: 'Save changes',
                               isLoading: _isSaving,
@@ -421,7 +422,7 @@ class _PersonalInfoHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -429,17 +430,17 @@ class _PersonalInfoHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(12),
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 40.w,
+                  height: 40.h,
                   child: Icon(
                     AppIconly.arrowBack,
                     color: AppColors.secondary,
-                    size: 20,
+                    size: 20.sp,
                   ),
                 ),
               ),
@@ -449,7 +450,7 @@ class _PersonalInfoHeader extends StatelessWidget {
             'Personal information',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 17,
+              fontSize: 17.sp,
             ),
           ),
         ],
