@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../config/app_config.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AuthHeroBanner extends StatelessWidget {
   const AuthHeroBanner({
@@ -19,27 +20,27 @@ class AuthHeroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
         color: AppColors.secondary,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
         children: [
           Container(
-            width: 52,
-            height: 52,
-            padding: const EdgeInsets.all(8),
+            width: 52.w,
+            height: 52.h,
+            padding: EdgeInsets.all(8.w),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(14.r),
             ),
             child: Image.asset(
               _iconAsset,
               fit: BoxFit.contain,
             ),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,19 +49,19 @@ class AuthHeroBanner extends StatelessWidget {
                   title,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnSecondary,
-                    fontSize: 17,
+                    fontSize: 17.sp,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Text(
                   subtitle,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.heroMuted,
-                    fontSize: 13,
+                    fontSize: 13.sp,
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.h),
                 Text(
                   AppConfig.appName,
                   style: AppTextStyles.caption.copyWith(
