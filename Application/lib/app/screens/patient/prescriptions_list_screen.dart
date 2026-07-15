@@ -12,6 +12,7 @@ import '../../widgets/app_loading_spinner.dart';
 import 'patient_formatters.dart';
 import 'widgets/patient_recent_prescriptions_table.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PrescriptionsListScreen extends StatefulWidget {
   const PrescriptionsListScreen({super.key});
@@ -76,7 +77,7 @@ class _PrescriptionsListScreenState extends State<PrescriptionsListScreen> {
                         appointmentProvider.appointments.isEmpty) {
                       return ListView(
                         children: [
-                          const SizedBox(height: 120),
+                          SizedBox(height: 120.h),
                           const AppLoadingSpinner(
                             message: 'Loading medicines...',
                           ),
@@ -90,22 +91,22 @@ class _PrescriptionsListScreenState extends State<PrescriptionsListScreen> {
                     if (items.isEmpty) {
                       return ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 20.h),
                         children: [
                           if (appointmentProvider.errorMessage != null)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
+                              padding: EdgeInsets.only(bottom: 16.h),
                               child: AppErrorBox(
                                 message: appointmentProvider.errorMessage!,
                               ),
                             ),
-                          const SizedBox(height: 80),
+                          SizedBox(height: 80.h),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.all(20.w),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(16.r),
                               border: Border.all(color: AppColors.border),
                             ),
                             child: Text(
@@ -122,18 +123,18 @@ class _PrescriptionsListScreenState extends State<PrescriptionsListScreen> {
 
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
                       children: [
                         if (appointmentProvider.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
+                            padding: EdgeInsets.only(bottom: 16.h),
                             child: AppErrorBox(
                               message: appointmentProvider.errorMessage!,
                             ),
                           ),
                         ...items.map((item) {
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 24),
+                            padding: EdgeInsets.only(bottom: 24.h),
                             child: _PrescriptionSection(
                               item: item,
                               onTap: () {
@@ -164,7 +165,7 @@ class _MyMedicinesHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -172,17 +173,17 @@ class _MyMedicinesHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(12),
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 40.w,
+                  height: 40.h,
                   child: Icon(
                     AppIconly.arrowBack,
                     color: AppColors.secondary,
-                    size: 20,
+                    size: 20.sp,
                   ),
                 ),
               ),
@@ -192,7 +193,7 @@ class _MyMedicinesHeader extends StatelessWidget {
             'My medicines',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 17,
+              fontSize: 17.sp,
             ),
           ),
         ],
@@ -227,7 +228,7 @@ class _PrescriptionSection extends StatelessWidget {
                 prescription.diagnosis,
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.secondary,
-                  fontSize: 15,
+                  fontSize: 15.sp,
                 ),
               ),
             ),
@@ -236,21 +237,21 @@ class _PrescriptionSection extends StatelessWidget {
                 dateLabel,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textMuted,
-                  fontSize: 12,
+                  fontSize: 12.sp,
                 ),
               ),
           ],
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: 4.h),
         Text(
           formatPrescriptionDisplayId(prescription.id),
           style: AppTextStyles.caption.copyWith(
             color: AppColors.primary,
             fontFamily: 'monospace',
-            fontSize: 11,
+            fontSize: 11.sp,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8.h),
         PatientRecentPrescriptionsTable(
           prescription: prescription,
           onTap: onTap,
