@@ -16,6 +16,7 @@ import '../patient/patient_formatters.dart';
 import 'widgets/doctor_appointment_tile.dart';
 import 'widgets/doctor_home_header.dart';
 import 'widgets/doctor_up_next_card.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -91,7 +92,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
             child: RefreshIndicator(
               onRefresh: _loadData,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 120.h),
                 children: [
                   DoctorHomeHeader(
                     doctorName: doctorName,
@@ -102,7 +103,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       AppRouter.goNotifications(context);
                     },
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   Row(
                     children: [
                       Expanded(
@@ -112,7 +113,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           value: '${stats.totalPatients}',
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10.w),
                       Expanded(
                         child: _StatCard(
                           icon: Icons.check_circle_outline_rounded,
@@ -120,7 +121,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           value: '${stats.completedToday}',
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10.w),
                       Expanded(
                         child: GestureDetector(
                           onTap: () => AppRouter.goDoctorEarnings(context),
@@ -134,10 +135,10 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
                   if (homeProvider.errorMessage != null)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: EdgeInsets.only(bottom: 16.h),
                       child: AppErrorBox(
                         message: homeProvider.errorMessage!,
                       ),
@@ -146,14 +147,14 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     pendingCount: renewalProvider.pendingRequests.length,
                     onTap: () => AppRouter.goDoctorRenewals(context),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24.h),
                   Text(
                     'Up next',
                     style: AppTextStyles.heading4.copyWith(
                       color: AppColors.secondary,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   if (nextAppointment == null)
                     const _EmptyStateCard(
                       message: 'No upcoming appointments right now.',
@@ -176,7 +177,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                             }
                           : null,
                     ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24.h),
                   Row(
                     children: [
                       Text(
@@ -186,7 +187,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                         ),
                       ),
                       if (laterAppointments.isNotEmpty) ...[
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8.w),
                         Text(
                           '· ${laterAppointments.length}',
                           style: AppTextStyles.heading4.copyWith(
@@ -195,12 +196,12 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                         ),
                       ],
                       if (pendingCount > 0) ...[
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8.w),
                         Badge(label: Text('$pendingCount')),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   if (laterAppointments.isEmpty)
                     const _EmptyStateCard(
                       message: 'No other appointments scheduled today.',
@@ -208,7 +209,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                   else
                     ...laterAppointments.map((appointment) {
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(bottom: 10.h),
                         child: DoctorAppointmentTile(
                           appointment: appointment,
                           onTap: () {
@@ -252,10 +253,10 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: AppColors.divider),
       ),
       child: Column(
@@ -264,14 +265,14 @@ class _StatCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 13, color: AppColors.textMuted),
-              const SizedBox(width: 5),
+              Icon(icon, size: 13.sp, color: AppColors.textMuted),
+              SizedBox(width: 5.w),
               Expanded(
                 child: Text(
                   label,
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textMuted,
-                    fontSize: 11,
+                    fontSize: 11.sp,
                     height: 1.1,
                   ),
                   maxLines: 1,
@@ -280,12 +281,12 @@ class _StatCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6.h),
           Text(
             value,
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 18,
+              fontSize: 18.sp,
               height: 1.1,
             ),
           ),
@@ -310,10 +311,10 @@ class _RenewalRequestsCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(14.r),
           border: Border.all(color: AppColors.divider),
         ),
         child: Row(
@@ -322,7 +323,7 @@ class _RenewalRequestsCard extends StatelessWidget {
               Icons.medication_outlined,
               color: AppColors.textSecondary,
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(
               child: Text(
                 'Prescription renewal requests',
@@ -333,7 +334,7 @@ class _RenewalRequestsCard extends StatelessWidget {
             ),
             if (pendingCount > 0) ...[
               Badge(label: Text('$pendingCount')),
-              const SizedBox(width: 8),
+              SizedBox(width: 8.w),
             ],
             Icon(
               Icons.chevron_right_rounded,
@@ -355,10 +356,10 @@ class _EmptyStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.divider),
       ),
       child: Text(
