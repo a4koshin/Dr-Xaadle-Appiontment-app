@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 class AppConfig {
   /// Set this when testing on a **physical device** on the same Wi‑Fi (your Mac's LAN IP).
   /// Leave `null` for emulator/simulator auto-detection.
-  static const String? physicalDeviceBaseUrl = 'http://192.168.8.78:4000/api';
+  static const String? physicalDeviceBaseUrl = 'http://192.168.100.223:4000/api';
 
   /// Backend base URL — Android emulator uses 10.0.2.2 to reach the host machine.
   static String get baseUrl {
