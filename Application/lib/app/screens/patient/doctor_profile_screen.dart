@@ -11,6 +11,7 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
   const DoctorProfileScreen({super.key});
@@ -86,12 +87,12 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 24.h),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     if (doctorProvider.errorMessage != null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
+                        padding: EdgeInsets.only(bottom: 16.h),
                         child: AppErrorBox(message: doctorProvider.errorMessage!),
                       ),
                     Column(
@@ -101,24 +102,24 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           doctor.fullName ?? 'Doctor',
                           style: AppTextStyles.heading2,
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4.h),
                         Text(
                           doctor.specialization,
                           style: AppTextStyles.bodySmall,
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12.h),
                         Row(
                           children: [
                             const Icon(
                               AppIconly.starBold,
                               color: AppColors.warning,
                             ),
-                            const SizedBox(width: 4),
+                            SizedBox(width: 4.w),
                             Text(
                               doctor.rating.toStringAsFixed(1),
                               style: AppTextStyles.label,
                             ),
-                            const SizedBox(width: 16),
+                            SizedBox(width: 16.w),
                             Text(
                               '\$${doctor.consultationFee.toStringAsFixed(0)} consultation',
                               style: AppTextStyles.label.copyWith(
@@ -127,7 +128,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6.h),
                         GestureDetector(
                           onTap: () => AppRouter.goReviewsList(context),
                           child: Text(
@@ -140,12 +141,12 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       ],
                     ),
                     if (doctor.bio != null && doctor.bio!.isNotEmpty) ...[
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20.h),
                       Text(doctor.bio!, style: AppTextStyles.body),
                     ],
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24.h),
                     Text('Services', style: AppTextStyles.heading4),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.h),
                     if (doctorProvider.services.isEmpty)
                       Text(
                         'No services listed yet.',
@@ -154,11 +155,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     else
                       ...doctorProvider.services.map((service) {
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
+                          margin: EdgeInsets.only(bottom: 10.h),
+                          padding: EdgeInsets.all(14.w),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
@@ -172,7 +173,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                                       style: AppTextStyles.label,
                                     ),
                                     if (service.description != null) ...[
-                                      const SizedBox(height: 4),
+                                      SizedBox(height: 4.h),
                                       Text(
                                         service.description!,
                                         style: AppTextStyles.bodySmall,
@@ -189,7 +190,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           ),
                         );
                       }),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24.h),
                     AppButton(
                       label: 'Book Now',
                       onPressed: () {
