@@ -9,6 +9,7 @@ import '../../widgets/app_confirm_dialog.dart';
 import '../../widgets/delete_account_helper.dart';
 import '../../../router/app_router.dart';
 import 'widgets/patient_profile_menu_tile.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PrivacySecurityScreen extends StatelessWidget {
   const PrivacySecurityScreen({super.key});
@@ -58,7 +59,7 @@ class PrivacySecurityScreen extends StatelessWidget {
             const _PrivacySecurityHeader(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
                 child: Consumer<AuthProvider>(
                   builder: (context, authProvider, child) {
                     final user = authProvider.currentUser;
@@ -69,49 +70,49 @@ class PrivacySecurityScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const _PrivacyHeroBanner(),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
                         Text(
                           'How we protect you',
                           style: AppTextStyles.label.copyWith(
                             color: AppColors.secondary,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12.h),
                         const _PrivacyInfoCard(
                           icon: AppIconly.chat,
                           title: 'Encrypted messages',
                           description:
                               'Chat with your doctor is private and protected during consultations.',
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10.h),
                         const _PrivacyInfoCard(
                           icon: AppIconly.heart,
                           title: 'Health data',
                           description:
                               'Your medical profile is only shared with doctors you consult.',
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10.h),
                         const _PrivacyInfoCard(
                           icon: AppIconly.video,
                           title: 'Secure video calls',
                           description:
                               'Consultations use encrypted connections with verified access tokens.',
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10.h),
                         const _PrivacyInfoCard(
                           icon: AppIconly.wallet,
                           title: 'Payment security',
                           description:
                               'Payments are processed through EVC Plus with OTP confirmation.',
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
                         Text(
                           'Account security',
                           style: AppTextStyles.label.copyWith(
                             color: AppColors.secondary,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12.h),
                         PatientProfileMenuCard(
                           children: [
                             PatientProfileMenuTile(
@@ -150,29 +151,29 @@ class PrivacySecurityScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
                         Container(
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(14.w),
                           decoration: BoxDecoration(
                             color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(14.r),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
+                              Icon(
                                 AppIconly.info,
                                 color: AppColors.primaryDark,
-                                size: 18,
+                                size: 18.sp,
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10.w),
                               Expanded(
                                 child: Text.rich(
                                   TextSpan(
                                     style: AppTextStyles.bodySmall.copyWith(
                                       color: AppColors.primaryDark,
                                       height: 1.45,
-                                      fontSize: 13,
+                                      fontSize: 13.sp,
                                     ),
                                     children: const [
                                       TextSpan(
@@ -214,7 +215,7 @@ class _PrivacySecurityHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -222,17 +223,17 @@ class _PrivacySecurityHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(12),
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 40.w,
+                  height: 40.h,
                   child: Icon(
                     AppIconly.arrowBack,
                     color: AppColors.secondary,
-                    size: 20,
+                    size: 20.sp,
                   ),
                 ),
               ),
@@ -242,7 +243,7 @@ class _PrivacySecurityHeader extends StatelessWidget {
             'Privacy & security',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 17,
+              fontSize: 17.sp,
             ),
           ),
         ],
@@ -257,27 +258,27 @@ class _PrivacyHeroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
         color: AppColors.secondary,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 48.w,
+            height: 48.h,
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(14.r),
             ),
-            child: const Icon(
+            child: Icon(
               AppIconly.shield,
               color: AppColors.primaryLight,
-              size: 26,
+              size: 26.sp,
             ),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,15 +287,15 @@ class _PrivacyHeroBanner extends StatelessWidget {
                   'Your privacy matters',
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnSecondary,
-                    fontSize: 16,
+                    fontSize: 16.sp,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Text(
                   'We keep your health information secure and only use it to provide care.',
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.heroMuted,
-                    fontSize: 13,
+                    fontSize: 13.sp,
                     height: 1.4,
                   ),
                 ),
@@ -321,29 +322,29 @@ class _PrivacyInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 40.w,
+            height: 40.h,
             decoration: BoxDecoration(
               color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(
               icon,
               color: AppColors.primary,
-              size: 20,
+              size: 20.sp,
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,12 +355,12 @@ class _PrivacyInfoCard extends StatelessWidget {
                     color: AppColors.secondary,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Text(
                   description,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.textMuted,
-                    fontSize: 13,
+                    fontSize: 13.sp,
                     height: 1.4,
                   ),
                 ),
