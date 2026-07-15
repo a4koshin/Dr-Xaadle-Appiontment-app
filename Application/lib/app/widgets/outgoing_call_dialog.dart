@@ -7,6 +7,7 @@ import '../models/appointment_model.dart';
 import '../state/call_provider.dart';
 import '../state/call_status.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Modal shown while the doctor waits for the patient to answer.
 class OutgoingCallDialog extends StatefulWidget {
@@ -94,23 +95,23 @@ class _OutgoingCallDialogState extends State<OutgoingCallDialog> {
           child: AlertDialog(
             backgroundColor: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20.r),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(
-                  width: 36,
-                  height: 36,
+                SizedBox(
+                  width: 36.w,
+                  height: 36.h,
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20.h),
                 Text(
                   'Calling $patientName',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.heading3,
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8.h),
                 Text(
                   'Waiting for the patient to join…',
                   textAlign: TextAlign.center,
