@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Centered loading indicator with optional message.
 class AppLoadingSpinner extends StatelessWidget {
@@ -27,7 +28,7 @@ class AppLoadingSpinner extends StatelessWidget {
           child: const CircularProgressIndicator(strokeWidth: 3),
         ),
         if (message != null) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           Text(
             message!,
             style: AppTextStyles.bodySmall,
