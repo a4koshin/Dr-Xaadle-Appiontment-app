@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 enum AppButtonVariant { primary, secondary, outline, text }
 
@@ -28,9 +29,9 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
     final child = isLoading
-        ? const SizedBox(
-            height: 22,
-            width: 22,
+        ? SizedBox(
+            height: 22.h,
+            width: 22.w,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
               color: AppColors.textOnPrimary,
@@ -41,8 +42,8 @@ class AppButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20),
-                const SizedBox(width: 8),
+                Icon(icon, size: 20.sp),
+                SizedBox(width: 8.w),
               ],
               Text(label, style: _textStyle),
             ],
@@ -67,9 +68,9 @@ class AppButton extends StatelessWidget {
             disabledBackgroundColor: AppColors.secondary.withValues(alpha: 0.5),
           ),
           child: isLoading
-              ? const SizedBox(
-                  height: 22,
-                  width: 22,
+              ? SizedBox(
+                  height: 22.h,
+                  width: 22.w,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
                     color: AppColors.textOnSecondary,
@@ -80,8 +81,8 @@ class AppButton extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (icon != null) ...[
-                      Icon(icon, size: 20, color: AppColors.textOnSecondary),
-                      const SizedBox(width: 8),
+                      Icon(icon, size: 20.sp, color: AppColors.textOnSecondary),
+                      SizedBox(width: 8.w),
                     ],
                     Text(
                       label,
