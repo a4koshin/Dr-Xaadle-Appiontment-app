@@ -8,6 +8,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PaymentOtpScreen extends StatefulWidget {
   const PaymentOtpScreen({
@@ -51,17 +52,17 @@ class _PaymentOtpScreenState extends State<PaymentOtpScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Enter OTP', style: AppTextStyles.heading3),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text(
                 'We sent a code to your phone. Enter it to confirm payment.',
                 style: AppTextStyles.bodySmall,
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: 28.h),
               AppTextField(
                 controller: _otpController,
                 label: 'OTP code',
@@ -69,12 +70,12 @@ class _PaymentOtpScreenState extends State<PaymentOtpScreen> {
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               Consumer<PaymentProvider>(
                 builder: (context, paymentProvider, child) {
                   if (paymentProvider.errorMessage != null) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: EdgeInsets.only(bottom: 16.h),
                       child: AppErrorBox(
                         message: paymentProvider.errorMessage!,
                       ),
