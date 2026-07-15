@@ -21,6 +21,7 @@ import 'widgets/patient_home_card_carousel.dart';
 import 'widgets/patient_home_header.dart';
 import 'widgets/patient_quick_actions_row.dart';
 import 'widgets/patient_recent_prescriptions_table.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -112,7 +113,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               final doctorName = _doctorName(doctorProvider);
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                 children: [
                   PatientHomeHeader(
                     fullName: fullName,
@@ -123,10 +124,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     },
                   ),
                   if (homeProvider.errorMessage != null) ...[
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     AppErrorBox(message: homeProvider.errorMessage!),
                   ],
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   if (upcoming != null)
                     PatientHeroCard(
                       appointment: upcoming,
@@ -142,7 +143,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         AppRouter.goDoctorSlots(context);
                       },
                     ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   PatientQuickActionsRow(
                     onBookVideo: () {
                       AppRouter.goDoctorSlots(context);
@@ -161,7 +162,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       AppRouter.goPrescriptions(context);
                     },
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24.h),
                   Row(
                     children: [
                       Expanded(
@@ -181,20 +182,20 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                                 _prescriptionsVisible = !_prescriptionsVisible;
                               });
                             },
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(8.r),
                             child: Padding(
-                              padding: const EdgeInsets.all(6),
+                              padding: EdgeInsets.all(6.w),
                               child: Icon(
                                 _prescriptionsVisible
                                     ? Icons.visibility_outlined
                                     : Icons.visibility_off_outlined,
-                                size: 20,
+                                size: 20.sp,
                                 color: AppColors.textMuted,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        SizedBox(width: 4.w),
                         GestureDetector(
                           onTap: () {
                             AppRouter.goPrescriptions(context);
@@ -209,7 +210,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                   if (lastPrescription == null)
                     Text(
                       l10n.noPrescriptionsYet,
@@ -260,12 +261,12 @@ class _RecentPrescriptionsContent extends StatelessWidget {
             prescription.diagnosis,
             style: AppTextStyles.label.copyWith(
               color: AppColors.textSecondary,
-              fontSize: 13,
+              fontSize: 13.sp,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10.h),
         ],
         PatientRecentPrescriptionsTable(
           prescription: prescription,
