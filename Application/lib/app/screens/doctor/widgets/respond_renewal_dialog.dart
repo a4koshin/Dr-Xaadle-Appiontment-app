@@ -5,6 +5,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../state/renewal_provider.dart';
 import '../../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Shared approve/decline confirmation dialog for renewal requests.
 abstract final class RespondRenewalDialog {
@@ -80,7 +81,7 @@ class _RespondRenewalDialogContentState
 
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       title: Text(
         widget.approve ? 'Approve renewal?' : 'Decline renewal?',
         style: AppTextStyles.heading4.copyWith(color: AppColors.secondary),
@@ -98,7 +99,7 @@ class _RespondRenewalDialogContentState
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           AppTextField(
             controller: _controller,
             label: 'Note (optional)',
