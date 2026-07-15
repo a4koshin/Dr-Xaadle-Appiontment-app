@@ -13,6 +13,7 @@ import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_pill_text_field.dart';
 import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PhoneOtpVerificationScreen extends StatefulWidget {
   const PhoneOtpVerificationScreen({
@@ -126,7 +127,7 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
               },
             ),
             if (kDebugMode) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Text(
                 'Development: use code 000000',
                 textAlign: TextAlign.center,
@@ -135,14 +136,14 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
                 ),
               ),
             ],
-            const SizedBox(height: 6),
+            SizedBox(height: 6.h),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _resendCode,
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -150,7 +151,7 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
                   'Resend code',
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.primary,
-                    fontSize: 13,
+                    fontSize: 13.sp,
                   ),
                 ),
               ),
@@ -159,7 +160,7 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
               builder: (context, authProvider, child) {
                 if (authProvider.errorMessage != null) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: authProvider.errorMessage!,
                       onDismiss: authProvider.clearError,
