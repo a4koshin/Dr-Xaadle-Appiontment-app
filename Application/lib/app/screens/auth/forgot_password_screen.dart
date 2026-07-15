@@ -8,6 +8,7 @@ import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_pill_text_field.dart';
 import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -72,12 +73,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 if (authProvider.errorMessage != null) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: authProvider.errorMessage!,
                       onDismiss: authProvider.clearError,
