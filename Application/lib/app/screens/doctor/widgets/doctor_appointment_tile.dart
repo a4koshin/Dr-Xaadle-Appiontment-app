@@ -6,6 +6,7 @@ import '../../../design/app_text_styles.dart';
 import '../../../models/appointment_model.dart';
 import '../../patient/patient_formatters.dart';
 import '../../patient/widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorAppointmentTile extends StatelessWidget {
   const DoctorAppointmentTile({
@@ -36,20 +37,20 @@ class DoctorAppointmentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14.w),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
             border: Border.all(color: AppColors.divider),
           ),
           child: Row(
             children: [
-              DoctorAvatar(name: _patientName, size: 44),
-              const SizedBox(width: 12),
+              DoctorAvatar(name: _patientName, size: 44.sp),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +63,7 @@ class DoctorAppointmentTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.h),
                     Text(
                       _visitLabel,
                       style: AppTextStyles.caption.copyWith(
@@ -74,7 +75,7 @@ class DoctorAppointmentTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8.w),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -82,21 +83,21 @@ class DoctorAppointmentTile extends StatelessWidget {
                     formatHeroTime(appointment.scheduledAt),
                     style: AppTextStyles.label.copyWith(
                       color: AppColors.secondary,
-                      fontSize: 13,
+                      fontSize: 13.sp,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6.h),
                   Material(
                     color: AppColors.primaryLight,
                     shape: const CircleBorder(),
                     child: InkWell(
                       onTap: onJoin ?? onTap,
                       customBorder: const CircleBorder(),
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
+                      child: Padding(
+                        padding: EdgeInsets.all(6.w),
                         child: Icon(
                           AppIconly.videoBold,
-                          size: 16,
+                          size: 16.sp,
                           color: AppColors.primary,
                         ),
                       ),
