@@ -12,6 +12,7 @@ import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_split_scaffold.dart';
 import 'widgets/google_auth_button.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -72,22 +73,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               controller: _phoneController,
               onSubmitted: (_) => _handleContinue(),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             Text(
               'A 6-digit code will be sent to your phone via SMS.',
               textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.textMuted,
-                fontSize: 12,
+                fontSize: 12.sp,
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 if (authProvider.errorMessage != null) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: authProvider.errorMessage!,
                       onDismiss: authProvider.clearError,
@@ -107,9 +108,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 );
               },
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             const AuthDivider(),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 final isBusy =
