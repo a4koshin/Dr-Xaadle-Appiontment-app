@@ -46,24 +46,60 @@ async function assertChatAccess(
   return appointment;
 }
 
-function serializeMessage(message: {
-  id: string;
-  appointmentId: string;
-  senderId: string;
-  message: string;
-  createdAt: Date;
-}) {
+async function findChatEligibleAppointmentIds(patientId: string) {
+  const appointments = await prisma.appointment.findMany({
+    where: {
+      patientId,
+      status: { in: CHAT_LIST_STATUSES },
+    },
+    select: { id: true },
+  });
+  return appointments.map((appointment) => appointment.id);
+}
+
+function serializeMessage(
+  message: {
+    id: string;
+    appointmentId: string;
+    senderId: string;
+    message: string;
+    createdAt: Date;
+  },
+  patientId: string,
+) {
   return {
     id: message.id,
     appointmentId: message.appointmentId,
+    patientId,
     senderId: message.senderId,
     message: message.message,
     createdAt: message.createdAt.toISOString(),
   };
 }
 
+function pickPrimaryAppointment(appointments: ConversationAppointment[]) {
+  const withMessages = appointments.filter(
+    (appointment) => appointment.chatMessages.length > 0,
+  );
+
+  const candidates =
+    withMessages.length > 0 ? withMessages : appointments;
+
+  return candidates.reduce((best, current) => {
+    const bestTime =
+      best.chatMessages[0]?.createdAt?.getTime() ??
+      best.scheduledAt.getTime();
+    const currentTime =
+      current.chatMessages[0]?.createdAt?.getTime() ??
+      current.scheduledAt.getTime();
+    return currentTime > bestTime ? current : best;
+  });
+}
+
 export const chatService = {
   assertChatAccess,
+
+  patientRoom: (patientId: string) => `patient:${patientId}`,
 
   listConversations: async (userId: string, role: string) => {
     const where =
@@ -86,34 +122,72 @@ export const chatService = {
       },
     })) as ConversationAppointment[];
 
-    return appointments.map((appointment) => {
-      const lastMessage = appointment.chatMessages[0] ?? null;
-      return {
-        appointmentId: appointment.id,
-        scheduledAt: appointment.scheduledAt.toISOString(),
-        patientId: appointment.patientId,
-        patientName: appointment.patient.fullName,
-        lastMessage: lastMessage?.message ?? null,
-        lastMessageAt: lastMessage?.createdAt.toISOString() ?? null,
-      };
+    // WhatsApp-style: one thread per patient (patient ↔ doctor).
+    const byPatient = new Map<string, ConversationAppointment[]>();
+    for (const appointment of appointments) {
+      const list = byPatient.get(appointment.patientId) ?? [];
+      list.push(appointment);
+      byPatient.set(appointment.patientId, list);
+    }
+
+    const conversations = [...byPatient.entries()].map(
+      ([, patientAppointments]) => {
+        const primary = pickPrimaryAppointment(patientAppointments);
+        const lastMessageAcross = patientAppointments
+          .map((appointment) => appointment.chatMessages[0] ?? null)
+          .filter((message): message is ChatMessage => message != null)
+          .sort(
+            (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+          )[0];
+
+        return {
+          appointmentId: primary.id,
+          scheduledAt: primary.scheduledAt.toISOString(),
+          patientId: primary.patientId,
+          patientName: primary.patient.fullName,
+          lastMessage: lastMessageAcross?.message ?? null,
+          lastMessageAt: lastMessageAcross?.createdAt.toISOString() ?? null,
+        };
+      },
+    );
+
+    conversations.sort((a, b) => {
+      const aTime = a.lastMessageAt
+        ? new Date(a.lastMessageAt).getTime()
+        : new Date(a.scheduledAt).getTime();
+      const bTime = b.lastMessageAt
+        ? new Date(b.lastMessageAt).getTime()
+        : new Date(b.scheduledAt).getTime();
+      return bTime - aTime;
     });
+
+    return conversations;
   },
 
   getMessages: async (
     appointmentId: string,
     userId: string,
     role: string,
-    limit = 100,
+    limit = 200,
   ) => {
-    await assertChatAccess(appointmentId, userId, role);
+    const appointment = await assertChatAccess(appointmentId, userId, role);
+    const appointmentIds = await findChatEligibleAppointmentIds(
+      appointment.patientId,
+    );
+
+    if (appointmentIds.length === 0) {
+      return [];
+    }
 
     const messages = await prisma.chatMessage.findMany({
-      where: { appointmentId },
+      where: { appointmentId: { in: appointmentIds } },
       orderBy: { createdAt: "asc" },
       take: limit,
     });
 
-    return messages.map(serializeMessage);
+    return messages.map((message) =>
+      serializeMessage(message, appointment.patientId),
+    );
   },
 
   createMessage: async (
@@ -122,7 +196,7 @@ export const chatService = {
     role: string,
     message: string,
   ) => {
-    await assertChatAccess(appointmentId, senderId, role);
+    const appointment = await assertChatAccess(appointmentId, senderId, role);
 
     const trimmed = message.trim();
     if (!trimmed) {
@@ -140,6 +214,6 @@ export const chatService = {
       },
     });
 
-    return serializeMessage(saved);
+    return serializeMessage(saved, appointment.patientId);
   },
 };
