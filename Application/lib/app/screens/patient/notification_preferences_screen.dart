@@ -7,6 +7,7 @@ import '../../design/app_text_styles.dart';
 import '../../state/notification_preferences_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class NotificationPreferencesScreen extends StatefulWidget {
   const NotificationPreferencesScreen({super.key});
@@ -44,7 +45,7 @@ class _NotificationPreferencesScreenState
           if (preferences == null) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(24.w),
                 child: Text(
                   provider.errorMessage ?? 'Could not load preferences.',
                   style: AppTextStyles.bodySmall,
@@ -58,7 +59,7 @@ class _NotificationPreferencesScreenState
             children: [
               if (provider.errorMessage != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 0.h),
                   child: AppErrorBox(message: provider.errorMessage!),
                 ),
               _SectionHeader(
@@ -147,7 +148,7 @@ class _NotificationPreferencesScreenState
                 onChanged: (value) =>
                     provider.setPreference('marketingMessagesEmail', value),
               ),
-              const SizedBox(height: 32),
+              SizedBox(height: 32.h),
             ],
           );
         },
@@ -170,12 +171,12 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 8.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: AppColors.primary),
-          const SizedBox(width: 12),
+          Icon(icon, size: 20.sp, color: AppColors.primary),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,10 +185,10 @@ class _SectionHeader extends StatelessWidget {
                   title,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.secondary,
-                    fontSize: 15,
+                    fontSize: 15.sp,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.h),
                 Text(
                   subtitle,
                   style: AppTextStyles.caption.copyWith(
@@ -208,8 +209,8 @@ class _SectionDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(
-      height: 1,
+    return Divider(
+      height: 1.h,
       thickness: 1,
       color: AppColors.divider,
     );
@@ -236,11 +237,11 @@ class _ChannelToggleRow extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: 20.w),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: AppColors.textMuted),
-              const SizedBox(width: 12),
+              Icon(icon, size: 18.sp, color: AppColors.textMuted),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Text(
                   label,
@@ -254,10 +255,10 @@ class _ChannelToggleRow extends StatelessWidget {
           ),
         ),
         if (showDivider)
-          const Padding(
-            padding: EdgeInsets.only(left: 50),
+          Padding(
+            padding: EdgeInsets.only(left: 50.w),
             child: Divider(
-              height: 1,
+              height: 1.h,
               thickness: 1,
               color: AppColors.divider,
             ),
