@@ -5,6 +5,7 @@ import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
 import '../state/call_provider.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Full-screen overlay shown when the doctor rings the patient.
 class IncomingCallOverlay extends StatelessWidget {
@@ -23,31 +24,31 @@ class IncomingCallOverlay extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.92),
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+              padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 32.h),
               child: Column(
                 children: [
                   const Spacer(),
                   Container(
-                    width: 96,
-                    height: 96,
+                    width: 96.w,
+                    height: 96.h,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.videocam_rounded,
                       color: AppColors.primary,
-                      size: 44,
+                      size: 44.sp,
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  SizedBox(height: 28.h),
                   Text(
                     'Incoming video call',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: Colors.white70,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8.h),
                   Text(
                     call.doctorName,
                     textAlign: TextAlign.center,
@@ -56,7 +57,7 @@ class IncomingCallOverlay extends StatelessWidget {
                     ),
                   ),
                   if (call.appointmentTime.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8.h),
                     Text(
                       call.appointmentTime,
                       style: AppTextStyles.body.copyWith(
@@ -75,7 +76,7 @@ class IncomingCallOverlay extends StatelessWidget {
                           onPressed: callProvider.rejectIncomingCall,
                         ),
                       ),
-                      const SizedBox(width: 20),
+                      SizedBox(width: 20.w),
                       Expanded(
                         child: _CallActionButton(
                           label: 'Accept',
@@ -125,13 +126,13 @@ class _CallActionButton extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onPressed,
             child: SizedBox(
-              width: 64,
-              height: 64,
-              child: Icon(icon, color: Colors.white, size: 28),
+              width: 64.w,
+              height: 64.h,
+              child: Icon(icon, color: Colors.white, size: 28.sp),
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10.h),
         Text(
           label,
           style: AppTextStyles.label.copyWith(color: Colors.white),
