@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Branded confirmation dialog with rounded corners and text actions.
 class AppConfirmDialog extends StatelessWidget {
@@ -50,12 +51,12 @@ class AppConfirmDialog extends StatelessWidget {
       elevation: 12,
       shadowColor: AppColors.shadow,
       surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+      insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(28.r),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 16, 16),
+        padding: EdgeInsets.fromLTRB(24.w, 24.h, 16.w, 16.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,19 +65,19 @@ class AppConfirmDialog extends StatelessWidget {
               title,
               style: AppTextStyles.heading4.copyWith(
                 color: AppColors.secondary,
-                fontSize: 17,
+                fontSize: 17.sp,
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
             Text(
               message,
               style: AppTextStyles.body.copyWith(
                 color: AppColors.secondary,
-                fontSize: 14,
+                fontSize: 14.sp,
                 height: 1.45,
               ),
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -84,9 +85,9 @@ class AppConfirmDialog extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(false),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 8.h,
                     ),
                   ),
                   child: Text(
@@ -100,9 +101,9 @@ class AppConfirmDialog extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(true),
                   style: TextButton.styleFrom(
                     foregroundColor: confirmColor,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 8.h,
                     ),
                   ),
                   child: Text(
