@@ -9,6 +9,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const _bloodTypes = [
   'A+',
@@ -135,7 +136,7 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
               child: _isLoading
                   ? const AppLoadingSpinner(message: 'Loading medical profile...')
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -147,19 +148,19 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                                 color: AppColors.textMuted,
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20.h),
                             Text(
                               'Blood type',
                               style: AppTextStyles.label,
                             ),
-                            const SizedBox(height: 6),
+                            SizedBox(height: 6.h),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 14.w,
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(12.r),
                                 border: Border.all(color: AppColors.border),
                               ),
                               child: DropdownButtonHideUnderline(
@@ -192,7 +193,7 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             Row(
                               children: [
                                 Expanded(
@@ -203,7 +204,7 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                                     textInputAction: TextInputAction.next,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                SizedBox(width: 12.w),
                                 Expanded(
                                   child: AppTextField(
                                     controller: _heightController,
@@ -214,7 +215,7 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             AppTextField(
                               controller: _allergiesController,
                               label: 'Allergies',
@@ -222,7 +223,7 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                               maxLines: 3,
                               textInputAction: TextInputAction.newline,
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             AppTextField(
                               controller: _conditionsController,
                               label: 'Chronic conditions',
@@ -230,29 +231,29 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                               maxLines: 3,
                               textInputAction: TextInputAction.done,
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                             Container(
-                              padding: const EdgeInsets.all(14),
+                              padding: EdgeInsets.all(14.w),
                               decoration: BoxDecoration(
                                 color: AppColors.primaryLight,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     AppIconly.info,
                                     color: AppColors.primaryDark,
-                                    size: 18,
+                                    size: 18.sp,
                                   ),
-                                  const SizedBox(width: 10),
+                                  SizedBox(width: 10.w),
                                   Expanded(
                                     child: Text(
                                       'This information is shared with Dr. Xaadle during consultations to help provide safer care.',
                                       style: AppTextStyles.bodySmall.copyWith(
                                         color: AppColors.primaryDark,
                                         height: 1.4,
-                                        fontSize: 13,
+                                        fontSize: 13.sp,
                                       ),
                                     ),
                                   ),
@@ -260,10 +261,10 @@ class _MedicalProfileScreenState extends State<MedicalProfileScreen> {
                               ),
                             ),
                             if (_errorMessage != null) ...[
-                              const SizedBox(height: 16),
+                              SizedBox(height: 16.h),
                               AppErrorBox(message: _errorMessage!),
                             ],
-                            const SizedBox(height: 24),
+                            SizedBox(height: 24.h),
                             AppButton(
                               label: 'Save changes',
                               isLoading: _isSaving,
@@ -287,7 +288,7 @@ class _MedicalProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -295,17 +296,17 @@ class _MedicalProfileHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(12),
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 40.w,
+                  height: 40.h,
                   child: Icon(
                     AppIconly.arrowBack,
                     color: AppColors.secondary,
-                    size: 20,
+                    size: 20.sp,
                   ),
                 ),
               ),
@@ -315,7 +316,7 @@ class _MedicalProfileHeader extends StatelessWidget {
             'Medical profile',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 17,
+              fontSize: 17.sp,
             ),
           ),
         ],
