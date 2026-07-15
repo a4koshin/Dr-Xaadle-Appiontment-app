@@ -9,6 +9,7 @@ import '../../state/doctor_earnings_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../patient/patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorEarningsScreen extends StatefulWidget {
   const DoctorEarningsScreen({super.key});
@@ -43,11 +44,11 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
             onRefresh: () => provider.loadEarnings(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20.w),
               children: [
                 if (provider.errorMessage != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(message: provider.errorMessage!),
                   ),
                 SegmentedButton<DoctorEarningsPeriod>(
@@ -64,25 +65,25 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
                     provider.loadEarnings(selection.first);
                   },
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20.h),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(20.w),
                   decoration: BoxDecoration(
                     color: AppColors.secondary,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(16.r),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             AppIconly.wallet,
                             color: AppColors.heroMuted,
-                            size: 18,
+                            size: 18.sp,
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8.w),
                           Text(
                             'Total earned',
                             style: AppTextStyles.caption.copyWith(
@@ -91,14 +92,14 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8.h),
                       Text(
                         formatMoney(earnings?.totalEarnings ?? 0),
                         style: AppTextStyles.heading2.copyWith(
                           color: AppColors.textOnSecondary,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4.h),
                       Text(
                         '${earnings?.appointmentCount ?? 0} paid consultation${(earnings?.appointmentCount ?? 0) == 1 ? '' : 's'}',
                         style: AppTextStyles.bodySmall.copyWith(
@@ -108,16 +109,16 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 28),
+                SizedBox(height: 28.h),
                 Text('Breakdown', style: AppTextStyles.heading4),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 if (earnings == null || earnings.breakdown.isEmpty)
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
                       color: AppColors.fieldFill,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Text(
                       'No payments in this period yet.',
@@ -128,12 +129,12 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
                 else
                   ...earnings.breakdown.map((item) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: EdgeInsets.only(bottom: 10.h),
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16.w),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12.r),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Row(
@@ -146,7 +147,7 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
                                     item.patientName,
                                     style: AppTextStyles.label,
                                   ),
-                                  const SizedBox(height: 4),
+                                  SizedBox(height: 4.h),
                                   Text(
                                     formatShortDate(item.date),
                                     style: AppTextStyles.caption,
