@@ -11,6 +11,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'widgets/booking_flow_header.dart';
 import 'widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 enum _VisitType { video, chat }
 
@@ -77,7 +78,7 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -87,10 +88,10 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
                         activeStep: 1,
                         showNavigation: false,
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: 20.h),
                       if (doctorProvider.errorMessage != null)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
+                          padding: EdgeInsets.only(bottom: 16.h),
                           child: AppErrorBox(
                             message: doctorProvider.errorMessage!,
                           ),
@@ -101,7 +102,7 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
                         rating: rating,
                         avatarUrl: doctor?.avatarUrl,
                       ),
-                      const SizedBox(height: 24),
+                      SizedBox(height: 24.h),
                       _VisitOptionTile(
                         icon: AppIconly.videoBold,
                         title: 'Video consultation',
@@ -114,7 +115,7 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
                           });
                         },
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12.h),
                       _VisitOptionTile(
                         icon: AppIconly.chat,
                         title: 'Chat consultation',
@@ -133,7 +134,7 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 16.h),
                 child: AppButton(
                   label: 'Continue →',
                   onPressed: _continue,
@@ -166,22 +167,22 @@ class _DoctorSummaryCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => AppRouter.goDoctorProfile(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         child: Ink(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14.w),
           decoration: BoxDecoration(
             color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(16.r),
           ),
           child: Row(
             children: [
               DoctorAvatar(
                 name: doctorName,
                 imageUrl: avatarUrl,
-                size: 48,
+                size: 48.sp,
                 backgroundColor: AppColors.primary,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +192,7 @@ class _DoctorSummaryCard extends StatelessWidget {
                       style: AppTextStyles.label.copyWith(
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       specialization,
                       style: AppTextStyles.bodySmall.copyWith(
@@ -202,20 +203,20 @@ class _DoctorSummaryCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       AppIconly.starBold,
-                      size: 12,
+                      size: 12.sp,
                       color: AppColors.textOnPrimary,
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4.w),
                     Text(
                       rating.toStringAsFixed(1),
                       style: AppTextStyles.caption.copyWith(
@@ -225,10 +226,10 @@ class _DoctorSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
-              const Icon(
+              SizedBox(width: 4.w),
+              Icon(
                 AppIconly.chevronRight,
-                size: 18,
+                size: 18.sp,
                 color: AppColors.primary,
               ),
             ],
@@ -263,10 +264,10 @@ class _VisitOptionTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: isSelected ? Colors.transparent : AppColors.border,
           ),
@@ -275,19 +276,19 @@ class _VisitOptionTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 44.w,
+              height: 44.h,
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.primary : AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(
                 icon,
-                size: 22,
+                size: 22.sp,
                 color: isSelected ? AppColors.textOnPrimary : AppColors.primary,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,7 +298,7 @@ class _VisitOptionTile extends StatelessWidget {
                     style: AppTextStyles.label.copyWith(
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Text(
                     subtitle,
                     style: AppTextStyles.bodySmall.copyWith(
@@ -307,7 +308,7 @@ class _VisitOptionTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8.w),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -317,10 +318,10 @@ class _VisitOptionTile extends StatelessWidget {
                     color: priceIsFree ? AppColors.primary : AppColors.secondary,
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 Icon(
                   isSelected ? AppIconly.radioOn : AppIconly.radioOff,
-                  size: 22,
+                  size: 22.sp,
                   color: isSelected ? AppColors.primary : AppColors.border,
                 ),
               ],
