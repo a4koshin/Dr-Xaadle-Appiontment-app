@@ -6,6 +6,7 @@ import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../patient/patient_formatters.dart';
 import 'auth_field_shell.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AuthPhoneField extends FormField<String> {
   AuthPhoneField({
@@ -34,22 +35,22 @@ class AuthPhoneField extends FormField<String> {
                       children: [
                         Icon(
                           AppIconly.phone,
-                          size: 17,
+                          size: 17.sp,
                           color: focusNode.hasFocus
                               ? AppColors.primary
                               : AppColors.textMuted,
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10.w),
                         Text(
                           '+252',
                           style: AppTextStyles.label.copyWith(
                             color: focusNode.hasFocus
                                 ? AppColors.primaryDark
                                 : AppColors.textSecondary,
-                            fontSize: 14,
+                            fontSize: 14.sp,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10.w),
                         Expanded(
                           child: TextField(
                             focusNode: focusNode,
@@ -62,19 +63,19 @@ class AuthPhoneField extends FormField<String> {
                             ],
                             style: AppTextStyles.body.copyWith(
                               color: AppColors.textPrimary,
-                              fontSize: 15,
+                              fontSize: 15.sp,
                             ),
                             decoration: InputDecoration(
                               hintText: hintText,
                               hintStyle: AppTextStyles.body.copyWith(
                                 color: AppColors.textMuted,
-                                fontSize: 15,
+                                fontSize: 15.sp,
                               ),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 12),
+                                  EdgeInsets.symmetric(vertical: 12.h),
                               isDense: true,
                             ),
                             onChanged: field.didChange,
@@ -87,12 +88,12 @@ class AuthPhoneField extends FormField<String> {
                 ),
                 if (field.hasError)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6, left: 4),
+                    padding: EdgeInsets.only(top: 6.h, left: 4.w),
                     child: Text(
                       field.errorText!,
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.error,
-                        fontSize: 11,
+                        fontSize: 11.sp,
                       ),
                     ),
                   ),
