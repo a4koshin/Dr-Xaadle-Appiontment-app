@@ -4,6 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientQuickActionsRow extends StatelessWidget {
   const PatientQuickActionsRow({
@@ -32,7 +33,7 @@ class PatientQuickActionsRow extends StatelessWidget {
             color: AppColors.secondary,
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14.h),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -43,7 +44,7 @@ class PatientQuickActionsRow extends StatelessWidget {
                 onTap: onBookVideo,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8.w),
             Expanded(
               child: _QuickActionItem(
                 label: l10n.chat,
@@ -51,7 +52,7 @@ class PatientQuickActionsRow extends StatelessWidget {
                 onTap: onMessage,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8.w),
             Expanded(
               child: _QuickActionItem(
                 label: l10n.meds,
@@ -59,7 +60,7 @@ class PatientQuickActionsRow extends StatelessWidget {
                 onTap: onMyMedicines,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8.w),
             Expanded(
               child: _QuickActionItem(
                 label: l10n.results,
@@ -92,7 +93,7 @@ class _QuickActionItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(14.r),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -101,16 +102,16 @@ class _QuickActionItem extends StatelessWidget {
             height: _iconSize,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(14.r),
               border: Border.all(color: AppColors.divider),
             ),
             child: Icon(
               icon,
               color: AppColors.primary,
-              size: 22,
+              size: 22.sp,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           SizedBox(
             height: _labelHeight,
             child: Center(
@@ -122,7 +123,7 @@ class _QuickActionItem extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.secondary,
                   height: 1.1,
-                  fontSize: 12,
+                  fontSize: 12.sp,
                 ),
               ),
             ),
