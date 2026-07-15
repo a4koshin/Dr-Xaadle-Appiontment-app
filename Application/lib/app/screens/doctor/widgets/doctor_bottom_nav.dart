@@ -4,6 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_fonts.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorBottomNav extends StatelessWidget {
   const DoctorBottomNav({
@@ -18,9 +19,9 @@ class DoctorBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         border: Border(
           top: BorderSide(color: AppColors.border),
         ),
@@ -28,7 +29,7 @@ class DoctorBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+          padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 6.h),
           child: Row(
             children: [
               Expanded(
@@ -90,25 +91,25 @@ class _NavItem extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+        padding: EdgeInsets.symmetric(vertical: 2.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
               color: color,
-              size: 24,
+              size: 24.sp,
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4.h),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption.copyWith(
                 color: color,
-                fontSize: 11,
+                fontSize: 11.sp,
                 fontWeight: isSelected ? AppFonts.medium : AppFonts.light,
                 height: 1.1,
               ),
