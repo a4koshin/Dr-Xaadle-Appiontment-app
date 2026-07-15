@@ -4,6 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../patient/widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 String greetingForHour(int hour) {
   if (hour < 12) return 'Good morning';
@@ -60,8 +61,8 @@ class DoctorHomeHeader extends StatelessWidget {
 
     return Row(
       children: [
-        DoctorAvatar(name: doctorName, imageUrl: avatarUrl, size: 48),
-        const SizedBox(width: 12),
+        DoctorAvatar(name: doctorName, imageUrl: avatarUrl, size: 48.sp),
+        SizedBox(width: 12.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,10 +71,10 @@ class DoctorHomeHeader extends StatelessWidget {
                 '${formatDashboardDate(now)} · ${greetingForHour(now.hour)}',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textMuted,
-                  fontSize: 13,
+                  fontSize: 13.sp,
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2.h),
               Text(
                 doctorName,
                 style: AppTextStyles.heading4.copyWith(
@@ -94,23 +95,23 @@ class DoctorHomeHeader extends StatelessWidget {
             onTap: onNotificationTap,
             customBorder: const CircleBorder(),
             child: SizedBox(
-              width: 44,
-              height: 44,
+              width: 44.w,
+              height: 44.h,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     AppIconly.notification,
                     color: AppColors.secondary,
-                    size: 22,
+                    size: 22.sp,
                   ),
                   if (hasUnreadNotifications)
                     Positioned(
                       top: 10,
                       right: 11,
                       child: Container(
-                        width: 8,
-                        height: 8,
+                        width: 8.w,
+                        height: 8.h,
                         decoration: const BoxDecoration(
                           color: AppColors.error,
                           shape: BoxShape.circle,
