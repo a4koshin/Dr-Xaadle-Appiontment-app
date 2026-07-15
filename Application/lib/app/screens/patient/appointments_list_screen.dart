@@ -14,6 +14,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/appointment_tile.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AppointmentsListScreen extends StatefulWidget {
   const AppointmentsListScreen({super.key});
@@ -95,10 +96,10 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen> {
               final visible = _showUpcoming ? upcoming : past;
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                 children: [
                   _VisitsHeader(),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   _VisitsTabBar(
                     showUpcoming: _showUpcoming,
                     onChanged: (upcoming) {
@@ -107,17 +108,17 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen> {
                       });
                     },
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   if (appointmentProvider.errorMessage != null)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: EdgeInsets.only(bottom: 16.h),
                       child: AppErrorBox(
                         message: appointmentProvider.errorMessage!,
                       ),
                     ),
                   if (visible.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 48),
+                      padding: EdgeInsets.symmetric(vertical: 48.h),
                       child: Center(
                         child: Text(
                           _showUpcoming
@@ -145,7 +146,7 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen> {
                       );
                     }),
                   if (_showUpcoming) ...[
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8.h),
                     _BookAnotherButton(
                       onPressed: () => AppRouter.goDoctorSlots(context),
                     ),
@@ -169,7 +170,7 @@ class _VisitsHeader extends StatelessWidget {
       'My appointments',
       style: AppTextStyles.heading2.copyWith(
         color: AppColors.secondary,
-        fontSize: 22,
+        fontSize: 22.sp,
       ),
     );
   }
@@ -187,10 +188,10 @@ class _VisitsTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         color: AppColors.fieldFill,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
         children: [
@@ -231,10 +232,10 @@ class _TabChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: EdgeInsets.symmetric(vertical: 10.h),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(10.r),
           boxShadow: isSelected
               ? [
                   BoxShadow(
@@ -267,14 +268,14 @@ class _BookAnotherButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.primaryLight,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         child: SizedBox(
           width: double.infinity,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: EdgeInsets.symmetric(vertical: 16.h),
             child: Text(
               '+ Book another appointment',
               textAlign: TextAlign.center,
