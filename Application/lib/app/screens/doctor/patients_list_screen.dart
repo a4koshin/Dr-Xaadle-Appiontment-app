@@ -8,6 +8,7 @@ import '../../state/appointment_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientsListScreen extends StatefulWidget {
   const PatientsListScreen({super.key});
@@ -104,7 +105,7 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
             child: TextField(
               controller: _searchController,
               decoration: const InputDecoration(
@@ -141,12 +142,12 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                       children: [
                         if (appointmentProvider.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.all(20.w),
                             child: AppErrorBox(
                               message: appointmentProvider.errorMessage!,
                             ),
                           ),
-                        const SizedBox(height: 80),
+                        SizedBox(height: 80.h),
                         Center(
                           child: Text(
                             'No patients found.',
@@ -158,7 +159,7 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                   }
 
                   return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                    padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 120.h),
                     itemCount: patients.length,
                     itemBuilder: (context, index) {
                       final patient = patients[index];
@@ -170,11 +171,11 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                           );
                         },
                         child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
+                          margin: EdgeInsets.only(bottom: 10.h),
+                          padding: EdgeInsets.all(14.w),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
@@ -190,7 +191,7 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              SizedBox(width: 12.w),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +201,7 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                                       style: AppTextStyles.label,
                                     ),
                                     if (patient.phone != null) ...[
-                                      const SizedBox(height: 4),
+                                      SizedBox(height: 4.h),
                                       Text(
                                         patient.phone!,
                                         style: AppTextStyles.bodySmall,
