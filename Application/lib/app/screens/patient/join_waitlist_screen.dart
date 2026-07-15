@@ -9,6 +9,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
 import 'patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class JoinWaitlistScreen extends StatefulWidget {
   const JoinWaitlistScreen({super.key, required this.date});
@@ -61,7 +62,7 @@ class _JoinWaitlistScreenState extends State<JoinWaitlistScreen> {
       appBar: AppBar(title: const Text('Join waitlist')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -72,25 +73,25 @@ class _JoinWaitlistScreenState extends State<JoinWaitlistScreen> {
                   height: 1.45,
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 14.h,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(14.r),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       AppIconly.calendar,
-                      size: 18,
+                      size: 18.sp,
                       color: AppColors.primary,
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10.w),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -100,7 +101,7 @@ class _JoinWaitlistScreenState extends State<JoinWaitlistScreen> {
                             color: AppColors.textMuted,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        SizedBox(height: 2.h),
                         Text(
                           displayDate,
                           style: AppTextStyles.label.copyWith(
@@ -112,21 +113,21 @@ class _JoinWaitlistScreenState extends State<JoinWaitlistScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               AppTextField(
                 controller: _notesController,
                 label: 'Notes (optional)',
                 hint: 'e.g. Prefer morning slots',
                 maxLines: 3,
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               Consumer<WaitlistProvider>(
                 builder: (context, waitlistProvider, child) {
                   if (waitlistProvider.errorMessage == null) {
                     return const SizedBox.shrink();
                   }
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: waitlistProvider.errorMessage!,
                     ),
