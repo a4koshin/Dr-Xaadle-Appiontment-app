@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Mint text action used in auth headers (e.g. Register / Sign in).
 class AuthHeaderLink extends StatelessWidget {
@@ -17,7 +18,7 @@ class AuthHeaderLink extends StatelessWidget {
   static TextStyle textStyle({Color? color}) {
     return AppTextStyles.label.copyWith(
       color: color ?? AppColors.navActive,
-      fontSize: 13,
+      fontSize: 13.sp,
       height: 1.2,
       letterSpacing: 0,
     );
@@ -29,7 +30,7 @@ class AuthHeaderLink extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: AppColors.navActive,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 6.h),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         overlayColor: AppColors.navActive.withValues(alpha: 0.1),
