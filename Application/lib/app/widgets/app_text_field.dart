@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Reusable text input with consistent styling and optional password toggle.
 class AppTextField extends StatefulWidget {
@@ -73,7 +74,7 @@ class _AppTextFieldState extends State<AppTextField> {
       children: [
         if (widget.label != null) ...[
           Text(widget.label!, style: AppTextStyles.label),
-          const SizedBox(height: 6),
+          SizedBox(height: 6.h),
         ],
         TextFormField(
           controller: widget.controller,
@@ -93,7 +94,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     icon: Icon(
                       _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                       color: AppColors.textMuted,
-                      size: 20,
+                      size: 20.sp,
                     ),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   )
