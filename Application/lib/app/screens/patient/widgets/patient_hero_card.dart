@@ -9,6 +9,7 @@ import '../../../models/appointment_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../patient_formatters.dart';
 import 'doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientHeroCard extends StatefulWidget {
   const PatientHeroCard({
@@ -56,7 +57,7 @@ class _PatientHeroCardState extends State<PatientHeroCard> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.secondary,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Stack(
         children: [
@@ -64,8 +65,8 @@ class _PatientHeroCardState extends State<PatientHeroCard> {
             top: -24,
             right: -24,
             child: Container(
-              width: 80,
-              height: 80,
+              width: 80.w,
+              height: 80.h,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white.withValues(alpha: 0.06),
@@ -73,7 +74,7 @@ class _PatientHeroCardState extends State<PatientHeroCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(14.w),
             child: _UpcomingContent(
               appointment: widget.appointment,
               doctorName: widget.doctorName,
@@ -115,40 +116,40 @@ class _UpcomingContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(16.r),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 AppIconly.video,
                 color: AppColors.primary,
-                size: 12,
+                size: 12.sp,
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4.w),
               Text(
                 l10n.upcomingCountdown(formatCountdownShort(countdownMs)),
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primaryLight,
-                  fontSize: 11,
+                  fontSize: 11.sp,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10.h),
         Row(
           children: [
             DoctorAvatar(
               name: doctorName,
               imageUrl: doctorAvatarUrl,
-              size: 32,
+              size: 32.sp,
               backgroundColor: AppColors.primary,
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,17 +158,17 @@ class _UpcomingContent extends StatelessWidget {
                     doctorName,
                     style: AppTextStyles.label.copyWith(
                       color: AppColors.textOnSecondary,
-                      fontSize: 14,
+                      fontSize: 14.sp,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 1),
+                  SizedBox(height: 1.h),
                   Text(
                     visitTitle,
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.heroMuted,
-                      fontSize: 11,
+                      fontSize: 11.sp,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -177,21 +178,21 @@ class _UpcomingContent extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10.h),
         Row(
           children: [
             _ScheduleItem(
               icon: AppIconly.calendar,
               label: formatAppointmentBookedDay(appointment.scheduledAt),
             ),
-            const SizedBox(width: 16),
+            SizedBox(width: 16.w),
             _ScheduleItem(
               icon: AppIconly.time,
               label: formatAppointmentBookedTime(appointment.scheduledAt),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.h),
         _HeroActionButton(
           label: l10n.joinVideoCall,
           icon: AppIconly.video,
@@ -218,15 +219,15 @@ class _ScheduleItem extends StatelessWidget {
       children: [
         Icon(
           icon,
-          size: 14,
+          size: 14.sp,
           color: AppColors.textOnSecondary,
         ),
-        const SizedBox(width: 4),
+        SizedBox(width: 4.w),
         Text(
           label,
           style: AppTextStyles.caption.copyWith(
             color: AppColors.textOnSecondary,
-            fontSize: 11,
+            fontSize: 11.sp,
           ),
         ),
       ],
@@ -249,25 +250,25 @@ class _HeroActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 40,
+      height: 40.h,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.textOnPrimary,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: EdgeInsets.symmetric(horizontal: 14.w),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(10.r),
           ),
-          textStyle: AppTextStyles.button.copyWith(fontSize: 14),
+          textStyle: AppTextStyles.button.copyWith(fontSize: 14.sp),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16),
-            const SizedBox(width: 6),
+            Icon(icon, size: 16.sp),
+            SizedBox(width: 6.w),
             Text(label),
           ],
         ),
