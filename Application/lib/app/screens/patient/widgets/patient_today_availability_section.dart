@@ -4,6 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientTodayAvailabilitySection extends StatelessWidget {
   const PatientTodayAvailabilitySection({
@@ -34,7 +35,7 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
                       color: AppColors.secondary,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2.h),
                   Text(
                     dateLabel,
                     style: AppTextStyles.caption.copyWith(
@@ -55,14 +56,14 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.h),
         if (slots.isEmpty)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 18.h),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(16.r),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -70,9 +71,9 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
                 Icon(
                   AppIconly.emptyCalendar,
                   color: AppColors.textMuted,
-                  size: 22,
+                  size: 22.sp,
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12.w),
                 Text(
                   'No slots available today',
                   style: AppTextStyles.bodySmall.copyWith(
@@ -84,11 +85,11 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
           )
         else
           SizedBox(
-            height: 44,
+            height: 44.h,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: slots.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => SizedBox(width: 8.w),
               itemBuilder: (context, index) {
                 final slot = slots[index];
                 final startTime = slot['startTime'];
@@ -97,26 +98,26 @@ class PatientTodayAvailabilitySection extends StatelessWidget {
                     : 'Slot';
 
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: EdgeInsets.symmetric(horizontal: 14.w),
                   decoration: BoxDecoration(
                     color: AppColors.slotChipBg,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(color: AppColors.primaryLight),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         AppIconly.time,
-                        size: 16,
+                        size: 16.sp,
                         color: AppColors.primary,
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6.w),
                       Text(
                         label,
                         style: AppTextStyles.label.copyWith(
                           color: AppColors.primaryDark,
-                          fontSize: 13,
+                          fontSize: 13.sp,
                         ),
                       ),
                     ],
