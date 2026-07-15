@@ -14,6 +14,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../patient/patient_formatters.dart';
 import '../patient/widgets/appointment_status_badge.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientDetailScreen extends StatefulWidget {
   const PatientDetailScreen({
@@ -98,11 +99,11 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           final canMessage = canChatOnAppointment(appointment);
 
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20.w),
             children: [
               if (appointmentProvider.errorMessage != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: EdgeInsets.only(bottom: 16.h),
                   child: AppErrorBox(
                     message: appointmentProvider.errorMessage!,
                   ),
@@ -110,10 +111,10 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
               if (patient != null) ...[
                 Text(patient.fullName, style: AppTextStyles.heading3),
                 if (patient.phone != null) ...[
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Text(patient.phone!, style: AppTextStyles.bodySmall),
                 ],
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
               ],
               Row(
                 children: [
@@ -125,35 +126,35 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               _DetailRow(label: 'Symptoms', value: appointment.symptoms),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               _DetailRow(
                 label: 'Severity',
                 value: '${appointment.severity}/5',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               _DetailRow(label: 'Duration', value: appointment.duration),
               if (appointment.notes != null &&
                   appointment.notes!.isNotEmpty) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 _DetailRow(label: 'Notes', value: appointment.notes!),
               ],
-              const SizedBox(height: 28),
+              SizedBox(height: 28.h),
               Text('Health profile', style: AppTextStyles.heading4),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               if (healthProvider.isLoadingPatientProfile)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (healthProvider.viewedPatientProfile == null)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16.w),
                   decoration: BoxDecoration(
                     color: AppColors.fieldFill,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
                     'No health profile on file for this patient.',
@@ -205,7 +206,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                   ],
                 ),
               ],
-              const SizedBox(height: 28),
+              SizedBox(height: 28.h),
               if (canApprove) ...[
                 AppButton(
                   label: 'Approve',
@@ -213,7 +214,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                   onPressed:
                       appointmentProvider.isLoading ? null : _approve,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 AppButton(
                   label: 'Decline',
                   variant: AppButtonVariant.outline,
@@ -223,7 +224,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 ),
               ],
               if (canMessage) ...[
-                if (canApprove) const SizedBox(height: 12),
+                if (canApprove) SizedBox(height: 12.h),
                 AppButton(
                   label: 'Message patient',
                   icon: Icons.chat_bubble_outline_rounded,
@@ -234,7 +235,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 ),
               ],
               if (canStartCall) ...[
-                if (canApprove || canMessage) const SizedBox(height: 12),
+                if (canApprove || canMessage) SizedBox(height: 12.h),
                 AppButton(
                   label: 'Start video call',
                   icon: Icons.videocam_rounded,
@@ -255,7 +256,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
               ],
               if (canPrescribe) ...[
                 if (canApprove || canMessage || canStartCall)
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                 AppButton(
                   label: 'Write prescription',
                   icon: Icons.medication_outlined,
@@ -266,7 +267,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
               ],
               if (appointment.prescription != null) ...[
                 if (canApprove || canMessage || canStartCall || canPrescribe)
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12.h),
                 AppButton(
                   label: 'View prescription receipt',
                   variant: AppButtonVariant.outline,
@@ -293,7 +294,7 @@ class _HealthProfileGrid extends StatelessWidget {
     final rows = <Widget>[];
     for (var i = 0; i < items.length; i += 2) {
       if (i > 0) {
-        rows.add(const SizedBox(height: 12));
+        rows.add(SizedBox(height: 12.h));
       }
       final left = items[i];
       final hasRight = i + 1 < items.length;
@@ -304,7 +305,7 @@ class _HealthProfileGrid extends StatelessWidget {
             Expanded(
               child: _DetailRow(label: left.$1, value: left.$2),
             ),
-            const SizedBox(width: 16),
+            SizedBox(width: 16.w),
             Expanded(
               child: hasRight
                   ? _DetailRow(label: items[i + 1].$1, value: items[i + 1].$2)
@@ -336,7 +337,7 @@ class _DetailRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: AppTextStyles.caption),
-        const SizedBox(height: 4),
+        SizedBox(height: 4.h),
         Text(value, style: AppTextStyles.body),
       ],
     );
