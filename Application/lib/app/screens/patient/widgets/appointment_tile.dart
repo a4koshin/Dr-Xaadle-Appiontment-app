@@ -7,6 +7,7 @@ import '../../../models/appointment_model.dart';
 import '../../../models/enums/appointment_status.dart';
 import '../../../models/enums/payment_status.dart';
 import '../patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AppointmentTile extends StatelessWidget {
   const AppointmentTile({
@@ -33,11 +34,11 @@ class AppointmentTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(16),
+        margin: EdgeInsets.only(bottom: 14.h),
+        padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(16.r),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -46,7 +47,7 @@ class AppointmentTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _VideoIconBox(isUpcoming: isUpcoming),
-                const SizedBox(width: 12),
+                SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,39 +55,39 @@ class AppointmentTile extends StatelessWidget {
                       Text(
                         visitTitle,
                         style: AppTextStyles.label.copyWith(
-                          fontSize: 15,
+                          fontSize: 15.sp,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4.h),
                       Text(
                         '$doctorName · Video consultation',
                         style: AppTextStyles.bodySmall.copyWith(
                           color: AppColors.textMuted,
-                          fontSize: 12,
+                          fontSize: 12.sp,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8.w),
                 _StatusPill(
                   appointment: appointment,
                   isUpcoming: isUpcoming,
                 ),
               ],
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Divider(height: 1, color: AppColors.border),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 14.h),
+              child: Divider(height: 1.h, color: AppColors.border),
             ),
             Row(
               children: [
                 Icon(
                   AppIconly.calendar,
-                  size: 15,
+                  size: 15.sp,
                   color: AppColors.textMuted,
                 ),
-                const SizedBox(width: 6),
+                SizedBox(width: 6.w),
                 Text(
                   isUpcoming
                       ? formatScheduleDayLabel(appointment.scheduledAt)
@@ -94,13 +95,13 @@ class AppointmentTile extends StatelessWidget {
                   style: AppTextStyles.bodySmall.copyWith(
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: 16.w),
                 Icon(
                   AppIconly.time,
-                  size: 15,
+                  size: 15.sp,
                   color: AppColors.textMuted,
                 ),
-                const SizedBox(width: 6),
+                SizedBox(width: 6.w),
                 Text(
                   formatHeroTime(appointment.scheduledAt),
                   style: AppTextStyles.bodySmall.copyWith(
@@ -140,17 +141,17 @@ class _VideoIconBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 44,
-      height: 44,
+      width: 44.w,
+      height: 44.h,
       decoration: BoxDecoration(
         color: isUpcoming
             ? AppColors.primaryLight
             : AppColors.fieldFill,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
       ),
       child: Icon(
         AppIconly.video,
-        size: 22,
+        size: 22.sp,
         color: isUpcoming ? AppColors.primary : AppColors.secondary,
       ),
     );
@@ -176,10 +177,10 @@ class _StatusPill extends StatelessWidget {
       );
 
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
         decoration: BoxDecoration(
           color: AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20.r),
         ),
         child: Text(
           label,
@@ -191,20 +192,20 @@ class _StatusPill extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
         color: AppColors.fieldFill,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.check_rounded,
-            size: 14,
+            size: 14.sp,
             color: AppColors.textSecondary,
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4.w),
           Text(
             _pastLabel(appointment.status),
             style: AppTextStyles.caption.copyWith(
@@ -233,26 +234,26 @@ class _JoinButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.primary,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 AppIconly.videoBold,
-                size: 16,
+                size: 16.sp,
                 color: AppColors.textOnPrimary,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6.w),
               Text(
                 'Join',
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.textOnPrimary,
-                  fontSize: 13,
+                  fontSize: 13.sp,
                 ),
               ),
             ],
