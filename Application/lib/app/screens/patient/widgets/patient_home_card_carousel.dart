@@ -4,6 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Promotional home cards shown when the patient has no upcoming appointment.
 ///
@@ -84,21 +85,21 @@ class _PatientHomeCardCarouselState extends State<PatientHomeCardCarousel> {
             },
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10.h),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
             slides.length,
             (index) => AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
+              margin: EdgeInsets.symmetric(horizontal: 3.w),
               width: _currentPage == index ? 16 : 6,
-              height: 6,
+              height: 6.h,
               decoration: BoxDecoration(
                 color: _currentPage == index
                     ? AppColors.primary
                     : AppColors.border,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(3.r),
               ),
             ),
           ),
@@ -123,11 +124,11 @@ class _CarouselCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         child: Ink(
           height: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(16.r),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -138,7 +139,7 @@ class _CarouselCard extends StatelessWidget {
             children: [
               if (slide.imageAsset != null)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(16.r),
                   child: Image.asset(
                     slide.imageAsset!,
                     width: double.infinity,
@@ -150,8 +151,8 @@ class _CarouselCard extends StatelessWidget {
                 top: -20,
                 right: -20,
                 child: Container(
-                  width: 90,
-                  height: 90,
+                  width: 90.w,
+                  height: 90.h,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(alpha: 0.08),
@@ -159,7 +160,7 @@ class _CarouselCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(16.w),
                 child: Row(
                   children: [
                     Expanded(
@@ -171,16 +172,16 @@ class _CarouselCard extends StatelessWidget {
                             slide.title,
                             style: AppTextStyles.heading4.copyWith(
                               color: AppColors.textOnSecondary,
-                              fontSize: 16,
+                              fontSize: 16.sp,
                               height: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          SizedBox(height: 6.h),
                           Text(
                             slide.subtitle,
                             style: AppTextStyles.caption.copyWith(
                               color: AppColors.heroMuted,
-                              fontSize: 12,
+                              fontSize: 12.sp,
                               height: 1.3,
                             ),
                             maxLines: 2,
@@ -189,18 +190,18 @@ class _CarouselCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12.w),
                     Container(
-                      width: 52,
-                      height: 52,
+                      width: 52.w,
+                      height: 52.h,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(14.r),
                       ),
                       child: Icon(
                         slide.icon,
                         color: AppColors.textOnSecondary,
-                        size: 26,
+                        size: 26.sp,
                       ),
                     ),
                   ],
@@ -214,7 +215,7 @@ class _CarouselCard extends StatelessWidget {
                     AppLocalizations.of(context).placeholderLabel,
                     style: AppTextStyles.caption.copyWith(
                       color: Colors.white.withValues(alpha: 0.35),
-                      fontSize: 10,
+                      fontSize: 10.sp,
                     ),
                   ),
                 ),
