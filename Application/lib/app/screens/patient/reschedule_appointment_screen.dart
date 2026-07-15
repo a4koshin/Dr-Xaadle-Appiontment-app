@@ -10,6 +10,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import 'patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 enum _DayPeriod { morning, afternoon, evening }
 
@@ -169,29 +170,29 @@ class _RescheduleAppointmentScreenState
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _RescheduleHeader(doctorName: doctorName),
                         if (appointment != null) ...[
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16.h),
                           _CurrentSlotCard(
                             label: formatReviewDate(appointment.scheduledAt),
                             time: formatHeroTime(appointment.scheduledAt),
                           ),
                         ],
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20.h),
                         if (appointmentProvider.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
+                            padding: EdgeInsets.only(bottom: 16.h),
                             child: AppErrorBox(
                               message: appointmentProvider.errorMessage!,
                             ),
                           ),
                         if (doctorProvider.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
+                            padding: EdgeInsets.only(bottom: 16.h),
                             child: AppErrorBox(
                               message: doctorProvider.errorMessage!,
                             ),
@@ -203,14 +204,14 @@ class _RescheduleAppointmentScreenState
                             letterSpacing: 0.6,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12.h),
                         SizedBox(
-                          height: 88,
+                          height: 88.h,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: _carouselDates.length,
                             separatorBuilder: (context, index) =>
-                                const SizedBox(width: 10),
+                                SizedBox(width: 10.w),
                             itemBuilder: (context, index) {
                               final date = _carouselDates[index];
                               final isSelected = _selectedDate != null &&
@@ -224,19 +225,19 @@ class _RescheduleAppointmentScreenState
                             },
                           ),
                         ),
-                        const SizedBox(height: 28),
+                        SizedBox(height: 28.h),
                         if (_selectedDate == null)
                           const _SelectDayEmptyState()
                         else if (doctorProvider.isLoading)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 48),
+                          Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48.h),
                             child: AppLoadingSpinner(
                               message: 'Loading slots...',
                             ),
                           )
                         else if (slots.isEmpty)
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            padding: EdgeInsets.symmetric(vertical: 48.h),
                             child: Center(
                               child: Text(
                                 'No slots available for this day.',
@@ -261,7 +262,7 @@ class _RescheduleAppointmentScreenState
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 16.h),
                   child: AppButton(
                     label: 'Confirm reschedule →',
                     isLoading: appointmentProvider.isLoading,
@@ -290,22 +291,22 @@ class _RescheduleHeader extends StatelessWidget {
       children: [
         Material(
           color: AppColors.fieldFill,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           child: InkWell(
             onTap: () => Navigator.of(context).pop(),
-            borderRadius: BorderRadius.circular(12),
-            child: const SizedBox(
-              width: 40,
-              height: 40,
+            borderRadius: BorderRadius.circular(12.r),
+            child: SizedBox(
+              width: 40.w,
+              height: 40.h,
               child: Icon(
                 AppIconly.arrowBack,
                 color: AppColors.secondary,
-                size: 20,
+                size: 20.sp,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        SizedBox(width: 14.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +317,7 @@ class _RescheduleHeader extends StatelessWidget {
                   color: AppColors.secondary,
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2.h),
               Text(
                 'Pick a new time',
                 style: AppTextStyles.bodySmall.copyWith(
@@ -340,16 +341,16 @@ class _CurrentSlotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          const Icon(AppIconly.calendar, size: 18, color: AppColors.primary),
-          const SizedBox(width: 10),
+          Icon(AppIconly.calendar, size: 18.sp, color: AppColors.primary),
+          SizedBox(width: 10.w),
           Expanded(
             child: Text(
               'Currently $label at $time',
@@ -388,11 +389,11 @@ class _DateCarouselCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 64,
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        width: 64.w,
+        padding: EdgeInsets.symmetric(vertical: 10.h),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: isSelected ? AppColors.primary : AppColors.border,
           ),
@@ -404,20 +405,20 @@ class _DateCarouselCard extends StatelessWidget {
               formatDateCarouselDay(date),
               style: AppTextStyles.caption.copyWith(color: dayTextColor),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4.h),
             Text(
               '${date.day}',
               style: AppTextStyles.heading4.copyWith(
                 color: dateTextColor,
-                fontSize: 18,
+                fontSize: 18.sp,
               ),
             ),
-            const SizedBox(height: 2),
+            SizedBox(height: 2.h),
             Text(
               formatDateCarouselSubLabel(date),
               style: AppTextStyles.caption.copyWith(
                 color: subTextColor,
-                fontSize: 11,
+                fontSize: 11.sp,
               ),
             ),
           ],
@@ -433,23 +434,23 @@ class _SelectDayEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
+      padding: EdgeInsets.symmetric(vertical: 48.h),
       child: Column(
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: 64.w,
+            height: 64.h,
             decoration: const BoxDecoration(
               color: AppColors.fieldFill,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               AppIconly.emptyCalendar,
               color: AppColors.textMuted,
-              size: 28,
+              size: 28.sp,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           Text(
             'Select a day to see available times',
             textAlign: TextAlign.center,
@@ -486,7 +487,7 @@ class _TimeSlotSections extends StatelessWidget {
             selectedSlot: selectedSlot,
             onSlotSelected: onSlotSelected,
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20.h),
         ],
         if (_hasPeriod(_DayPeriod.afternoon)) ...[
           _PeriodSection(
@@ -495,7 +496,7 @@ class _TimeSlotSections extends StatelessWidget {
             selectedSlot: selectedSlot,
             onSlotSelected: onSlotSelected,
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20.h),
         ],
         if (_hasPeriod(_DayPeriod.evening))
           _PeriodSection(
@@ -537,12 +538,12 @@ class _PeriodSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(AppIconly.time, size: 16, color: AppColors.textMuted),
-            const SizedBox(width: 6),
+            Icon(AppIconly.time, size: 16.sp, color: AppColors.textMuted),
+            SizedBox(width: 6.w),
             Text(title, style: AppTextStyles.label),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.h),
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -579,7 +580,7 @@ class _TimeSlotChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: (MediaQuery.sizeOf(context).width - 60) / 3,
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: 12.h),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: !isAvailable
@@ -587,7 +588,7 @@ class _TimeSlotChip extends StatelessWidget {
               : isSelected
                   ? AppColors.primary
                   : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
             color: isSelected ? AppColors.primary : AppColors.border,
           ),
@@ -595,7 +596,7 @@ class _TimeSlotChip extends StatelessWidget {
         child: Text(
           label,
           style: AppTextStyles.label.copyWith(
-            fontSize: 13,
+            fontSize: 13.sp,
             color: !isAvailable
                 ? AppColors.textMuted
                 : isSelected
