@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AuthDivider extends StatelessWidget {
   const AuthDivider({super.key, this.text = 'or'});
@@ -12,27 +13,27 @@ class AuthDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Divider(
             color: AppColors.border,
-            height: 1,
+            height: 1.h,
             thickness: 1,
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: EdgeInsets.symmetric(horizontal: 10.w),
           child: Text(
             text,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textMuted,
-              fontSize: 12,
+              fontSize: 12.sp,
             ),
           ),
         ),
-        const Expanded(
+        Expanded(
           child: Divider(
             color: AppColors.border,
-            height: 1,
+            height: 1.h,
             thickness: 1,
           ),
         ),
@@ -57,7 +58,7 @@ class GoogleAuthButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 48,
+      height: 48.h,
       child: OutlinedButton(
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
@@ -66,13 +67,13 @@ class GoogleAuthButton extends StatelessWidget {
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(10.r),
           ),
         ),
         child: isLoading
-            ? const SizedBox(
-                height: 20,
-                width: 20,
+            ? SizedBox(
+                height: 20.h,
+                width: 20.w,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: AppColors.primary,
@@ -84,23 +85,23 @@ class GoogleAuthButton extends StatelessWidget {
                 children: [
                   Image.asset(
                     'assets/images/googleicon.avif',
-                    width: 20,
-                    height: 20,
+                    width: 20.w,
+                    height: 20.h,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
+                    errorBuilder: (_, __, ___) => Icon(
                       Icons.g_mobiledata,
-                      size: 22,
+                      size: 22.sp,
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10.w),
                   Flexible(
                     child: Text(
                       label,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.label.copyWith(
                         color: AppColors.textSecondary,
-                        fontSize: 14,
+                        fontSize: 14.sp,
                       ),
                     ),
                   ),
