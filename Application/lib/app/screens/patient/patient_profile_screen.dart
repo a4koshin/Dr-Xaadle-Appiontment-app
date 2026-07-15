@@ -16,6 +16,7 @@ import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/patient_profile_menu_tile.dart';
 import 'widgets/patient_profile_summary_card.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientProfileScreen extends StatefulWidget {
   const PatientProfileScreen({super.key});
@@ -116,12 +117,12 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             children: [
               SizedBox(height: topInset),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 0.h),
                 child: Text(
                   'Profile',
                   style: AppTextStyles.heading2.copyWith(
                     color: AppColors.secondary,
-                    fontSize: 22,
+                    fontSize: 22.sp,
                     fontWeight: AppFonts.light,
                   ),
                 ),
@@ -131,7 +132,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   onRefresh: _loadProfile,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(20, 20, 20, 100 + bottomInset),
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100 + bottomInset),
                     children: [
                       PatientProfileSummaryCard(
                         fullName: user.fullName,
@@ -213,7 +214,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                         destructive: true,
                         onTap: () => DeleteAccountHelper.run(context),
                       ),
-                      const SizedBox(height: 28),
+                      SizedBox(height: 28.h),
                       LogoutButton(
                         isLoading: authProvider.isLoading,
                         onLogout: () => _logout(context),
@@ -238,12 +239,12 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 28, bottom: 8),
+      padding: EdgeInsets.only(top: 28.h, bottom: 8.h),
       child: Text(
         label,
         style: AppTextStyles.overline.copyWith(
           color: AppColors.textMuted,
-          fontSize: 11,
+          fontSize: 11.sp,
           fontWeight: AppFonts.light,
           letterSpacing: 0.8,
         ),
