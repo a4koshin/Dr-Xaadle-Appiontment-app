@@ -14,6 +14,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/chat_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key});
@@ -92,8 +93,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
               if (isLoading) {
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
-                    SizedBox(height: 120),
+                  children: [
+                    SizedBox(height: 120.h),
                     AppLoadingSpinner(message: 'Loading messages...'),
                   ],
                 );
@@ -109,20 +110,20 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                 children: [
                   Text(
                     'Messages',
                     style: AppTextStyles.heading2.copyWith(
                       color: AppColors.secondary,
-                      fontSize: 22,
+                      fontSize: 22.sp,
                     ),
                   ),
                   if (chatProvider.errorMessage != null) ...[
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     AppErrorBox(message: chatProvider.errorMessage!),
                   ],
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20.h),
                   if (conversations.isEmpty)
                     Text(
                       'No chats yet. Book a visit to start messaging your doctor anytime — messaging is free.',
@@ -152,10 +153,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           conversation.appointmentId,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12.h),
                     ],
                   ],
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   _PrivacyBanner(
                     contactName: role == UserRole.doctor
                         ? 'your patients'
@@ -192,14 +193,14 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14.w),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14.r),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -209,10 +210,10 @@ class _ConversationTile extends StatelessWidget {
                 name: title,
                 initials: initials,
                 imageUrl: imageUrl,
-                size: 48,
+                size: 48.sp,
                 showOnline: false,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +225,7 @@ class _ConversationTile extends StatelessWidget {
                             title,
                             style: AppTextStyles.label.copyWith(
                               color: AppColors.secondary,
-                              fontSize: 15,
+                              fontSize: 15.sp,
                             ),
                           ),
                         ),
@@ -233,19 +234,19 @@ class _ConversationTile extends StatelessWidget {
                             time,
                             style: AppTextStyles.caption.copyWith(
                               color: AppColors.textMuted,
-                              fontSize: 11,
+                              fontSize: 11.sp,
                             ),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.h),
                     Text(
                       preview,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textMuted,
-                        fontSize: 13,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ],
@@ -267,27 +268,27 @@ class _PrivacyBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             AppIconly.shield,
             color: AppColors.primaryDark,
-            size: 20,
+            size: 20.sp,
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10.w),
           Expanded(
             child: Text.rich(
               TextSpan(
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.primaryDark,
                   height: 1.45,
-                  fontSize: 13,
+                  fontSize: 13.sp,
                 ),
                 children: [
                   TextSpan(
@@ -298,7 +299,7 @@ class _PrivacyBanner extends StatelessWidget {
                     text: '999',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.primary,
-                      fontSize: 13,
+                      fontSize: 13.sp,
                     ),
                   ),
                   const TextSpan(text: '.'),
