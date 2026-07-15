@@ -4,6 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_fonts.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientBottomNav extends StatelessWidget {
   const PatientBottomNav({
@@ -27,11 +28,11 @@ class PatientBottomNav extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: _fabOverlap),
+          padding: EdgeInsets.only(top: _fabOverlap),
           child: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
               border: Border(
                 top: BorderSide(color: AppColors.border),
               ),
@@ -39,7 +40,7 @@ class PatientBottomNav extends StatelessWidget {
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+                padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 6.h),
                 child: Row(
                   children: [
                     Expanded(
@@ -58,7 +59,7 @@ class PatientBottomNav extends StatelessWidget {
                         onTap: () => onTabSelected(1),
                       ),
                     ),
-                    const SizedBox(width: _fabSize + 12),
+                    SizedBox(width: _fabSize + 12),
                     Expanded(
                       child: _NavItem(
                         label: 'Chat',
@@ -112,25 +113,25 @@ class _NavItem extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+        padding: EdgeInsets.symmetric(vertical: 2.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
               color: color,
-              size: 24,
+              size: 24.sp,
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4.h),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption.copyWith(
                 color: color,
-                fontSize: 11,
+                fontSize: 11.sp,
                 fontWeight: isSelected ? AppFonts.medium : AppFonts.light,
                 height: 1.1,
               ),
@@ -157,13 +158,13 @@ class _CenterFab extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(18.r),
         child: Ink(
           width: size,
           height: size,
           decoration: BoxDecoration(
             color: AppColors.navActive,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(18.r),
             boxShadow: [
               BoxShadow(
                 color: AppColors.navActive.withValues(alpha: 0.35),
@@ -172,10 +173,10 @@ class _CenterFab extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(
+          child: Icon(
             AppIconly.add,
             color: AppColors.textOnPrimary,
-            size: 28,
+            size: 28.sp,
           ),
         ),
       ),
