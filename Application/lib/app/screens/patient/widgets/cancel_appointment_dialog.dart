@@ -5,6 +5,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../state/appointment_provider.dart';
 import '../../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Shared cancel-appointment confirmation dialog and API call.
 abstract final class CancelAppointmentDialog {
@@ -64,7 +65,7 @@ class _CancelAppointmentDialogContentState
     return AlertDialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       title: Text(
         'Cancel appointment?',
@@ -81,7 +82,7 @@ class _CancelAppointmentDialogContentState
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           AppTextField(
             controller: _controller,
             label: 'Reason',
