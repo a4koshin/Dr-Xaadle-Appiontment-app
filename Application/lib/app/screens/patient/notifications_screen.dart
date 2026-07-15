@@ -11,6 +11,7 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import 'patient_formatters.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -75,8 +76,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.only(bottom: bottomInset),
-                      children: const [
-                        SizedBox(height: 120),
+                      children: [
+                        SizedBox(height: 120.h),
                         AppLoadingSpinner(
                           message: 'Loading notifications...',
                         ),
@@ -87,16 +88,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   if (notificationProvider.notifications.isEmpty) {
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomInset),
+                      padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, bottomInset),
                       children: [
                         if (notificationProvider.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
+                            padding: EdgeInsets.only(bottom: 16.h),
                             child: AppErrorBox(
                               message: notificationProvider.errorMessage!,
                             ),
                           ),
-                        const SizedBox(height: 80),
+                        SizedBox(height: 80.h),
                         Center(
                           child: Text(
                             'No notifications yet.',
@@ -111,9 +112,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
                   return ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset),
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, bottomInset),
                     itemCount: notificationProvider.notifications.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => SizedBox(height: 12.h),
                     itemBuilder: (context, index) {
                       final notification =
                           notificationProvider.notifications[index];
@@ -148,7 +149,7 @@ class _NotificationsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -156,17 +157,17 @@ class _NotificationsHeader extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Material(
               color: AppColors.fieldFill,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(12),
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
+                borderRadius: BorderRadius.circular(12.r),
+                child: SizedBox(
+                  width: 40.w,
+                  height: 40.h,
                   child: Icon(
                     AppIconly.arrowBack,
                     color: AppColors.secondary,
-                    size: 20,
+                    size: 20.sp,
                   ),
                 ),
               ),
@@ -176,7 +177,7 @@ class _NotificationsHeader extends StatelessWidget {
             'Notifications',
             style: AppTextStyles.heading4.copyWith(
               color: AppColors.secondary,
-              fontSize: 17,
+              fontSize: 17.sp,
               fontWeight: AppFonts.light,
             ),
           ),
@@ -186,7 +187,7 @@ class _NotificationsHeader extends StatelessWidget {
               onPressed: onMarkAllRead,
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -194,7 +195,7 @@ class _NotificationsHeader extends StatelessWidget {
                 'Mark all read',
                 style: AppTextStyles.label.copyWith(
                   color: AppColors.primary,
-                  fontSize: 13,
+                  fontSize: 13.sp,
                   fontWeight: AppFonts.light,
                 ),
               ),
@@ -217,7 +218,6 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visual = _visualForNotification(notification);
     final timeLabel = notification.createdAt == null
         ? ''
         : formatNotificationRelativeTime(notification.createdAt!);
@@ -225,14 +225,14 @@ class _NotificationTile extends StatelessWidget {
 
     return Material(
       color: isUnread ? AppColors.primaryLight : AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14.w),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
               color: isUnread
                   ? AppColors.primary.withValues(alpha: 0.35)
@@ -242,11 +242,8 @@ class _NotificationTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _NotificationIconBox(
-                visual: visual,
-                isUnread: isUnread,
-              ),
-              const SizedBox(width: 12),
+              _NotificationLogoBox(isUnread: isUnread),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,10 +253,10 @@ class _NotificationTile extends StatelessWidget {
                       children: [
                         if (isUnread) ...[
                           Padding(
-                            padding: const EdgeInsets.only(top: 6, right: 6),
+                            padding: EdgeInsets.only(top: 6.h, right: 6.w),
                             child: Container(
-                              width: 8,
-                              height: 8,
+                              width: 8.w,
+                              height: 8.h,
                               decoration: const BoxDecoration(
                                 color: AppColors.primary,
                                 shape: BoxShape.circle,
@@ -276,12 +273,12 @@ class _NotificationTile extends StatelessWidget {
                                   : AppColors.textSecondary,
                               fontWeight:
                                   isUnread ? AppFonts.medium : AppFonts.light,
-                              fontSize: 14,
+                              fontSize: 14.sp,
                             ),
                           ),
                         ),
                         if (timeLabel.isNotEmpty) ...[
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8.w),
                           Text(
                             timeLabel,
                             style: AppTextStyles.caption.copyWith(
@@ -290,13 +287,13 @@ class _NotificationTile extends StatelessWidget {
                                   : AppColors.textMuted,
                               fontWeight:
                                   isUnread ? AppFonts.medium : AppFonts.light,
-                              fontSize: 12,
+                              fontSize: 12.sp,
                             ),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.h),
                     Text(
                       notification.body,
                       style: AppTextStyles.bodySmall.copyWith(
@@ -305,7 +302,7 @@ class _NotificationTile extends StatelessWidget {
                             : AppColors.textMuted,
                         fontWeight:
                             isUnread ? AppFonts.medium : AppFonts.light,
-                        fontSize: 13,
+                        fontSize: 13.sp,
                         height: 1.4,
                       ),
                     ),
@@ -320,106 +317,26 @@ class _NotificationTile extends StatelessWidget {
   }
 }
 
-class _NotificationIconBox extends StatelessWidget {
-  const _NotificationIconBox({
-    required this.visual,
-    required this.isUnread,
-  });
+class _NotificationLogoBox extends StatelessWidget {
+  const _NotificationLogoBox({required this.isUnread});
 
-  final _NotificationVisual visual;
+  static const _logoAsset = 'assets/icon/iconSquare.png';
+
   final bool isUnread;
 
   @override
   Widget build(BuildContext context) {
     return Opacity(
       opacity: isUnread ? 1 : 0.55,
-      child: Container(
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: visual.backgroundColor,
-          borderRadius: BorderRadius.circular(12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: Image.asset(
+          _logoAsset,
+          width: 44.w,
+          height: 44.h,
+          fit: BoxFit.cover,
         ),
-        child: visual.useRxLabel
-            ? Text(
-                'Rx',
-                style: AppTextStyles.label.copyWith(
-                  color: visual.iconColor,
-                  fontSize: 16,
-                  fontWeight: AppFonts.light,
-                ),
-              )
-            : Icon(
-                visual.icon,
-                color: visual.iconColor,
-                size: 22,
-              ),
       ),
     );
   }
-}
-
-class _NotificationVisual {
-  const _NotificationVisual({
-    required this.icon,
-    required this.iconColor,
-    required this.backgroundColor,
-    this.useRxLabel = false,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final Color backgroundColor;
-  final bool useRxLabel;
-}
-
-_NotificationVisual _visualForNotification(NotificationModel notification) {
-  final haystack =
-      '${notification.title} ${notification.body}'.toLowerCase();
-
-  if (haystack.contains('video') ||
-      haystack.contains('call') ||
-      haystack.contains('consultation')) {
-    return const _NotificationVisual(
-      icon: AppIconly.video,
-      iconColor: AppColors.primary,
-      backgroundColor: AppColors.primaryLight,
-    );
-  }
-
-  if (haystack.contains('prescription') || haystack.contains('rx')) {
-    return const _NotificationVisual(
-      icon: AppIconly.prescription,
-      iconColor: AppColors.primaryDark,
-      backgroundColor: AppColors.primaryLight,
-      useRxLabel: true,
-    );
-  }
-
-  if (haystack.contains('payment') ||
-      haystack.contains('evc') ||
-      haystack.contains('paid')) {
-    return const _NotificationVisual(
-      icon: AppIconly.wallet,
-      iconColor: AppColors.secondary,
-      backgroundColor: AppColors.infoLight,
-    );
-  }
-
-  if (haystack.contains('lab') ||
-      haystack.contains('result') ||
-      haystack.contains('hba1c')) {
-    return const _NotificationVisual(
-      icon: AppIconly.labResults,
-      iconColor: AppColors.secondary,
-      backgroundColor: AppColors.infoLight,
-    );
-  }
-
-  return const _NotificationVisual(
-    icon: AppIconly.notification,
-    iconColor: AppColors.secondary,
-    backgroundColor: AppColors.infoLight,
-  );
 }
