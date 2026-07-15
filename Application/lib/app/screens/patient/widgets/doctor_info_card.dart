@@ -5,6 +5,7 @@ import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../models/doctor_model.dart';
 import 'doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorInfoCard extends StatelessWidget {
   const DoctorInfoCard({
@@ -23,10 +24,10 @@ class DoctorInfoCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(16.r),
           border: Border.all(color: AppColors.border),
           boxShadow: const [
             BoxShadow(
@@ -41,11 +42,11 @@ class DoctorInfoCard extends StatelessWidget {
             DoctorAvatar(
                 name: doctor.fullName ?? 'Doctor',
                 imageUrl: doctor.avatarUrl,
-                size: 72,
+                size: 72.sp,
                 backgroundColor: AppColors.fieldFill,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
               ),
-            const SizedBox(width: 14),
+            SizedBox(width: 14.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,26 +55,26 @@ class DoctorInfoCard extends StatelessWidget {
                     doctor.fullName ?? 'Doctor',
                     style: AppTextStyles.heading4,
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Text(
                     doctor.specialization,
                     style: AppTextStyles.bodySmall,
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8.h),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         AppIconly.starBold,
                         color: AppColors.warning,
-                        size: 18,
+                        size: 18.sp,
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4.w),
                       Text(
                         doctor.rating.toStringAsFixed(1),
                         style: AppTextStyles.label,
                       ),
                       if (showFee) ...[
-                        const SizedBox(width: 12),
+                        SizedBox(width: 12.w),
                         Text(
                           '\$${doctor.consultationFee.toStringAsFixed(0)}',
                           style: AppTextStyles.label.copyWith(
