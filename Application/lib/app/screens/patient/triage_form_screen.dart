@@ -12,6 +12,7 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
 import '../../../router/app_router.dart';
 import 'widgets/booking_flow_header.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class TriageFormScreen extends StatefulWidget {
   const TriageFormScreen({super.key});
@@ -97,7 +98,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -108,7 +109,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                             subtitle: 'About your symptoms',
                             activeStep: 3,
                           ),
-                          const SizedBox(height: 24),
+                          SizedBox(height: 24.h),
                           AppTextField(
                             controller: _symptomsController,
                             label: 'Symptoms',
@@ -122,13 +123,13 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 20),
+                          SizedBox(height: 20.h),
                           Text(
                             'Severity (1–5)',
                             style: AppTextStyles.label.copyWith(
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8.h),
                           Row(
                             children: [
                               Expanded(
@@ -161,7 +162,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16.h),
                           AppTextField(
                             controller: _durationController,
                             label: 'Duration',
@@ -174,7 +175,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16.h),
                           AppTextField(
                             controller: _notesController,
                             label: 'Notes (optional)',
@@ -183,7 +184,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                             textInputAction: TextInputAction.done,
                           ),
                           if (appointmentProvider.errorMessage != null) ...[
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20.h),
                             AppErrorBox(
                               message: appointmentProvider.errorMessage!,
                             ),
@@ -194,7 +195,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 16.h),
                   child: AppButton(
                     label: 'Book appointment →',
                     isLoading: appointmentProvider.isLoading,
