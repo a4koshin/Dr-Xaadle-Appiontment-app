@@ -6,6 +6,7 @@ import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../widgets/app_network_image.dart';
 import '../patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientProfileSummaryCard extends StatelessWidget {
   const PatientProfileSummaryCard({
@@ -38,7 +39,7 @@ class PatientProfileSummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Avatar(fullName: fullName, avatarUrl: avatarUrl),
-            const SizedBox(width: 14),
+            SizedBox(width: 14.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,31 +52,31 @@ class PatientProfileSummaryCard extends StatelessWidget {
                           fullName,
                           style: AppTextStyles.bodyLarge.copyWith(
                             color: AppColors.secondary,
-                            fontSize: 17,
+                            fontSize: 17.sp,
                             fontWeight: AppFonts.light,
                           ),
                         ),
                       ),
                       if (onEditTap != null) ...[
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8.w),
                         _EditButton(onTap: onEditTap!),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Text(
                     metaLine,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.textMuted,
-                      fontSize: 13,
+                      fontSize: 13.sp,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2.h),
                   Text(
                     'ID $patientDisplayId',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.textMuted,
-                      fontSize: 13,
+                      fontSize: 13.sp,
                     ),
                   ),
                 ],
@@ -83,7 +84,7 @@ class PatientProfileSummaryCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: 20.h),
         _StatsRow(
           bloodType: bloodType?.isNotEmpty == true ? bloodType! : '—',
           weight: weightLabel?.isNotEmpty == true ? weightLabel! : '—',
@@ -104,11 +105,11 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (avatarUrl != null && avatarUrl!.isNotEmpty) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(28.r),
         child: AppNetworkImage(
           imageUrl: avatarUrl!,
-          width: 56,
-          height: 56,
+          width: 56.w,
+          height: 56.h,
           fit: BoxFit.cover,
         ),
       );
@@ -121,7 +122,7 @@ class _Avatar extends StatelessWidget {
         initialsFromName(fullName),
         style: AppTextStyles.label.copyWith(
           color: AppColors.textOnPrimary,
-          fontSize: 16,
+          fontSize: 16.sp,
           fontWeight: AppFonts.light,
         ),
       ),
@@ -138,16 +139,16 @@ class _EditButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.fieldFill,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(10.r),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: const SizedBox(
-          width: 34,
-          height: 34,
+        borderRadius: BorderRadius.circular(10.r),
+        child: SizedBox(
+          width: 34.w,
+          height: 34.h,
           child: Icon(
             AppIconly.edit,
-            size: 16,
+            size: 16.sp,
             color: AppColors.textSecondary,
           ),
         ),
@@ -176,7 +177,7 @@ class _StatsRow extends StatelessWidget {
           bottom: BorderSide(color: AppColors.border),
         ),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: EdgeInsets.symmetric(vertical: 16.h),
       child: IntrinsicHeight(
         child: Row(
           children: [
@@ -204,7 +205,7 @@ class _VerticalRule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 1,
+      width: 1.w,
       color: AppColors.border,
     );
   }
@@ -222,7 +223,7 @@ class _StatColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
       child: Column(
         children: [
           Text(
@@ -232,16 +233,16 @@ class _StatColumn extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.body.copyWith(
               color: AppColors.secondary,
-              fontSize: 15,
+              fontSize: 15.sp,
               fontWeight: AppFonts.light,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4.h),
           Text(
             label,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textMuted,
-              fontSize: 12,
+              fontSize: 12.sp,
             ),
           ),
         ],
