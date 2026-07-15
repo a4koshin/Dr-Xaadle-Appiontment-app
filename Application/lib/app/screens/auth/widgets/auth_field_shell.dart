@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../design/app_colors.dart';
 
@@ -8,12 +9,12 @@ class AuthFieldShell extends StatefulWidget {
     super.key,
     required this.hasError,
     required this.builder,
-    this.padding = const EdgeInsets.symmetric(horizontal: 14),
+    this.padding,
   });
 
   final bool hasError;
   final Widget Function(FocusNode focusNode) builder;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
 
   @override
   State<AuthFieldShell> createState() => _AuthFieldShellState();
@@ -42,23 +43,23 @@ class _AuthFieldShellState extends State<AuthFieldShell> {
 
   Border? _resolveBorder() {
     if (widget.hasError) {
-      return Border.all(color: AppColors.error, width: 1);
+      return Border.all(color: AppColors.error, width: 1.w);
     }
     if (_focusNode.hasFocus) {
       return Border.all(color: AppColors.primary, width: 1.5);
     }
-    return Border.all(color: AppColors.border, width: 1);
+    return Border.all(color: AppColors.border, width: 1.w);
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
+      height: 48.h,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10.r),
         border: _resolveBorder(),
       ),
-      padding: widget.padding,
+      padding: widget.padding ?? EdgeInsets.symmetric(horizontal: 14.w),
       child: widget.builder(_focusNode),
     );
   }
