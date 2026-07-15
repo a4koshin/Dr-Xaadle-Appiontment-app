@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'app/config/app_config.dart';
+import 'app/design/app_responsive.dart';
 import 'app/design/app_theme.dart';
 import 'app/state/locale_provider.dart';
 import 'app/widgets/call_socket_listener.dart';
@@ -51,28 +52,32 @@ class DrXaadleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<LocaleProvider>(
-      builder: (context, localeProvider, child) {
-        return MaterialApp(
-          title: AppConfig.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          locale: localeProvider.locale,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            _FallbackMaterialLocalizationsDelegate(),
-            _FallbackCupertinoLocalizationsDelegate(),
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          initialRoute: AppRoutes.splash,
-          routes: AppRouter.routes,
-          onGenerateRoute: AppRouter.onGenerateRoute,
-          builder: (context, child) {
-            return CallSocketListener(
-              child: child ?? const SizedBox.shrink(),
+    return AppResponsive.wrap(
+      builder: (context, child) {
+        return Consumer<LocaleProvider>(
+          builder: (context, localeProvider, _) {
+            return MaterialApp(
+              title: AppConfig.appName,
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              locale: localeProvider.locale,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+                _FallbackMaterialLocalizationsDelegate(),
+                _FallbackCupertinoLocalizationsDelegate(),
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              initialRoute: AppRoutes.splash,
+              routes: AppRouter.routes,
+              onGenerateRoute: AppRouter.onGenerateRoute,
+              builder: (context, child) {
+                return CallSocketListener(
+                  child: child ?? const SizedBox.shrink(),
+                );
+              },
             );
           },
         );
