@@ -9,6 +9,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ServicesManagerScreen extends StatefulWidget {
   const ServicesManagerScreen({super.key});
@@ -49,13 +50,13 @@ class _ServicesManagerScreenState extends State<ServicesManagerScreen> {
                   label: 'Title',
                   hint: 'e.g. General consultation',
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 AppTextField(
                   controller: durationController,
                   label: 'Duration (minutes)',
                   keyboardType: TextInputType.number,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 AppTextField(
                   controller: descriptionController,
                   label: 'Description (optional)',
@@ -156,11 +157,11 @@ class _ServicesManagerScreenState extends State<ServicesManagerScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(20.w),
                   children: [
                     if (doctorProvider.errorMessage != null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
+                        padding: EdgeInsets.only(bottom: 16.h),
                         child: AppErrorBox(
                           message: doctorProvider.errorMessage!,
                         ),
@@ -173,11 +174,11 @@ class _ServicesManagerScreenState extends State<ServicesManagerScreen> {
                     else
                       ...doctorProvider.services.map((service) {
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
+                          margin: EdgeInsets.only(bottom: 10.h),
+                          padding: EdgeInsets.all(14.w),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
@@ -190,13 +191,13 @@ class _ServicesManagerScreenState extends State<ServicesManagerScreen> {
                                       service.title,
                                       style: AppTextStyles.label,
                                     ),
-                                    const SizedBox(height: 4),
+                                    SizedBox(height: 4.h),
                                     Text(
                                       '${service.durationMin} min',
                                       style: AppTextStyles.bodySmall,
                                     ),
                                     if (service.description != null) ...[
-                                      const SizedBox(height: 4),
+                                      SizedBox(height: 4.h),
                                       Text(
                                         service.description!,
                                         style: AppTextStyles.caption,
@@ -225,7 +226,7 @@ class _ServicesManagerScreenState extends State<ServicesManagerScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(20.w),
                 child: AppButton(
                   label: 'Add service',
                   icon: Icons.add_rounded,
