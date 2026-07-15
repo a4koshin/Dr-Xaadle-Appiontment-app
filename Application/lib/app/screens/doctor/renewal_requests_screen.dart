@@ -10,6 +10,7 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../patient/patient_formatters.dart';
 import 'widgets/respond_renewal_dialog.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class RenewalRequestsScreen extends StatefulWidget {
   const RenewalRequestsScreen({super.key});
@@ -45,16 +46,16 @@ class _RenewalRequestsScreenState extends State<RenewalRequestsScreen> {
 
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20.w),
               children: [
                 if (renewalProvider.errorMessage != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(message: renewalProvider.errorMessage!),
                   ),
                 if (requests.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 80),
+                    padding: EdgeInsets.symmetric(vertical: 80.h),
                     child: Center(
                       child: Text(
                         'No pending renewal requests.',
@@ -90,11 +91,11 @@ class _RenewalRequestCard extends StatelessWidget {
         .join(', ');
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.only(bottom: 14.h),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -114,14 +115,14 @@ class _RenewalRequestCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10.h),
           _InfoRow(label: 'Medication', value: medications),
           if (request.patientNote != null &&
               request.patientNote!.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             _InfoRow(label: 'Notes', value: request.patientNote!),
           ],
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           Row(
             children: [
               Expanded(
@@ -135,7 +136,7 @@ class _RenewalRequestCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: AppButton(
                   label: 'Approve',
@@ -169,7 +170,7 @@ class _InfoRow extends StatelessWidget {
           label,
           style: AppTextStyles.caption.copyWith(color: AppColors.textMuted),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2.h),
         Text(value, style: AppTextStyles.bodySmall),
       ],
     );
