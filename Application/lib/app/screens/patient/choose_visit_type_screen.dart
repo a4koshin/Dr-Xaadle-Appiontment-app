@@ -45,99 +45,104 @@ class _ChooseVisitTypeScreenState extends State<ChooseVisitTypeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Consumer<DoctorProvider>(
-          builder: (context, doctorProvider, child) {
-            if (doctorProvider.isLoading && doctorProvider.doctorUser == null) {
-              return const AppLoadingSpinner(message: 'Loading...');
-            }
+    return Consumer<DoctorProvider>(
+      builder: (context, doctorProvider, child) {
+        if (doctorProvider.isLoading && doctorProvider.doctorUser == null) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(title: const Text('Book appointment')),
+            body: const AppLoadingSpinner(message: 'Loading...'),
+          );
+        }
 
-            final doctor = doctorProvider.doctorUser?.doctorProfile;
-            final doctorName = doctorProvider.doctorUser?.fullName.trim().isNotEmpty ==
-                    true
+        final doctor = doctorProvider.doctorUser?.doctorProfile;
+        final doctorName =
+            doctorProvider.doctorUser?.fullName.trim().isNotEmpty == true
                 ? doctorProvider.doctorUser!.fullName.trim()
                 : 'Dr. Xaadle';
-            final specialization =
-                doctor?.specialization ?? 'General Practice';
-            final rating = doctor?.rating ?? 0;
-            final fee = doctor?.consultationFee ?? 0;
-            final feeLabel = fee == fee.roundToDouble()
-                ? '\$${fee.toInt()}'
-                : '\$${fee.toStringAsFixed(2)}';
+        final specialization = doctor?.specialization ?? 'General Practice';
+        final rating = doctor?.rating ?? 0;
+        final fee = doctor?.consultationFee ?? 0;
+        final feeLabel = fee == fee.roundToDouble()
+            ? '\$${fee.toInt()}'
+            : '\$${fee.toStringAsFixed(2)}';
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        BookingFlowHeader(
-                          doctorName: doctorName,
-                          subtitle: 'Choose visit type',
-                          activeStep: 1,
-                        ),
-                        const SizedBox(height: 20),
-                        if (doctorProvider.errorMessage != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: AppErrorBox(
-                              message: doctorProvider.errorMessage!,
-                            ),
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: Text('Book with $doctorName'),
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      BookingFlowHeader(
+                        doctorName: doctorName,
+                        subtitle: 'Choose visit type',
+                        activeStep: 1,
+                        showNavigation: false,
+                      ),
+                      const SizedBox(height: 20),
+                      if (doctorProvider.errorMessage != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: AppErrorBox(
+                            message: doctorProvider.errorMessage!,
                           ),
-                        _DoctorSummaryCard(
-                          doctorName: doctorName,
-                          specialization: specialization,
-                          rating: rating,
-                          avatarUrl: doctor?.avatarUrl,
                         ),
-                        const SizedBox(height: 24),
-                        _VisitOptionTile(
-                          icon: AppIconly.videoBold,
-                          title: 'Video consultation',
-                          subtitle: 'Talk face-to-face from home',
-                          priceLabel: feeLabel,
-                          isSelected: _selectedType == _VisitType.video,
-                          onTap: () {
-                            setState(() {
-                              _selectedType = _VisitType.video;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        _VisitOptionTile(
-                          icon: AppIconly.chat,
-                          title: 'Chat consultation',
-                          subtitle: 'Message the doctor, reply within 2h',
-                          priceLabel: 'Free',
-                          priceIsFree: true,
-                          isSelected: _selectedType == _VisitType.chat,
-                          onTap: () {
-                            setState(() {
-                              _selectedType = _VisitType.chat;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
+                      _DoctorSummaryCard(
+                        doctorName: doctorName,
+                        specialization: specialization,
+                        rating: rating,
+                        avatarUrl: doctor?.avatarUrl,
+                      ),
+                      const SizedBox(height: 24),
+                      _VisitOptionTile(
+                        icon: AppIconly.videoBold,
+                        title: 'Video consultation',
+                        subtitle: 'Talk face-to-face from home',
+                        priceLabel: feeLabel,
+                        isSelected: _selectedType == _VisitType.video,
+                        onTap: () {
+                          setState(() {
+                            _selectedType = _VisitType.video;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _VisitOptionTile(
+                        icon: AppIconly.chat,
+                        title: 'Chat consultation',
+                        subtitle: 'Message the doctor, reply within 2h',
+                        priceLabel: 'Free',
+                        priceIsFree: true,
+                        isSelected: _selectedType == _VisitType.chat,
+                        onTap: () {
+                          setState(() {
+                            _selectedType = _VisitType.chat;
+                          });
+                        },
+                      ),
+                    ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  child: AppButton(
-                    label: 'Continue →',
-                    onPressed: _continue,
-                  ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: AppButton(
+                  label: 'Continue →',
+                  onPressed: _continue,
                 ),
-              ],
-            );
-          },
-        ),
-      ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -157,65 +162,78 @@ class _DoctorSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => AppRouter.goDoctorProfile(context),
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          DoctorAvatar(
-            name: doctorName,
-            imageUrl: avatarUrl,
-            size: 48,
-            backgroundColor: AppColors.primary,
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(16),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  doctorName,
-                  style: AppTextStyles.label.copyWith(
-                  ),
+          child: Row(
+            children: [
+              DoctorAvatar(
+                name: doctorName,
+                imageUrl: avatarUrl,
+                size: 48,
+                backgroundColor: AppColors.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      doctorName,
+                      style: AppTextStyles.label.copyWith(
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      specialization,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  specialization,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.primary,
-                  ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ],
-            ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      AppIconly.starBold,
+                      size: 12,
+                      color: AppColors.textOnPrimary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      rating.toStringAsFixed(1),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textOnPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                AppIconly.chevronRight,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  AppIconly.starBold,
-                  size: 12,
-                  color: AppColors.textOnPrimary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  rating.toStringAsFixed(1),
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textOnPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

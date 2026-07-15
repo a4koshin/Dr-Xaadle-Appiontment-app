@@ -36,11 +36,18 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AppointmentProvider>().loadAppointmentById(
-            widget.appointmentId,
-          );
-      context.read<DoctorProvider>().loadProfile();
+      _loadAppointment();
     });
+  }
+
+  Future<void> _loadAppointment() async {
+    await context.read<AppointmentProvider>().loadAppointmentById(
+          widget.appointmentId,
+        );
+    if (!mounted) {
+      return;
+    }
+    await context.read<DoctorProvider>().loadProfile();
   }
 
   bool _needsPayment(AppointmentProvider provider) {
@@ -120,106 +127,141 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Consumer2<AppointmentProvider, DoctorProvider>(
-          builder: (context, appointmentProvider, doctorProvider, child) {
-            if (appointmentProvider.isLoading &&
-                appointmentProvider.currentAppointment == null) {
-              return const AppLoadingSpinner(message: 'Loading appointment...');
-            }
+    return Consumer2<AppointmentProvider, DoctorProvider>(
+      builder: (context, appointmentProvider, doctorProvider, child) {
+        final doctorName = _doctorName(doctorProvider);
 
-            final appointment = appointmentProvider.currentAppointment;
-            if (appointment == null) {
-              return Center(
-                child: Text(
-                  appointmentProvider.errorMessage ?? 'Appointment not found.',
-                  style: AppTextStyles.bodySmall,
-                ),
-              );
-            }
+        if (appointmentProvider.isLoading &&
+            appointmentProvider.currentAppointment == null) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(title: Text('Book with $doctorName')),
+            body: const AppLoadingSpinner(message: 'Loading appointment...'),
+          );
+        }
 
-            final doctorName = _doctorName(doctorProvider);
-            final fee = _consultationFee(appointment, doctorProvider);
-            final needsPayment = _needsPayment(appointmentProvider);
-            final canJoin = _canJoinCall(appointmentProvider);
-            final canManage = _canManage(appointmentProvider);
+        final appointment = appointmentProvider.currentAppointment;
+        if (appointment == null) {
+          final message = appointmentProvider.errorMessage ??
+              'Appointment not found.';
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(title: Text('Book with $doctorName')),
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppErrorBox(message: message),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    label: 'Try again',
+                    onPressed: appointmentProvider.isLoading
+                        ? null
+                        : _loadAppointment,
+                  ),
+                  const SizedBox(height: 12),
+                  AppButton(
+                    label: 'Go back',
+                    variant: AppButtonVariant.outline,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        BookingFlowHeader(
-                          doctorName: doctorName,
-                          subtitle: needsPayment
-                              ? 'Review booking'
-                              : 'Appointment details',
-                          activeStep: needsPayment ? 4 : 5,
+        final fee = _consultationFee(appointment, doctorProvider);
+        final needsPayment = _needsPayment(appointmentProvider);
+        final canJoin = _canJoinCall(appointmentProvider);
+        final canManage = _canManage(appointmentProvider);
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: Text('Book with $doctorName'),
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BookingFlowHeader(
+                              doctorName: doctorName,
+                              subtitle: '',
+                              activeStep: needsPayment ? 4 : 5,
+                              showNavigation: false,
+                            ),
+                            if (!needsPayment) ...[
+                              const SizedBox(height: 16),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: AppointmentStatusBadge(
+                                  status: appointment.status,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 20),
+                            if (appointmentProvider.errorMessage != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: AppErrorBox(
+                                  message: appointmentProvider.errorMessage!,
+                                ),
+                              ),
+                          ],
                         ),
-                        if (!needsPayment) ...[
-                          const SizedBox(height: 16),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: AppointmentStatusBadge(
-                              status: appointment.status,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 20),
-                        if (appointmentProvider.errorMessage != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: AppErrorBox(
-                              message: appointmentProvider.errorMessage!,
-                            ),
-                          ),
-                        _ReviewCard(
+                      ),
+                      _ReviewDetailsSection(
                           children: [
                             _ReviewRow(
-                              icon: AppIconly.heart,
                               label: 'Doctor',
                               value: doctorName,
                             ),
                             const _ReviewDivider(),
                             _ReviewRow(
-                              icon: AppIconly.video,
                               label: 'Visit type',
                               value: 'Video consultation',
                             ),
                             const _ReviewDivider(),
                             _ReviewRow(
-                              icon: AppIconly.prescription,
                               label: 'Reason',
                               value: _reasonLabel(appointment),
                             ),
                             const _ReviewDivider(),
                             _ReviewRow(
-                              icon: AppIconly.calendar,
                               label: 'Date',
                               value: formatReviewDate(appointment.scheduledAt),
                             ),
                             const _ReviewDivider(),
                             _ReviewRow(
-                              icon: AppIconly.time,
                               label: 'Time',
                               value: formatHeroTime(appointment.scheduledAt),
                             ),
                           ],
                         ),
-                        if (needsPayment) ...[
-                          const SizedBox(height: 12),
-                          _PaymentCard(
+                      if (needsPayment) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                          child: _PaymentCard(
                             consultationFee: fee,
                             serviceFee: 0,
                           ),
-                          const SizedBox(height: 14),
-                          Row(
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Icon(
@@ -239,25 +281,26 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                               ),
                             ],
                           ),
-                        ],
-                        if (!needsPayment &&
-                            appointment.notes != null &&
-                            appointment.notes!.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          _ReviewCard(
-                            children: [
-                              _ReviewRow(
-                                icon: AppIconly.edit,
-                                label: 'Notes',
-                                value: appointment.notes!,
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ],
-                    ),
+                      if (!needsPayment &&
+                          appointment.notes != null &&
+                          appointment.notes!.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        _ReviewDetailsSection(
+                          children: [
+                            _ReviewRow(
+                              label: 'Notes',
+                              value: appointment.notes!,
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                    ],
                   ),
                 ),
+              ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                   child: Column(
@@ -286,7 +329,6 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                         if (needsPayment || canJoin) const SizedBox(height: 12),
                         AppButton(
                           label: 'Reschedule',
-                          variant: AppButtonVariant.outline,
                           onPressed: () {
                             AppRouter.goAppointmentReschedule(
                               context,
@@ -326,29 +368,25 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
                     ],
                   ),
                 ),
-              ],
-            );
-          },
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
-class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.children});
+class _ReviewDetailsSection extends StatelessWidget {
+  const _ReviewDetailsSection({required this.children});
 
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      color: AppColors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -368,12 +406,10 @@ class _ReviewDivider extends StatelessWidget {
 
 class _ReviewRow extends StatelessWidget {
   const _ReviewRow({
-    required this.icon,
     required this.label,
     required this.value,
   });
 
-  final IconData icon;
   final String label;
   final String value;
 
@@ -381,27 +417,20 @@ class _ReviewRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: AppColors.primary),
-          const SizedBox(width: 10),
           Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
               color: AppColors.textMuted,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.secondary,
-              ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: AppTextStyles.label.copyWith(
+              color: AppColors.secondary,
             ),
           ),
         ],
@@ -512,16 +541,17 @@ class _CancelAppointmentButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: OutlinedButton(
+      child: ElevatedButton(
         onPressed: () => CancelAppointmentDialog.run(context, appointmentId),
-        style: OutlinedButton.styleFrom(
+        style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, 48),
-          foregroundColor: AppColors.error,
-          side: const BorderSide(color: AppColors.error),
+          backgroundColor: AppColors.error,
+          foregroundColor: AppColors.textOnPrimary,
+          elevation: 0,
         ),
         child: Text(
           'Cancel appointment',
-          style: AppTextStyles.button.copyWith(color: AppColors.error),
+          style: AppTextStyles.button,
         ),
       ),
     );

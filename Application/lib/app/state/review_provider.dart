@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/review_model.dart';
+import '../models/reported_review_model.dart';
 import '../services/review_service.dart';
 import 'provider_error_helper.dart';
 
@@ -14,7 +15,9 @@ class ReviewProvider extends ChangeNotifier {
   String? errorMessage;
 
   List<ReviewModel> reviews = [];
+  List<ReportedReviewModel> reportedReviews = [];
   bool isLoadingReviews = false;
+  bool isLoadingReportedReviews = false;
   bool isReporting = false;
   Set<String> reportedReviewIds = {};
 
@@ -35,6 +38,24 @@ class ReviewProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoadingReviews = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadReportedReviews() async {
+    isLoadingReportedReviews = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      reportedReviews = await reviewService.getReportedReviews();
+      isLoadingReportedReviews = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoadingReportedReviews = false;
       errorMessage = getProviderErrorMessage(error);
       notifyListeners();
       return false;

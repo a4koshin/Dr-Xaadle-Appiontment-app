@@ -44,7 +44,7 @@ class DoctorAppointmentTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.divider),
           ),
           child: Row(
             children: [

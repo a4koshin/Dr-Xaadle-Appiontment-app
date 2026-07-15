@@ -1,6 +1,23 @@
 import prisma from "../config/prisma";
+import type { Appointment, ChatMessage } from "../generated/prisma/client";
+import { AppointmentStatus } from "../generated/prisma/enums";
 
-const CHAT_ALLOWED_STATUSES = ["APPROVED"] as const;
+/** Free messaging — not gated on doctor approval. Block only ended visits. */
+const CHAT_BLOCKED_STATUSES: AppointmentStatus[] = [
+  AppointmentStatus.DECLINED,
+  AppointmentStatus.CANCELLED,
+];
+
+const CHAT_LIST_STATUSES: AppointmentStatus[] = [
+  AppointmentStatus.PENDING,
+  AppointmentStatus.APPROVED,
+  AppointmentStatus.COMPLETED,
+];
+
+type ConversationAppointment = Appointment & {
+  patient: { id: string; fullName: string };
+  chatMessages: ChatMessage[];
+};
 
 async function assertChatAccess(
   appointmentId: string,
@@ -18,12 +35,8 @@ async function assertChatAccess(
     throw new Error("Appointment not found.");
   }
 
-  if (
-    !CHAT_ALLOWED_STATUSES.includes(
-      appointment.status as (typeof CHAT_ALLOWED_STATUSES)[number],
-    )
-  ) {
-    throw new Error("Chat is only available for approved appointments.");
+  if (CHAT_BLOCKED_STATUSES.includes(appointment.status)) {
+    throw new Error("Chat is not available for this appointment.");
   }
 
   if (role === "PATIENT" && appointment.patientId !== userId) {
@@ -55,10 +68,13 @@ export const chatService = {
   listConversations: async (userId: string, role: string) => {
     const where =
       role === "PATIENT"
-        ? { patientId: userId, status: "APPROVED" as const }
-        : { status: "APPROVED" as const };
+        ? {
+            patientId: userId,
+            status: { in: CHAT_LIST_STATUSES },
+          }
+        : { status: { in: CHAT_LIST_STATUSES } };
 
-    const appointments = await prisma.appointment.findMany({
+    const appointments = (await prisma.appointment.findMany({
       where,
       orderBy: { scheduledAt: "desc" },
       include: {
@@ -68,7 +84,7 @@ export const chatService = {
           take: 1,
         },
       },
-    });
+    })) as ConversationAppointment[];
 
     return appointments.map((appointment) => {
       const lastMessage = appointment.chatMessages[0] ?? null;

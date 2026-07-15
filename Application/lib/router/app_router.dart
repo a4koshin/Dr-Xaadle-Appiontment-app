@@ -9,6 +9,8 @@ import '../app/screens/auth/phone_otp_verification_screen.dart';
 import '../app/screens/auth/register_screen.dart';
 import '../app/screens/auth/reset_password_screen.dart';
 import '../app/screens/auth/splash_screen.dart';
+import '../app/screens/doctor/doctor_earnings_screen.dart';
+import '../app/screens/doctor/doctor_reported_reviews_screen.dart';
 import '../app/screens/doctor/doctor_shell.dart';
 import '../app/screens/doctor/patient_detail_screen.dart';
 import '../app/screens/doctor/prescription_receipt_screen.dart';
@@ -64,6 +66,8 @@ abstract final class AppRoutes {
   static const doctorAvailability = '/doctor/availability';
   static const doctorServices = '/doctor/services';
   static const doctorRenewals = '/doctor/renewals';
+  static const doctorEarnings = '/doctor/earnings';
+  static const doctorReportedReviews = '/doctor/reported-reviews';
 
   static const appointmentsMy = '/appointments/my';
   static const appointmentsAll = '/appointments/all';
@@ -116,6 +120,9 @@ abstract final class AppRouter {
         AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
         AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
         AppRoutes.doctorRenewals: (_) => const RenewalRequestsScreen(),
+        AppRoutes.doctorEarnings: (_) => const DoctorEarningsScreen(),
+        AppRoutes.doctorReportedReviews: (_) =>
+            const DoctorReportedReviewsScreen(),
         AppRoutes.appointmentsMy: (_) => const AppointmentsListScreen(),
         AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
         AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
@@ -365,6 +372,14 @@ abstract final class AppRouter {
 
   static void goDoctorRenewals(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.doctorRenewals);
+  }
+
+  static void goDoctorEarnings(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorEarnings);
+  }
+
+  static void goDoctorReportedReviews(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorReportedReviews);
   }
 
   static void goAppointmentsMy(BuildContext context) {

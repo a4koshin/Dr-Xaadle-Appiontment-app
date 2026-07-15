@@ -80,19 +80,28 @@ class GoogleAuthButton extends StatelessWidget {
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Image.asset(
                     'assets/images/googleicon.avif',
                     width: 20,
                     height: 20,
                     fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.g_mobiledata,
+                      size: 22,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    label,
-                    style: AppTextStyles.label.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ],

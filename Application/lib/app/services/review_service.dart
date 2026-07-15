@@ -1,4 +1,5 @@
 import '../models/review_model.dart';
+import '../models/reported_review_model.dart';
 import 'api_client.dart';
 import 'api_response_parser.dart';
 
@@ -49,5 +50,19 @@ class ReviewService {
       '/reviews/$reviewId/report',
       data: {'reason': reason},
     );
+  }
+
+  Future<List<ReportedReviewModel>> getReportedReviews() async {
+    final response = await _apiClient.dio.get('/reviews/reported');
+    final list = ApiResponseParser.readList(response.data);
+    final result = <ReportedReviewModel>[];
+
+    for (final item in list) {
+      if (item is Map<String, dynamic>) {
+        result.add(ReportedReviewModel.fromJson(item));
+      }
+    }
+
+    return result;
   }
 }

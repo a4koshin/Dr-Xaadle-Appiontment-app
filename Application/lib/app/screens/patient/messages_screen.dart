@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
-import '../../models/appointment_model.dart';
 import '../../models/enums/user_role.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
@@ -15,7 +14,6 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/chat_avatar.dart';
-import 'widgets/doctor_avatar.dart';
 
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key});
@@ -108,9 +106,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 fromApi: chatProvider.conversations,
                 appointments: appointmentProvider.appointments,
               );
-              final pendingAppointment = role == UserRole.patient
-                  ? pendingChatAppointment(appointmentProvider.appointments)
-                  : null;
 
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -128,24 +123,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     AppErrorBox(message: chatProvider.errorMessage!),
                   ],
                   const SizedBox(height: 20),
-                  if (conversations.isEmpty && pendingAppointment == null)
+                  if (conversations.isEmpty)
                     Text(
-                      'No active chats yet. Book a visit and message your doctor once the appointment is approved.',
+                      'No chats yet. Book a visit to start messaging your doctor anytime — messaging is free.',
                       style: AppTextStyles.bodySmall,
                     )
                   else ...[
-                    if (pendingAppointment != null)
-                      _PendingChatCard(
-                        doctorName: doctorName,
-                        doctorAvatarUrl: doctorPhoto,
-                        appointment: pendingAppointment,
-                        onViewAppointment: () => AppRouter.goAppointment(
-                          context,
-                          pendingAppointment.id,
-                        ),
-                      ),
-                    if (pendingAppointment != null && conversations.isNotEmpty)
-                      const SizedBox(height: 12),
                     for (final conversation in conversations) ...[
                       _ConversationTile(
                         title: _conversationTitle(
@@ -160,7 +143,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                               : doctorName,
                         ),
                         preview: conversation.lastMessage ??
-                            'Tap to message your doctor',
+                            'Tap to message anytime — free',
                         time: _formatTime(
                           conversation.lastMessageAt ?? conversation.scheduledAt,
                         ),
@@ -183,85 +166,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
             },
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PendingChatCard extends StatelessWidget {
-  const _PendingChatCard({
-    required this.doctorName,
-    this.doctorAvatarUrl,
-    required this.appointment,
-    required this.onViewAppointment,
-  });
-
-  final String doctorName;
-  final String? doctorAvatarUrl;
-  final AppointmentModel appointment;
-  final VoidCallback onViewAppointment;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              DoctorAvatar(
-                name: doctorName,
-                imageUrl: doctorAvatarUrl,
-                size: 44,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      doctorName,
-                      style: AppTextStyles.label.copyWith(
-                        color: AppColors.secondary,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatAppointmentDateTime(appointment.scheduledAt),
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Your visit is awaiting approval. You can message $doctorName once the appointment is approved.',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: onViewAppointment,
-            child: Text(
-              'View appointment',
-              style: AppTextStyles.label.copyWith(color: AppColors.primary),
-            ),
-          ),
-        ],
       ),
     );
   }

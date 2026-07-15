@@ -27,6 +27,7 @@ import 'app/state/appointment_provider.dart';
 import 'app/state/auth_provider.dart';
 import 'app/state/call_provider.dart';
 import 'app/state/chat_provider.dart';
+import 'app/state/doctor_earnings_provider.dart';
 import 'app/state/doctor_home_provider.dart';
 import 'app/state/doctor_provider.dart';
 import 'app/state/notification_preferences_provider.dart';
@@ -115,6 +116,9 @@ void main() {
         ),
         ChangeNotifierProvider<DoctorHomeProvider>(
           create: (_) => DoctorHomeProvider(homeService: homeService),
+        ),
+        ChangeNotifierProvider<DoctorEarningsProvider>(
+          create: (_) => DoctorEarningsProvider(homeService: homeService),
         ),
         ChangeNotifierProvider<PatientHomeProvider>(
           create: (_) => PatientHomeProvider(homeService: homeService),

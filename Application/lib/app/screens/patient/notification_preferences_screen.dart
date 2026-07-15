@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/notification_preferences_provider.dart';
 import '../../widgets/app_error_box.dart';
@@ -54,48 +55,99 @@ class _NotificationPreferencesScreenState
           }
 
           return ListView(
-            padding: const EdgeInsets.all(20),
             children: [
               if (provider.errorMessage != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   child: AppErrorBox(message: provider.errorMessage!),
                 ),
-              _CategorySection(
+              _SectionHeader(
+                icon: AppIconly.calendar,
                 title: 'Appointment Reminders',
                 subtitle: 'Upcoming visits, reschedules, and cancellations',
-                smsValue: preferences.appointmentRemindersSms,
-                pushValue: preferences.appointmentRemindersPush,
-                emailValue: preferences.appointmentRemindersEmail,
-                smsKey: 'appointmentRemindersSms',
-                pushKey: 'appointmentRemindersPush',
-                emailKey: 'appointmentRemindersEmail',
-                provider: provider,
               ),
-              const SizedBox(height: 20),
-              _CategorySection(
+              _ChannelToggleRow(
+                icon: AppIconly.message,
+                label: 'SMS',
+                value: preferences.appointmentRemindersSms,
+                onChanged: (value) =>
+                    provider.setPreference('appointmentRemindersSms', value),
+                showDivider: true,
+              ),
+              _ChannelToggleRow(
+                icon: AppIconly.notification,
+                label: 'Push',
+                value: preferences.appointmentRemindersPush,
+                onChanged: (value) =>
+                    provider.setPreference('appointmentRemindersPush', value),
+                showDivider: true,
+              ),
+              _ChannelToggleRow(
+                icon: AppIconly.info,
+                label: 'Email',
+                value: preferences.appointmentRemindersEmail,
+                onChanged: (value) =>
+                    provider.setPreference('appointmentRemindersEmail', value),
+              ),
+              const _SectionDivider(),
+              _SectionHeader(
+                icon: AppIconly.prescription,
                 title: 'Prescription Updates',
                 subtitle: 'New prescriptions and renewal responses',
-                smsValue: preferences.prescriptionUpdatesSms,
-                pushValue: preferences.prescriptionUpdatesPush,
-                emailValue: preferences.prescriptionUpdatesEmail,
-                smsKey: 'prescriptionUpdatesSms',
-                pushKey: 'prescriptionUpdatesPush',
-                emailKey: 'prescriptionUpdatesEmail',
-                provider: provider,
               ),
-              const SizedBox(height: 20),
-              _CategorySection(
+              _ChannelToggleRow(
+                icon: AppIconly.message,
+                label: 'SMS',
+                value: preferences.prescriptionUpdatesSms,
+                onChanged: (value) =>
+                    provider.setPreference('prescriptionUpdatesSms', value),
+                showDivider: true,
+              ),
+              _ChannelToggleRow(
+                icon: AppIconly.notification,
+                label: 'Push',
+                value: preferences.prescriptionUpdatesPush,
+                onChanged: (value) =>
+                    provider.setPreference('prescriptionUpdatesPush', value),
+                showDivider: true,
+              ),
+              _ChannelToggleRow(
+                icon: AppIconly.info,
+                label: 'Email',
+                value: preferences.prescriptionUpdatesEmail,
+                onChanged: (value) =>
+                    provider.setPreference('prescriptionUpdatesEmail', value),
+              ),
+              const _SectionDivider(),
+              _SectionHeader(
+                icon: AppIconly.star,
                 title: 'Marketing Messages',
                 subtitle: 'Promotions, tips, and announcements',
-                smsValue: preferences.marketingMessagesSms,
-                pushValue: preferences.marketingMessagesPush,
-                emailValue: preferences.marketingMessagesEmail,
-                smsKey: 'marketingMessagesSms',
-                pushKey: 'marketingMessagesPush',
-                emailKey: 'marketingMessagesEmail',
-                provider: provider,
               ),
+              _ChannelToggleRow(
+                icon: AppIconly.message,
+                label: 'SMS',
+                value: preferences.marketingMessagesSms,
+                onChanged: (value) =>
+                    provider.setPreference('marketingMessagesSms', value),
+                showDivider: true,
+              ),
+              _ChannelToggleRow(
+                icon: AppIconly.notification,
+                label: 'Push',
+                value: preferences.marketingMessagesPush,
+                onChanged: (value) =>
+                    provider.setPreference('marketingMessagesPush', value),
+                showDivider: true,
+              ),
+              _ChannelToggleRow(
+                icon: AppIconly.info,
+                label: 'Email',
+                value: preferences.marketingMessagesEmail,
+                onChanged: (value) =>
+                    provider.setPreference('marketingMessagesEmail', value),
+              ),
+              const SizedBox(height: 32),
             ],
           );
         },
@@ -104,69 +156,46 @@ class _NotificationPreferencesScreenState
   }
 }
 
-class _CategorySection extends StatelessWidget {
-  const _CategorySection({
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.icon,
     required this.title,
     required this.subtitle,
-    required this.smsValue,
-    required this.pushValue,
-    required this.emailValue,
-    required this.smsKey,
-    required this.pushKey,
-    required this.emailKey,
-    required this.provider,
   });
 
+  final IconData icon;
   final String title;
   final String subtitle;
-  final bool smsValue;
-  final bool pushValue;
-  final bool emailValue;
-  final String smsKey;
-  final String pushKey;
-  final String emailKey;
-  final NotificationPreferencesProvider provider;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: AppTextStyles.label.copyWith(color: AppColors.secondary),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textMuted,
+          Icon(icon, size: 20, color: AppColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.secondary,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 8),
-          _ChannelToggleRow(
-            label: 'SMS',
-            value: smsValue,
-            onChanged: (value) => provider.setPreference(smsKey, value),
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          _ChannelToggleRow(
-            label: 'Push',
-            value: pushValue,
-            onChanged: (value) => provider.setPreference(pushKey, value),
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          _ChannelToggleRow(
-            label: 'Email',
-            value: emailValue,
-            onChanged: (value) => provider.setPreference(emailKey, value),
           ),
         ],
       ),
@@ -174,25 +203,65 @@ class _CategorySection extends StatelessWidget {
   }
 }
 
-class _ChannelToggleRow extends StatelessWidget {
-  const _ChannelToggleRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
+class _SectionDivider extends StatelessWidget {
+  const _SectionDivider();
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Divider(
+      height: 1,
+      thickness: 1,
+      color: AppColors.divider,
+    );
+  }
+}
+
+class _ChannelToggleRow extends StatelessWidget {
+  const _ChannelToggleRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.showDivider = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
       children: [
-        Expanded(
-          child: Text(label, style: AppTextStyles.bodySmall),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: AppColors.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ),
+              Switch(value: value, onChanged: onChanged),
+            ],
+          ),
         ),
-        Switch(value: value, onChanged: onChanged),
+        if (showDivider)
+          const Padding(
+            padding: EdgeInsets.only(left: 50),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.divider,
+            ),
+          ),
       ],
     );
   }

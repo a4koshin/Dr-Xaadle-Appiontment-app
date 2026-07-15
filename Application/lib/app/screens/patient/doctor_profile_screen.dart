@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -33,9 +34,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Doctor profile'),
-      ),
       body: Consumer<DoctorProvider>(
         builder: (context, doctorProvider, child) {
           if (doctorProvider.isLoading && doctorProvider.doctorUser == null) {
@@ -44,128 +42,213 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
 
           final doctor = doctorProvider.doctorUser?.doctorProfile;
           if (doctor == null) {
-            return Center(
-              child: Text(
-                doctorProvider.errorMessage ?? 'Doctor not found.',
-                style: AppTextStyles.bodySmall,
+            return Scaffold(
+              appBar: AppBar(title: const Text('Doctor profile')),
+              body: Center(
+                child: Text(
+                  doctorProvider.errorMessage ?? 'Doctor not found.',
+                  style: AppTextStyles.bodySmall,
+                ),
               ),
             );
           }
 
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              if (doctorProvider.errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: AppErrorBox(message: doctorProvider.errorMessage!),
+          final screenSize = MediaQuery.sizeOf(context);
+          final heroWidth = screenSize.width;
+          final heroHeight = (screenSize.height * 0.33).clamp(220.0, 320.0);
+
+          return CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: heroHeight,
+                pinned: true,
+                stretch: true,
+                backgroundColor: AppColors.scaffoldBackground,
+                leading: IconButton(
+                  icon: const Icon(AppIconly.arrowBack),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-              Center(
-                child: DoctorAvatar(
-                  name: doctor.fullName ?? 'Doctor',
-                  imageUrl: doctor.avatarUrl,
-                  size: 120,
-                  backgroundColor: AppColors.fieldFill,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                doctor.fullName ?? 'Doctor',
-                style: AppTextStyles.heading2,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                doctor.specialization,
-                style: AppTextStyles.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(AppIconly.starBold, color: AppColors.warning),
-                  const SizedBox(width: 4),
-                  Text(
-                    doctor.rating.toStringAsFixed(1),
-                    style: AppTextStyles.label,
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    '\$${doctor.consultationFee.toStringAsFixed(0)} consultation',
-                    style: AppTextStyles.label.copyWith(color: AppColors.primary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Center(
-                child: GestureDetector(
-                  onTap: () => AppRouter.goReviewsList(context),
-                  child: Text(
-                    'View Reviews',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primary,
-                    ),
+                flexibleSpace: FlexibleSpaceBar(
+                  stretchModes: const [
+                    StretchMode.zoomBackground,
+                    StretchMode.blurBackground,
+                  ],
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _DoctorProfileHero(
+                        imageUrl: doctor.avatarUrl,
+                        width: heroWidth,
+                        height: heroHeight,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              if (doctor.bio != null && doctor.bio!.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Text(doctor.bio!, style: AppTextStyles.body),
-              ],
-              const SizedBox(height: 24),
-              Text('Services', style: AppTextStyles.heading4),
-              const SizedBox(height: 12),
-              if (doctorProvider.services.isEmpty)
-                Text(
-                  'No services listed yet.',
-                  style: AppTextStyles.bodySmall,
-                )
-              else
-                ...doctorProvider.services.map((service) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    if (doctorProvider.errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: AppErrorBox(message: doctorProvider.errorMessage!),
+                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(service.title, style: AppTextStyles.label),
-                              if (service.description != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  service.description!,
-                                  style: AppTextStyles.bodySmall,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
                         Text(
-                          '${service.durationMin} min',
-                          style: AppTextStyles.caption,
+                          doctor.fullName ?? 'Doctor',
+                          style: AppTextStyles.heading2,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          doctor.specialization,
+                          style: AppTextStyles.bodySmall,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(
+                              AppIconly.starBold,
+                              color: AppColors.warning,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              doctor.rating.toStringAsFixed(1),
+                              style: AppTextStyles.label,
+                            ),
+                            const SizedBox(width: 16),
+                            Text(
+                              '\$${doctor.consultationFee.toStringAsFixed(0)} consultation',
+                              style: AppTextStyles.label.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: () => AppRouter.goReviewsList(context),
+                          child: Text(
+                            'View Reviews',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  );
-                }),
-              const SizedBox(height: 24),
-              AppButton(
-                label: 'Book Now',
-                onPressed: () {
-                  AppRouter.goDoctorSlots(context);
-                },
+                    if (doctor.bio != null && doctor.bio!.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      Text(doctor.bio!, style: AppTextStyles.body),
+                    ],
+                    const SizedBox(height: 24),
+                    Text('Services', style: AppTextStyles.heading4),
+                    const SizedBox(height: 12),
+                    if (doctorProvider.services.isEmpty)
+                      Text(
+                        'No services listed yet.',
+                        style: AppTextStyles.bodySmall,
+                      )
+                    else
+                      ...doctorProvider.services.map((service) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      service.title,
+                                      style: AppTextStyles.label,
+                                    ),
+                                    if (service.description != null) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        service.description!,
+                                        style: AppTextStyles.bodySmall,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '${service.durationMin} min',
+                                style: AppTextStyles.caption,
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: 24),
+                    AppButton(
+                      label: 'Book Now',
+                      onPressed: () {
+                        AppRouter.goDoctorSlots(context);
+                      },
+                    ),
+                  ]),
+                ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _DoctorProfileHero extends StatelessWidget {
+  const _DoctorProfileHero({
+    required this.imageUrl,
+    required this.width,
+    required this.height,
+  });
+
+  final String? imageUrl;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl != null && imageUrl!.isNotEmpty) {
+      return SizedBox(
+        width: width,
+        height: height,
+        child: CachedNetworkImage(
+          imageUrl: imageUrl!,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          placeholder: (_, _) => _assetHero(width, height),
+          errorWidget: (_, _, _) => _assetHero(width, height),
+        ),
+      );
+    }
+
+    return _assetHero(width, height);
+  }
+
+  Widget _assetHero(double width, double height) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Image.asset(
+        kDefaultDoctorAvatarAsset,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
       ),
     );
   }

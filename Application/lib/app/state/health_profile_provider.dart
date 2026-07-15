@@ -11,7 +11,10 @@ class HealthProfileProvider extends ChangeNotifier {
   final HealthProfileService healthProfileService;
 
   HealthProfileModel? healthProfile;
+  HealthProfileModel? viewedPatientProfile;
+  String? viewedPatientId;
   bool isLoading = false;
+  bool isLoadingPatientProfile = false;
   String? errorMessage;
 
   Future<bool> loadMyProfile() async {
@@ -30,6 +33,31 @@ class HealthProfileProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  Future<bool> loadPatientProfile(String patientId) async {
+    isLoadingPatientProfile = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      viewedPatientProfile =
+          await healthProfileService.getPatientProfile(patientId);
+      viewedPatientId = patientId;
+      isLoadingPatientProfile = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoadingPatientProfile = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void clearViewedPatientProfile() {
+    viewedPatientProfile = null;
+    viewedPatientId = null;
   }
 
   Future<bool> savePersonalDetails({

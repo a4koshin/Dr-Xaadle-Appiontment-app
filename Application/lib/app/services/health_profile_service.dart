@@ -47,4 +47,19 @@ class HealthProfileService {
     final data = ApiResponseParser.readMap(response.data);
     return HealthProfileModel.fromJson(data);
   }
+
+  Future<HealthProfileModel?> getPatientProfile(String patientId) async {
+    final response = await _apiClient.dio.get('/health-profile/$patientId');
+    final data = ApiResponseParser.readData(response.data);
+
+    if (data == null) {
+      return null;
+    }
+
+    if (data is! Map<String, dynamic>) {
+      return null;
+    }
+
+    return HealthProfileModel.fromJson(data);
+  }
 }

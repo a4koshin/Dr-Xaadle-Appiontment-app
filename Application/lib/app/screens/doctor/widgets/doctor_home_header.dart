@@ -69,7 +69,7 @@ class DoctorHomeHeader extends StatelessWidget {
               Text(
                 '${formatDashboardDate(now)} · ${greetingForHour(now.hour)}',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.heroMuted,
+                  color: AppColors.textMuted,
                   fontSize: 13,
                 ),
               ),
@@ -77,7 +77,7 @@ class DoctorHomeHeader extends StatelessWidget {
               Text(
                 doctorName,
                 style: AppTextStyles.heading4.copyWith(
-                  color: AppColors.textOnSecondary,
+                  color: AppColors.secondary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -86,8 +86,10 @@ class DoctorHomeHeader extends StatelessWidget {
           ),
         ),
         Material(
-          color: AppColors.heroBadge,
-          shape: const CircleBorder(),
+          color: AppColors.surface,
+          shape: CircleBorder(
+            side: BorderSide(color: AppColors.divider),
+          ),
           child: InkWell(
             onTap: onNotificationTap,
             customBorder: const CircleBorder(),
@@ -99,7 +101,7 @@ class DoctorHomeHeader extends StatelessWidget {
                 children: [
                   const Icon(
                     AppIconly.notification,
-                    color: AppColors.textOnSecondary,
+                    color: AppColors.secondary,
                     size: 22,
                   ),
                   if (hasUnreadNotifications)

@@ -163,12 +163,13 @@ String formatAppointmentBookedTime(DateTime dateTime) {
   return DateFormat('h:mm a').format(dateTime);
 }
 
-/// Chat is available once the doctor has approved the appointment.
+/// Free messaging is always available — not gated on doctor approval.
 bool canChatOnAppointment(AppointmentModel appointment) {
-  return appointment.status == AppointmentStatus.approved;
+  return appointment.status != AppointmentStatus.declined &&
+      appointment.status != AppointmentStatus.cancelled;
 }
 
-/// Merges API conversations with approved appointments from the local list.
+/// Merges API conversations with chat-eligible appointments from the local list.
 List<ChatConversationModel> mergeChatConversations({
   required List<ChatConversationModel> fromApi,
   required List<AppointmentModel> appointments,
@@ -199,17 +200,6 @@ List<ChatConversationModel> mergeChatConversations({
     return bTime.compareTo(aTime);
   });
   return list;
-}
-
-/// Active pending appointment that is waiting for doctor approval.
-AppointmentModel? pendingChatAppointment(List<AppointmentModel> appointments) {
-  for (final appointment in appointments) {
-    if (appointment.status == AppointmentStatus.pending &&
-        isActivePatientAppointment(appointment)) {
-      return appointment;
-    }
-  }
-  return null;
 }
 
 /// Video calls require an approved appointment with successful payment.

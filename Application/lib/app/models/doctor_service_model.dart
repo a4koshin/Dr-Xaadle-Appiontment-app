@@ -13,7 +13,7 @@ class DoctorServiceModel {
 
   final String id;
   final String doctorId;
-  final String title;
+  final String title; 
   final int durationMin;
   final String? description;
   final DateTime? createdAt;

@@ -3,6 +3,9 @@ allprojects {
         google()
         mavenCentral()
     }
+    // Plugins like agora_rtc_engine default to compileSdk 31; align with Flutter (36).
+    extra["compileSdkVersion"] = 36
+    extra["targetSdkVersion"] = 36
 }
 
 val newBuildDir: Directory =

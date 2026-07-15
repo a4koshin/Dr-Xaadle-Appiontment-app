@@ -6,6 +6,7 @@ import '../../design/app_text_styles.dart';
 import '../../models/enums/appointment_status.dart';
 import '../../state/auth_provider.dart';
 import '../../state/appointment_provider.dart';
+import '../../state/health_profile_provider.dart';
 import '../../widgets/outgoing_call_dialog.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
@@ -30,10 +31,18 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AppointmentProvider>().loadAppointmentById(
-            widget.appointmentId,
-          );
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<AppointmentProvider>();
+      await provider.loadAppointmentById(widget.appointmentId);
+      if (!mounted) {
+        return;
+      }
+      final patientId = provider.currentAppointment?.patient?.id;
+      if (patientId != null) {
+        await context.read<HealthProfileProvider>().loadPatientProfile(
+              patientId,
+            );
+      }
     });
   }
 
@@ -64,8 +73,8 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
       appBar: AppBar(
         title: const Text('Patient detail'),
       ),
-      body: Consumer<AppointmentProvider>(
-        builder: (context, appointmentProvider, child) {
+      body: Consumer2<AppointmentProvider, HealthProfileProvider>(
+        builder: (context, appointmentProvider, healthProvider, child) {
           if (appointmentProvider.isLoading &&
               appointmentProvider.currentAppointment == null) {
             return const AppLoadingSpinner(message: 'Loading patient...');
@@ -131,6 +140,72 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 _DetailRow(label: 'Notes', value: appointment.notes!),
               ],
               const SizedBox(height: 28),
+              Text('Health profile', style: AppTextStyles.heading4),
+              const SizedBox(height: 12),
+              if (healthProvider.isLoadingPatientProfile)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (healthProvider.viewedPatientProfile == null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.fieldFill,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'No health profile on file for this patient.',
+                    style: AppTextStyles.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else ...[
+                _HealthProfileGrid(
+                  items: [
+                    (
+                      'Age',
+                      healthProvider.viewedPatientProfile!.age?.toString() ??
+                          '—',
+                    ),
+                    (
+                      'Gender',
+                      healthProvider.viewedPatientProfile!.gender ?? '—',
+                    ),
+                    (
+                      'Blood type',
+                      healthProvider.viewedPatientProfile!.bloodType ?? '—',
+                    ),
+                    (
+                      'Weight',
+                      healthProvider.viewedPatientProfile!.weight ?? '—',
+                    ),
+                    (
+                      'Height',
+                      healthProvider.viewedPatientProfile!.height ?? '—',
+                    ),
+                    if (healthProvider.viewedPatientProfile!.allergies != null &&
+                        healthProvider
+                            .viewedPatientProfile!.allergies!.isNotEmpty)
+                      (
+                        'Allergies',
+                        healthProvider.viewedPatientProfile!.allergies!,
+                      ),
+                    if (healthProvider
+                                .viewedPatientProfile!.chronicConditions !=
+                            null &&
+                        healthProvider.viewedPatientProfile!.chronicConditions!
+                            .isNotEmpty)
+                      (
+                        'Chronic conditions',
+                        healthProvider
+                            .viewedPatientProfile!.chronicConditions!,
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 28),
               if (canApprove) ...[
                 AppButton(
                   label: 'Approve',
@@ -148,6 +223,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 ),
               ],
               if (canMessage) ...[
+                if (canApprove) const SizedBox(height: 12),
                 AppButton(
                   label: 'Message patient',
                   icon: Icons.chat_bubble_outline_rounded,
@@ -156,9 +232,9 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     AppRouter.goChatConversation(context, widget.appointmentId);
                   },
                 ),
-                const SizedBox(height: 12),
               ],
               if (canStartCall) ...[
+                if (canApprove || canMessage) const SizedBox(height: 12),
                 AppButton(
                   label: 'Start video call',
                   icon: Icons.videocam_rounded,
@@ -176,9 +252,10 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 12),
               ],
-              if (canPrescribe)
+              if (canPrescribe) ...[
+                if (canApprove || canMessage || canStartCall)
+                  const SizedBox(height: 12),
                 AppButton(
                   label: 'Write prescription',
                   icon: Icons.medication_outlined,
@@ -186,7 +263,10 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     AppRouter.goPrescriptionWrite(context, widget.appointmentId);
                   },
                 ),
-              if (appointment.prescription != null)
+              ],
+              if (appointment.prescription != null) ...[
+                if (canApprove || canMessage || canStartCall || canPrescribe)
+                  const SizedBox(height: 12),
                 AppButton(
                   label: 'View prescription receipt',
                   variant: AppButtonVariant.outline,
@@ -194,10 +274,49 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     AppRouter.goPrescription(context, widget.appointmentId);
                   },
                 ),
+              ],
             ],
           );
         },
       ),
+    );
+  }
+}
+
+class _HealthProfileGrid extends StatelessWidget {
+  const _HealthProfileGrid({required this.items});
+
+  final List<(String label, String value)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += 2) {
+      if (i > 0) {
+        rows.add(const SizedBox(height: 12));
+      }
+      final left = items[i];
+      final hasRight = i + 1 < items.length;
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _DetailRow(label: left.$1, value: left.$2),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: hasRight
+                  ? _DetailRow(label: items[i + 1].$1, value: items[i + 1].$2)
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
     );
   }
 }

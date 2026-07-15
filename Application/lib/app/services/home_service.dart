@@ -1,4 +1,5 @@
 import '../models/appointment_model.dart';
+import '../models/doctor_earnings_model.dart';
 import '../models/prescription_model.dart';
 import 'api_client.dart';
 import 'api_response_parser.dart';
@@ -73,6 +74,15 @@ class HomeService {
       stats: stats,
       todayAppointments: todayAppointments,
     );
+  }
+
+  Future<DoctorEarningsData> getDoctorEarnings(DoctorEarningsPeriod period) async {
+    final response = await _apiClient.dio.get(
+      '/home/doctor/earnings',
+      queryParameters: {'period': period.apiValue},
+    );
+    final data = ApiResponseParser.readMap(response.data);
+    return DoctorEarningsData.fromJson(data);
   }
 }
 

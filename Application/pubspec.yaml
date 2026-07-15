@@ -105,6 +105,7 @@ flutter:
     - assets/icon/iconSquare.png
     - assets/images/googleicon.avif
     - assets/images/EvcPlus.png
+    - assets/images/dr_xaadle_avatar.jpeg
     - assets/images/home_cards/
 
   fonts:

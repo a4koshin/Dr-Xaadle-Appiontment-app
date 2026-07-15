@@ -132,6 +132,21 @@ abstract final class AppIconly {
     fontFamily: _bold,
     fontPackage: _package,
   );
+  static const IconData category = IconData(
+    0xe022,
+    fontFamily: _light,
+    fontPackage: _package,
+  );
+  static const IconData danger = IconData(
+    0xe026,
+    fontFamily: _light,
+    fontPackage: _package,
+  );
+  static const IconData work = IconData(
+    0xe063,
+    fontFamily: _light,
+    fontPackage: _package,
+  );
 
   // Arrows & misc
   static const IconData chevronRight = IconData(

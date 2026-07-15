@@ -42,168 +42,153 @@ class DoctorUpNextCard extends StatelessWidget {
         : 'Confirmed';
   }
 
+  bool get _isWaiting => appointment.status == AppointmentStatus.pending;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.secondary,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.divider),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            top: -24,
-            right: -24,
-            child: Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.06),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DoctorAvatar(
+                name: _patientName,
+                imageUrl: null,
+                size: 44,
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DoctorAvatar(
-                      name: _patientName,
-                      imageUrl: null,
-                      size: 44,
-                      backgroundColor: AppColors.primary,
+                    Text(
+                      _patientName,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.secondary,
+                        fontSize: 15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _patientName,
-                            style: AppTextStyles.label.copyWith(
-                              color: AppColors.textOnSecondary,
-                              fontSize: 15,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _visitLabel,
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.heroMuted,
-                              fontSize: 12,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      _visitLabel,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        _statusLabel,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.primaryLight,
-                          fontSize: 11,
-                        ),
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _InfoChip(
-                      icon: AppIconly.time,
-                      label: formatHeroTime(appointment.scheduledAt),
-                    ),
-                    const SizedBox(width: 16),
-                    const _InfoChip(icon: AppIconly.videoBold, label: 'Video'),
-                    const SizedBox(width: 16),
-                    _InfoChip(
-                      icon: AppIconly.wallet,
-                      label: _isPaid ? 'Paid' : 'Unpaid',
-                    ),
-                  ],
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: onChart,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 44),
-                          foregroundColor: AppColors.textOnSecondary,
-                          side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.24),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(AppIconly.records, size: 16),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Chart',
-                              style: AppTextStyles.button.copyWith(
-                                color: AppColors.textOnSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
+                decoration: BoxDecoration(
+                  color: _isWaiting
+                      ? AppColors.warningLight
+                      : AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  _statusLabel,
+                  style: AppTextStyles.caption.copyWith(
+                    color: _isWaiting
+                        ? AppColors.warning
+                        : AppColors.primaryDark,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _InfoChip(
+                icon: AppIconly.time,
+                label: formatHeroTime(appointment.scheduledAt),
+              ),
+              const SizedBox(width: 16),
+              const _InfoChip(icon: AppIconly.videoBold, label: 'Video'),
+              const SizedBox(width: 16),
+              _InfoChip(
+                icon: AppIconly.wallet,
+                label: _isPaid ? 'Paid' : 'Unpaid',
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onChart,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    foregroundColor: AppColors.secondary,
+                    side: const BorderSide(color: AppColors.divider),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(AppIconly.records, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Chart',
+                        style: AppTextStyles.button.copyWith(
+                          color: AppColors.secondary,
+                          fontSize: 14,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: onStart,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 44),
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.textOnPrimary,
-                          disabledBackgroundColor:
-                              AppColors.primary.withValues(alpha: 0.35),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(AppIconly.videoBold, size: 16),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Start',
-                              style: AppTextStyles.button.copyWith(
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: onStart,
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textOnPrimary,
+                    disabledBackgroundColor:
+                        AppColors.primary.withValues(alpha: 0.35),
+                    elevation: 0,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(AppIconly.videoBold, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Start',
+                        style: AppTextStyles.button.copyWith(
+                          fontSize: 14,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -222,12 +207,12 @@ class _InfoChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.textOnSecondary),
+        Icon(icon, size: 14, color: AppColors.textMuted),
         const SizedBox(width: 4),
         Text(
           label,
           style: AppTextStyles.caption.copyWith(
-            color: AppColors.textOnSecondary,
+            color: AppColors.textSecondary,
             fontSize: 11,
           ),
         ),

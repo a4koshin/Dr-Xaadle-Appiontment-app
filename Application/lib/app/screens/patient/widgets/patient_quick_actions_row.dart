@@ -100,8 +100,9 @@ class _QuickActionItem extends StatelessWidget {
             width: _iconSize,
             height: _iconSize,
             decoration: BoxDecoration(
-              color: AppColors.primaryLight,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.divider),
             ),
             child: Icon(
               icon,

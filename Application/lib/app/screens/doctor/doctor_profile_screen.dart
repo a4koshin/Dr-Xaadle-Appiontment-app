@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../services/upload_service.dart';
 import '../../state/auth_provider.dart';
@@ -49,6 +50,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   Future<void> _loadProfile() async {
     final doctorProvider = context.read<DoctorProvider>();
     await doctorProvider.loadProfile();
+    if (!mounted) {
+      return;
+    }
 
     final profile = doctorProvider.doctorUser?.doctorProfile;
     if (profile == null) {
@@ -58,8 +62,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     _bioController.text = profile.bio ?? '';
     _specializationController.text = profile.specialization;
     _feeController.text = profile.consultationFee.toStringAsFixed(0);
-    _avatarUrl = profile.avatarUrl;
-    setState(() {});
+    setState(() {
+      _avatarUrl = profile.avatarUrl;
+    });
   }
 
   Future<void> _pickAvatar() async {
@@ -81,19 +86,23 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     try {
       final uploadService = context.read<UploadService>();
       final url = await uploadService.uploadAvatar(image.path);
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _avatarUrl = url;
         _isUploadingAvatar = false;
       });
     } catch (error) {
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _isUploadingAvatar = false;
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Avatar upload failed: $error')),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Avatar upload failed: $error')),
+      );
     }
   }
 
@@ -222,6 +231,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 ),
               ],
               const SizedBox(height: 24),
+              _AcceptingStatusCard(
+                isAccepting:
+                    user?.doctorProfile?.isAcceptingConsultations ?? true,
+                isSaving: doctorProvider.isLoading,
+                onChanged: (value) async {
+                  await context
+                      .read<DoctorProvider>()
+                      .toggleAcceptingStatus(value);
+                },
+              ),
+              const SizedBox(height: 24),
               AppTextField(
                 controller: _specializationController,
                 label: 'Specialization',
@@ -243,17 +263,31 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               ),
               const SizedBox(height: 24),
               _MenuItem(
-                icon: Icons.calendar_month_outlined,
+                icon: AppIconly.calendar,
                 label: 'Schedule manager',
                 onTap: () {
                   AppRouter.goDoctorAvailability(context);
                 },
               ),
               _MenuItem(
-                icon: Icons.medical_services_outlined,
+                icon: AppIconly.category,
                 label: 'Services manager',
                 onTap: () {
                   AppRouter.goDoctorServices(context);
+                },
+              ),
+              _MenuItem(
+                icon: AppIconly.danger,
+                label: 'Reported reviews',
+                onTap: () {
+                  AppRouter.goDoctorReportedReviews(context);
+                },
+              ),
+              _MenuItem(
+                icon: AppIconly.notification,
+                label: 'Notification preferences',
+                onTap: () {
+                  AppRouter.goNotificationPreferences(context);
                 },
               ),
               const SizedBox(height: 24),
@@ -291,6 +325,69 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   }
 }
 
+class _AcceptingStatusCard extends StatelessWidget {
+  const _AcceptingStatusCard({
+    required this.isAccepting,
+    required this.isSaving,
+    required this.onChanged,
+  });
+
+  final bool isAccepting;
+  final bool isSaving;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: isAccepting ? AppColors.primary : AppColors.textMuted,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAccepting ? "You're online" : "You're offline",
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.secondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isAccepting
+                      ? 'Accepting consultations'
+                      : 'Not accepting new consultations',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: isAccepting,
+            onChanged: isSaving ? null : onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MenuItem extends StatelessWidget {
   const _MenuItem({
     required this.icon,
@@ -319,7 +416,7 @@ class _MenuItem extends StatelessWidget {
             Icon(icon, color: AppColors.primary),
             const SizedBox(width: 12),
             Expanded(child: Text(label, style: AppTextStyles.label)),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            const Icon(AppIconly.chevronRight, color: AppColors.textMuted),
           ],
         ),
       ),

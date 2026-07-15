@@ -115,19 +115,53 @@ class AppointmentProvider extends ChangeNotifier {
     }
   }
 
+  AppointmentModel? _cachedAppointment(String appointmentId) {
+    for (final appointment in appointments) {
+      if (appointment.id == appointmentId) {
+        return appointment;
+      }
+    }
+    return null;
+  }
+
   Future<bool> loadAppointmentById(String appointmentId) async {
     isLoading = true;
     errorMessage = null;
+
+    final cached = _cachedAppointment(appointmentId);
+    if (cached != null) {
+      currentAppointment = cached;
+    }
     notifyListeners();
 
     try {
       currentAppointment = await appointmentService.getAppointmentById(
         appointmentId,
       );
+      _replaceInList(currentAppointment!);
       isLoading = false;
       notifyListeners();
       return true;
     } catch (error) {
+      if (currentAppointment != null) {
+        isLoading = false;
+        notifyListeners();
+        return true;
+      }
+
+      try {
+        appointments = await appointmentService.getMyAppointments();
+        final fromList = _cachedAppointment(appointmentId);
+        if (fromList != null) {
+          currentAppointment = fromList;
+          isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      } catch (_) {
+        // Fall through to the original error message.
+      }
+
       isLoading = false;
       errorMessage = getProviderErrorMessage(error);
       notifyListeners();
