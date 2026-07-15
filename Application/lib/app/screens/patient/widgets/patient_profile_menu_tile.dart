@@ -4,6 +4,7 @@ import '../../../design/app_fonts.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientProfileMenuTile extends StatelessWidget {
   const PatientProfileMenuTile({
@@ -37,14 +38,20 @@ class PatientProfileMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final horizontalPadding = fullWidthDivider ? 20.w : 16.w;
+    final iconSize = minimal ? 20.sp : 40.w;
+    final iconGap = minimal ? 16.w : 14.w;
+    final dividerIndent =
+        fullWidthDivider ? 0.0 : horizontalPadding + iconSize + iconGap;
+
     return Column(
       children: [
         InkWell(
           onTap: isLoading ? null : onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: fullWidthDivider ? 20 : 0,
-              vertical: minimal ? 14 : 12,
+              horizontal: horizontalPadding,
+              vertical: minimal ? 14.h : 12.h,
             ),
             child: Row(
               children: [
@@ -52,23 +59,23 @@ class PatientProfileMenuTile extends StatelessWidget {
                   Icon(
                     icon,
                     color: AppColors.textSecondary,
-                    size: 20,
+                    size: 20.sp,
                   )
                 else
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 40.w,
+                    height: 40.w,
                     decoration: BoxDecoration(
                       color: iconBackgroundColor,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Icon(
                       icon,
                       color: iconColor,
-                      size: 20,
+                      size: 20.sp,
                     ),
                   ),
-                SizedBox(width: minimal ? 16 : 14),
+                SizedBox(width: iconGap),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,17 +84,17 @@ class PatientProfileMenuTile extends StatelessWidget {
                         title,
                         style: AppTextStyles.body.copyWith(
                           color: titleColor,
-                          fontSize: 15,
+                          fontSize: 15.sp,
                           fontWeight: AppFonts.light,
                         ),
                       ),
                       if (subtitle != null && subtitle!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+                        SizedBox(height: 2.h),
                         Text(
                           subtitle!,
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textMuted,
-                            fontSize: 12,
+                            fontSize: 12.sp,
                           ),
                         ),
                       ],
@@ -95,10 +102,10 @@ class PatientProfileMenuTile extends StatelessWidget {
                   ),
                 ),
                 if (isLoading)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
+                  SizedBox(
+                    width: 18.w,
+                    height: 18.w,
+                    child: const CircularProgressIndicator(
                       strokeWidth: 2.5,
                       color: AppColors.error,
                     ),
@@ -107,7 +114,7 @@ class PatientProfileMenuTile extends StatelessWidget {
                   Icon(
                     AppIconly.chevronRight,
                     color: AppColors.textMuted,
-                    size: minimal ? 16 : 18,
+                    size: minimal ? 16.sp : 18.sp,
                   ),
               ],
             ),
@@ -115,10 +122,10 @@ class PatientProfileMenuTile extends StatelessWidget {
         ),
         if (showDivider)
           Divider(
-            height: 1,
+            height: 1.h,
             thickness: 1,
-            indent: fullWidthDivider ? 0 : 70,
-            endIndent: fullWidthDivider ? 0 : 16,
+            indent: dividerIndent,
+            endIndent: fullWidthDivider ? 0 : 16.w,
             color: AppColors.border,
           ),
       ],
@@ -139,7 +146,7 @@ class PatientProfileMenuCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
