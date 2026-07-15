@@ -17,6 +17,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/booking_flow_header.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({
@@ -162,7 +163,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -172,44 +173,44 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           activeStep: 5,
                           totalSteps: 6,
                         ),
-                        const SizedBox(height: 20),
+                        SizedBox(height: 20.h),
                         _EvcSummaryCard(
                           amount: amount,
                           doctorName: doctorName,
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
                         Text(
                           'EVC Plus number',
                           style: AppTextStyles.label.copyWith(
                             color: AppColors.secondary,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10.h),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 4.h,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 AppIconly.phone,
-                                size: 18,
+                                size: 18.sp,
                                 color: AppColors.textMuted,
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10.w),
                               Text(
                                 '+252',
                                 style: AppTextStyles.label.copyWith(
                                   color: AppColors.textMuted,
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10.w),
                               Expanded(
                                 child: TextField(
                                   controller: _phoneController,
@@ -221,13 +222,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   style: AppTextStyles.label.copyWith(
                                     color: AppColors.secondary,
                                   ),
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     hintText: '618 555 0142',
                                     border: InputBorder.none,
                                     enabledBorder: InputBorder.none,
                                     focusedBorder: InputBorder.none,
                                     contentPadding: EdgeInsets.symmetric(
-                                      vertical: 14,
+                                      vertical: 14.h,
                                     ),
                                   ),
                                 ),
@@ -235,22 +236,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
                         Container(
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(14.w),
                           decoration: BoxDecoration(
                             color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
+                              Icon(
                                 AppIconly.info,
                                 color: AppColors.primary,
-                                size: 18,
+                                size: 18.sp,
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10.w),
                               Expanded(
                                 child: Text(
                                   "You'll receive a USSD prompt on your phone to confirm with your EVC Plus PIN.",
@@ -264,7 +265,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           ),
                         ),
                         if (paymentProvider.errorMessage != null) ...[
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16.h),
                           AppErrorBox(message: paymentProvider.errorMessage!),
                         ],
                       ],
@@ -272,7 +273,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 8.h),
                   child: AppButton(
                     label: 'Send payment request',
                     icon: AppIconly.wallet,
@@ -282,7 +283,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: EdgeInsets.only(bottom: 12.h),
                   child: TextButton(
                     onPressed: paymentProvider.isLoading
                         ? null
@@ -316,10 +317,10 @@ class _EvcSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
         color: AppColors.secondary,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,19 +328,19 @@ class _EvcSummaryCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
-                padding: const EdgeInsets.all(6),
+                width: 44.w,
+                height: 44.h,
+                padding: EdgeInsets.all(6.w),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Image.asset(
                   'assets/images/EvcPlus.png',
                   fit: BoxFit.contain,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,10 +349,10 @@ class _EvcSummaryCard extends StatelessWidget {
                       'EVC Plus',
                       style: AppTextStyles.label.copyWith(
                         color: AppColors.textOnSecondary,
-                        fontSize: 16,
+                        fontSize: 16.sp,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       'Hormuud • Mobile money',
                       style: AppTextStyles.caption.copyWith(
@@ -363,22 +364,22 @@ class _EvcSummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20.h),
           Text(
             'Amount to pay',
             style: AppTextStyles.caption.copyWith(
               color: AppColors.heroMuted,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4.h),
           Text(
             formatMoneyFixed(amount),
             style: AppTextStyles.heading2.copyWith(
               color: AppColors.textOnSecondary,
-              fontSize: 32,
+              fontSize: 32.sp,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           Text(
             'Video consultation • $doctorName',
             style: AppTextStyles.caption.copyWith(
