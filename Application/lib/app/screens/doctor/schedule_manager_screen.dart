@@ -10,6 +10,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import 'doctor_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ScheduleManagerScreen extends StatefulWidget {
   const ScheduleManagerScreen({super.key});
@@ -139,11 +140,11 @@ class _ScheduleManagerScreenState extends State<ScheduleManagerScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(20.w),
                   children: [
                     if (doctorProvider.errorMessage != null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
+                        padding: EdgeInsets.only(bottom: 16.h),
                         child: AppErrorBox(
                           message: doctorProvider.errorMessage!,
                         ),
@@ -152,14 +153,14 @@ class _ScheduleManagerScreenState extends State<ScheduleManagerScreen> {
                       'Set your available days and hours',
                       style: AppTextStyles.bodySmall,
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     ..._days.map((daySchedule) {
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(14),
+                        margin: EdgeInsets.only(bottom: 12.h),
+                        padding: EdgeInsets.all(14.w),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12.r),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
@@ -188,7 +189,7 @@ class _ScheduleManagerScreenState extends State<ScheduleManagerScreen> {
                               ],
                             ),
                             if (daySchedule.isActive) ...[
-                              const SizedBox(height: 10),
+                              SizedBox(height: 10.h),
                               Row(
                                 children: [
                                   Expanded(
@@ -201,7 +202,7 @@ class _ScheduleManagerScreenState extends State<ScheduleManagerScreen> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
+                                  SizedBox(width: 10.w),
                                   Expanded(
                                     child: OutlinedButton(
                                       onPressed: () {
@@ -214,14 +215,14 @@ class _ScheduleManagerScreenState extends State<ScheduleManagerScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              SizedBox(height: 10.h),
                               Row(
                                 children: [
                                   Text(
                                     'Slot length (min)',
                                     style: AppTextStyles.bodySmall,
                                   ),
-                                  const SizedBox(width: 12),
+                                  SizedBox(width: 12.w),
                                   DropdownButton<int>(
                                     value: daySchedule.slotMinutes,
                                     items: const [15, 20, 30, 45, 60]
@@ -251,7 +252,7 @@ class _ScheduleManagerScreenState extends State<ScheduleManagerScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(20.w),
                 child: AppButton(
                   label: 'Save schedule',
                   isLoading: doctorProvider.isLoading,
