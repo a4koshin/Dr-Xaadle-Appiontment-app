@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../state/doctor_provider.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Default local photo when the doctor has no uploaded avatar yet.
 const String kDefaultDoctorAvatarAsset = 'assets/images/dr_xaadle_avatar.jpeg';
@@ -62,7 +63,7 @@ class DoctorAvatar extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: AppColors.surface,
-                    width: 2,
+                    width: 2.w,
                   ),
                 ),
               ),
