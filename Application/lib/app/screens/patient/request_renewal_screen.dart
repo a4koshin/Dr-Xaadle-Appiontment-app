@@ -9,6 +9,7 @@ import '../../state/renewal_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class RequestRenewalScreen extends StatefulWidget {
   const RequestRenewalScreen({super.key, required this.prescriptionId});
@@ -85,25 +86,25 @@ class _RequestRenewalScreenState extends State<RequestRenewalScreen> {
       appBar: AppBar(title: const Text('Request renewal')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (prescription != null) ...[
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16.w),
                   decoration: BoxDecoration(
                     color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(14.r),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         AppIconly.prescription,
                         color: AppColors.primary,
-                        size: 20,
+                        size: 20.sp,
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10.w),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +115,7 @@ class _RequestRenewalScreenState extends State<RequestRenewalScreen> {
                                 color: AppColors.secondary,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            SizedBox(height: 2.h),
                             Text(
                               prescription.medications
                                   .map((m) => '${m.name} ${m.dosage}')
@@ -129,7 +130,7 @@ class _RequestRenewalScreenState extends State<RequestRenewalScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20.h),
               ],
               Text(
                 'Tell the doctor why you need this prescription renewed. They will review your request and issue a new prescription if approved.',
@@ -138,28 +139,28 @@ class _RequestRenewalScreenState extends State<RequestRenewalScreen> {
                   height: 1.45,
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               AppTextField(
                 controller: _symptomsController,
                 label: 'Current symptoms',
                 hint: 'How are you feeling now?',
                 maxLines: 3,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               AppTextField(
                 controller: _notesController,
                 label: 'Additional notes (optional)',
                 hint: 'Anything else the doctor should know',
                 maxLines: 3,
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               Consumer<RenewalProvider>(
                 builder: (context, renewalProvider, child) {
                   if (renewalProvider.errorMessage == null) {
                     return const SizedBox.shrink();
                   }
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(message: renewalProvider.errorMessage!),
                   );
                 },
