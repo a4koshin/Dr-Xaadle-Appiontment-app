@@ -170,21 +170,58 @@ bool canChatOnAppointment(AppointmentModel appointment) {
 }
 
 /// Merges API conversations with chat-eligible appointments from the local list.
+/// Keeps one WhatsApp-style thread per patient (patient ↔ doctor).
 List<ChatConversationModel> mergeChatConversations({
   required List<ChatConversationModel> fromApi,
   required List<AppointmentModel> appointments,
 }) {
-  final merged = <String, ChatConversationModel>{
-    for (final conversation in fromApi) conversation.appointmentId: conversation,
-  };
+  final merged = <String, ChatConversationModel>{};
+
+  void upsert(ChatConversationModel conversation) {
+    final key = conversation.patientId;
+    final existing = merged[key];
+    if (existing == null) {
+      merged[key] = conversation;
+      return;
+    }
+
+    final existingTime = existing.lastMessageAt ?? existing.scheduledAt;
+    final incomingTime =
+        conversation.lastMessageAt ?? conversation.scheduledAt;
+
+    if (incomingTime.isAfter(existingTime)) {
+      merged[key] = ChatConversationModel(
+        appointmentId: conversation.lastMessageAt != null
+            ? conversation.appointmentId
+            : existing.appointmentId,
+        scheduledAt: conversation.scheduledAt.isAfter(existing.scheduledAt)
+            ? conversation.scheduledAt
+            : existing.scheduledAt,
+        patientId: conversation.patientId,
+        patientName: conversation.patientName.isNotEmpty
+            ? conversation.patientName
+            : existing.patientName,
+        lastMessage: conversation.lastMessage ?? existing.lastMessage,
+        lastMessageAt: conversation.lastMessageAt ?? existing.lastMessageAt,
+      );
+      return;
+    }
+
+    if (existing.lastMessage == null && conversation.lastMessage != null) {
+      merged[key] = conversation;
+    }
+  }
+
+  for (final conversation in fromApi) {
+    upsert(conversation);
+  }
 
   for (final appointment in appointments) {
     if (!canChatOnAppointment(appointment)) {
       continue;
     }
-    merged.putIfAbsent(
-      appointment.id,
-      () => ChatConversationModel(
+    upsert(
+      ChatConversationModel(
         appointmentId: appointment.id,
         scheduledAt: appointment.scheduledAt,
         patientId: appointment.patientId,
