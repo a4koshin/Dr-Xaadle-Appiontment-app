@@ -11,6 +11,7 @@ import 'widgets/auth_split_scaffold.dart';
 import 'widgets/google_auth_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -74,12 +75,12 @@ class _LoginScreenState extends State<LoginScreen> {
               hintText: l10n.phoneNumberHint,
               invalidMessage: l10n.invalidPhoneNumber,
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 if (authProvider.errorMessage != null) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: authProvider.errorMessage!,
                       onDismiss: authProvider.clearError,
@@ -98,9 +99,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 );
               },
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             AuthDivider(text: l10n.or),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 final isBusy =
