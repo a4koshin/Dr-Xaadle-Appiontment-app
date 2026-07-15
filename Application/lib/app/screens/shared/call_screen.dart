@@ -18,6 +18,7 @@ import '../../widgets/app_error_box.dart';
 import '../../../router/app_router.dart';
 import '../patient/widgets/chat_avatar.dart';
 import '../patient/widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Full-screen Agora video call used by patients and doctors.
 class CallScreen extends StatefulWidget {
@@ -369,12 +370,12 @@ class _CallScreenState extends State<CallScreen> {
 
           if (callProvider.isLoading && _engine == null) {
             return _CallBackground(
-              child: const Center(
+              child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CircularProgressIndicator(color: AppColors.primary),
-                    SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     Text(
                       'Connecting to call...',
                       style: TextStyle(color: AppColors.textOnPrimary),
@@ -431,19 +432,19 @@ class _CallScreenState extends State<CallScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
-                                  width: 8,
-                                  height: 8,
+                                  width: 8.w,
+                                  height: 8.h,
                                   decoration: const BoxDecoration(
                                     color: AppColors.primary,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                SizedBox(width: 8.w),
                                 Text(
                                   _formatDuration(_callDuration),
                                   style: AppTextStyles.label.copyWith(
                                     color: AppColors.textOnPrimary,
-                                    fontSize: 13,
+                                    fontSize: 13.sp,
                                   ),
                                 ),
                               ],
@@ -454,17 +455,17 @@ class _CallScreenState extends State<CallScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   AppIconly.shield,
                                   color: AppColors.primary,
-                                  size: 14,
+                                  size: 14.sp,
                                 ),
-                                const SizedBox(width: 6),
+                                SizedBox(width: 6.w),
                                 Text(
                                   'Encrypted',
                                   style: AppTextStyles.caption.copyWith(
                                     color: AppColors.textOnPrimary,
-                                    fontSize: 12,
+                                    fontSize: 12.sp,
                                   ),
                                 ),
                               ],
@@ -544,10 +545,10 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
       ),
       child: child,
     );
@@ -568,10 +569,10 @@ class _LocalPipView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 104,
-      height: 140,
+      width: 104.w,
+      height: 140.h,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(18.r),
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -608,7 +609,7 @@ class _LocalPipView extends StatelessWidget {
                   initials,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.textOnPrimary,
-                    fontSize: 18,
+                    fontSize: 18.sp,
                   ),
                 ),
               ),
@@ -620,7 +621,7 @@ class _LocalPipView extends StatelessWidget {
               'You',
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.textOnPrimary,
-                fontSize: 12,
+                fontSize: 12.sp,
               ),
             ),
           ),
@@ -643,23 +644,23 @@ class _RemoteParticipantView extends StatelessWidget {
         DoctorAvatar(
           name: participant.name,
           imageUrl: participant.avatarUrl,
-          size: 112,
+          size: 112.sp,
           backgroundColor: participant.avatarColor,
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 18.h),
         Text(
           participant.name,
           style: AppTextStyles.heading3.copyWith(
             color: AppColors.textOnPrimary,
-            fontSize: 22,
+            fontSize: 22.sp,
           ),
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6.h),
         Text(
           participant.subtitle,
           style: AppTextStyles.body.copyWith(
             color: AppColors.textOnPrimary.withValues(alpha: 0.55),
-            fontSize: 15,
+            fontSize: 15.sp,
           ),
         ),
       ],
@@ -675,17 +676,17 @@ class _TranscriptionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(24.r),
       ),
       child: Text(
         '“$text”',
         textAlign: TextAlign.center,
         style: AppTextStyles.body.copyWith(
           color: AppColors.textOnPrimary.withValues(alpha: 0.92),
-          fontSize: 14,
+          fontSize: 14.sp,
           height: 1.4,
         ),
       ),
@@ -717,7 +718,7 @@ class _CallControlsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: EdgeInsets.symmetric(horizontal: 28.w),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -766,12 +767,12 @@ class _ControlCircle extends StatelessWidget {
         onTap: onPressed,
         customBorder: const CircleBorder(),
         child: SizedBox(
-          width: 52,
-          height: 52,
+          width: 52.w,
+          height: 52.h,
           child: Icon(
             icon,
             color: AppColors.textOnPrimary,
-            size: 22,
+            size: 22.sp,
           ),
         ),
       ),
@@ -803,13 +804,13 @@ class _EndCallButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           customBorder: const CircleBorder(),
-          child: const SizedBox(
-            width: 58,
-            height: 58,
+          child: SizedBox(
+            width: 58.w,
+            height: 58.h,
             child: Icon(
               Icons.call_end_rounded,
               color: AppColors.textOnPrimary,
-              size: 26,
+              size: 26.sp,
             ),
           ),
         ),
@@ -850,13 +851,13 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24.w),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           AppErrorBox(message: message),
           if (onRetry != null) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -866,7 +867,7 @@ class _ErrorView extends StatelessWidget {
                   foregroundColor: AppColors.textOnPrimary,
                   minimumSize: const Size(0, 48),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
                 child: const Text('Try again'),
@@ -874,7 +875,7 @@ class _ErrorView extends StatelessWidget {
             ),
           ],
           if (onOpenSettings != null) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
@@ -886,14 +887,14 @@ class _ErrorView extends StatelessWidget {
                   ),
                   minimumSize: const Size(0, 48),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
                 child: const Text('Open Settings'),
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: 12.h),
           TextButton(
             onPressed: onBack,
             child: Text(
