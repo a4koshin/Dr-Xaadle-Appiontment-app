@@ -12,6 +12,7 @@ import 'widgets/auth_pill_button.dart';
 import 'widgets/auth_pill_text_field.dart';
 import 'widgets/auth_split_scaffold.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const _genderOptions = ['Male', 'Female', 'Other'];
 
@@ -115,9 +116,9 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                 return null;
               },
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14.h),
             Text('Gender', style: AppTextStyles.label),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Row(
               children: _genderOptions.map((option) {
                 final isSelected = _gender == option;
@@ -133,13 +134,13 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                       margin: EdgeInsets.only(
                         right: option == _genderOptions.last ? 0 : 8,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.primary
                             : AppColors.fieldFill,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(10.r),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.primary
@@ -149,7 +150,7 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                       child: Text(
                         option,
                         style: AppTextStyles.label.copyWith(
-                          fontSize: 13,
+                          fontSize: 13.sp,
                           color: isSelected
                               ? AppColors.textOnPrimary
                               : AppColors.textSecondary,
@@ -161,16 +162,16 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
               }).toList(),
             ),
             if (_genderError != null) ...[
-              const SizedBox(height: 6),
+              SizedBox(height: 6.h),
               Text(
                 _genderError!,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.error,
-                  fontSize: 12,
+                  fontSize: 12.sp,
                 ),
               ),
             ],
-            const SizedBox(height: 14),
+            SizedBox(height: 14.h),
             AuthPillTextField(
               controller: _emailController,
               hint: 'Email',
@@ -188,7 +189,7 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                 return null;
               },
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14.h),
             AuthPillTextField(
               controller: _passwordController,
               hint: 'Password',
@@ -209,7 +210,7 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                 return null;
               },
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14.h),
             AuthPillTextField(
               controller: _confirmPasswordController,
               hint: 'Confirm password',
@@ -225,12 +226,12 @@ class _CompleteRegistrationScreenState extends State<CompleteRegistrationScreen>
                 return null;
               },
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Consumer<AuthProvider>(
               builder: (context, authProvider, child) {
                 if (authProvider.errorMessage != null) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(
                       message: authProvider.errorMessage!,
                       onDismiss: authProvider.clearError,
