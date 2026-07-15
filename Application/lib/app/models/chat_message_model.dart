@@ -7,6 +7,7 @@ class ChatMessageModel {
     required this.senderId,
     required this.message,
     required this.createdAt,
+    this.patientId,
   });
 
   final String id;
@@ -14,6 +15,7 @@ class ChatMessageModel {
   final String senderId;
   final String message;
   final DateTime createdAt;
+  final String? patientId;
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
     return ChatMessageModel(
@@ -22,6 +24,7 @@ class ChatMessageModel {
       senderId: json['senderId'] as String,
       message: json['message'] as String,
       createdAt: parseDateTime(json['createdAt']),
+      patientId: json['patientId'] as String?,
     );
   }
 }
