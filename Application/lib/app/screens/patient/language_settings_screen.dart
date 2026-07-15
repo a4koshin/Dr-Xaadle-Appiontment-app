@@ -6,6 +6,7 @@ import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/locale_provider.dart';
 import '../../../l10n/app_localizations.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class LanguageSettingsScreen extends StatelessWidget {
   const LanguageSettingsScreen({super.key});
@@ -26,14 +27,14 @@ class LanguageSettingsScreen extends StatelessWidget {
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(title: Text(l10n.languageSettingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         children: [
           _LanguageTile(
             label: l10n.english,
             isSelected: currentLocale.languageCode == 'en',
             onTap: () => _selectLocale(context, const Locale('en')),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.h),
           _LanguageTile(
             label: l10n.somali,
             isSelected: currentLocale.languageCode == 'so',
@@ -61,10 +62,10 @@ class _LanguageTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: isSelected ? AppColors.primary : AppColors.border,
           ),
@@ -79,7 +80,7 @@ class _LanguageTile extends StatelessWidget {
             ),
             Icon(
               isSelected ? AppIconly.radioOn : AppIconly.radioOff,
-              size: 22,
+              size: 22.sp,
               color: isSelected ? AppColors.primary : AppColors.border,
             ),
           ],
