@@ -8,6 +8,7 @@ import '../../state/review_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class WriteReviewScreen extends StatefulWidget {
   const WriteReviewScreen({
@@ -61,12 +62,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('How was your visit?', style: AppTextStyles.heading3),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(5, (index) {
@@ -82,12 +83,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                           ? AppIconly.starBold
                           : AppIconly.star,
                       color: AppColors.warning,
-                      size: 36,
+                      size: 36.sp,
                     ),
                   );
                 }),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               AppTextField(
                 controller: _commentController,
                 label: 'Comment (optional)',
@@ -95,12 +96,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 maxLines: 4,
                 textInputAction: TextInputAction.done,
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               Consumer<ReviewProvider>(
                 builder: (context, reviewProvider, child) {
                   if (reviewProvider.errorMessage != null) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: EdgeInsets.only(bottom: 16.h),
                       child: AppErrorBox(
                         message: reviewProvider.errorMessage!,
                         onDismiss: reviewProvider.clearError,
