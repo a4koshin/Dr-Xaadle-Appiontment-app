@@ -32,9 +32,14 @@ export const initChatSocket = (io: Server): void => {
         }
 
         try {
-          await chatService.assertChatAccess(appointmentId, userId, role);
-          const room = `appointment:${appointmentId}`;
+          const appointment = await chatService.assertChatAccess(
+            appointmentId,
+            userId,
+            role,
+          );
+          const room = chatService.patientRoom(appointment.patientId);
           socket.join(room);
+          socket.data.activePatientId = appointment.patientId;
           console.log(`[Chat] ${socket.id} joined ${room}`);
         } catch (error: any) {
           socket.emit("chat-error", {
@@ -47,13 +52,38 @@ export const initChatSocket = (io: Server): void => {
 
     socket.on(
       "leave-chat",
-      ({ appointmentId }: { appointmentId?: string }) => {
-        if (!appointmentId) {
+      async ({ appointmentId }: { appointmentId?: string }) => {
+        const userId = socket.data.userId as string | undefined;
+        const role = socket.data.role as string | undefined;
+        const activePatientId = socket.data.activePatientId as
+          | string
+          | undefined;
+
+        if (activePatientId) {
+          socket.leave(chatService.patientRoom(activePatientId));
+          socket.data.activePatientId = undefined;
+          console.log(
+            `[Chat] ${socket.id} left ${chatService.patientRoom(activePatientId)}`,
+          );
           return;
         }
-        const room = `appointment:${appointmentId}`;
-        socket.leave(room);
-        console.log(`[Chat] ${socket.id} left ${room}`);
+
+        if (!userId || !role || !appointmentId) {
+          return;
+        }
+
+        try {
+          const appointment = await chatService.assertChatAccess(
+            appointmentId,
+            userId,
+            role,
+          );
+          const room = chatService.patientRoom(appointment.patientId);
+          socket.leave(room);
+          console.log(`[Chat] ${socket.id} left ${room}`);
+        } catch {
+          // Ignore leave errors for closed appointments.
+        }
       },
     );
 
@@ -74,6 +104,11 @@ export const initChatSocket = (io: Server): void => {
         }
 
         try {
+          const appointment = await chatService.assertChatAccess(
+            appointmentId,
+            userId,
+            role,
+          );
           const saved = await chatService.createMessage(
             appointmentId,
             userId,
@@ -81,7 +116,9 @@ export const initChatSocket = (io: Server): void => {
             message,
           );
 
-          chat.to(`appointment:${appointmentId}`).emit("new-message", saved);
+          chat
+            .to(chatService.patientRoom(appointment.patientId))
+            .emit("new-message", saved);
         } catch (error: any) {
           socket.emit("chat-error", {
             appointmentId,
