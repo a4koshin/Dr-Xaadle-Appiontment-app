@@ -16,6 +16,7 @@ import '../../widgets/logout_button.dart';
 import '../../widgets/delete_account_helper.dart';
 import '../patient/widgets/patient_profile_menu_tile.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
   const DoctorProfileScreen({super.key});
@@ -159,11 +160,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           final user = doctorProvider.doctorUser;
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 120.h),
             children: [
               if (doctorProvider.errorMessage != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: EdgeInsets.only(bottom: 16.h),
                   child: AppErrorBox(message: doctorProvider.errorMessage!),
                 ),
               Center(
@@ -172,21 +173,21 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   child: Stack(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(60),
+                        borderRadius: BorderRadius.circular(60.r),
                         child: _avatarUrl != null && _avatarUrl!.isNotEmpty
                             ? AppNetworkImage(
                                 imageUrl: _avatarUrl!,
-                                width: 120,
-                                height: 120,
+                                width: 120.w,
+                                height: 120.h,
                                 fit: BoxFit.cover,
                               )
                             : Container(
-                                width: 120,
-                                height: 120,
+                                width: 120.w,
+                                height: 120.h,
                                 color: AppColors.fieldFill,
-                                child: const Icon(
+                                child: Icon(
                                   Icons.person_rounded,
-                                  size: 56,
+                                  size: 56.sp,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -198,17 +199,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           radius: 18,
                           backgroundColor: AppColors.primary,
                           child: _isUploadingAvatar
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
+                              ? SizedBox(
+                                  width: 16.w,
+                                  height: 16.h,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     color: AppColors.textOnPrimary,
                                   ),
                                 )
-                              : const Icon(
+                              : Icon(
                                   Icons.camera_alt_rounded,
-                                  size: 18,
+                                  size: 18.sp,
                                   color: AppColors.textOnPrimary,
                                 ),
                         ),
@@ -217,7 +218,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Center(
                 child: Text(
                   'Tap to upload avatar',
@@ -225,12 +226,12 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 ),
               ),
               if (user != null) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 Center(
                   child: Text(user.fullName, style: AppTextStyles.heading3),
                 ),
               ],
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               _AcceptingStatusCard(
                 isAccepting:
                     user?.doctorProfile?.isAcceptingConsultations ?? true,
@@ -241,27 +242,27 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       .toggleAcceptingStatus(value);
                 },
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               AppTextField(
                 controller: _specializationController,
                 label: 'Specialization',
                 hint: 'e.g. Internal Medicine',
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               AppTextField(
                 controller: _feeController,
                 label: 'Consultation fee',
                 hint: 'e.g. 25',
                 keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               AppTextField(
                 controller: _bioController,
                 label: 'Bio',
                 hint: 'Tell patients about yourself',
                 maxLines: 4,
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               _MenuItem(
                 icon: AppIconly.calendar,
                 label: 'Schedule manager',
@@ -290,13 +291,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   AppRouter.goNotificationPreferences(context);
                 },
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               AppButton(
                 label: 'Save profile',
                 isLoading: doctorProvider.isLoading,
                 onPressed: doctorProvider.isLoading ? null : _saveProfile,
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: 28.h),
               PatientProfileMenuTile(
                 icon: Icons.delete_outline_rounded,
                 title: 'Delete account',
@@ -308,7 +309,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 showDivider: false,
                 onTap: () => DeleteAccountHelper.run(context),
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: 28.h),
               Consumer<AuthProvider>(
                 builder: (context, authProvider, child) {
                   return LogoutButton(
@@ -339,23 +340,23 @@ class _AcceptingStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.divider),
       ),
       child: Row(
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: 8.w,
+            height: 8.h,
             decoration: BoxDecoration(
               color: isAccepting ? AppColors.primary : AppColors.textMuted,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,7 +367,7 @@ class _AcceptingStatusCard extends StatelessWidget {
                     color: AppColors.secondary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.h),
                 Text(
                   isAccepting
                       ? 'Accepting consultations'
@@ -404,17 +405,17 @@ class _MenuItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        margin: EdgeInsets.only(bottom: 10.h),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             Icon(icon, color: AppColors.primary),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(child: Text(label, style: AppTextStyles.label)),
             const Icon(AppIconly.chevronRight, color: AppColors.textMuted),
           ],
