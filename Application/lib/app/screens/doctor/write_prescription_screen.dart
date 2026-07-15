@@ -8,6 +8,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_text_field.dart';
 import '../../../router/app_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class WritePrescriptionScreen extends StatefulWidget {
   const WritePrescriptionScreen({
@@ -104,7 +105,7 @@ class _WritePrescriptionScreenState extends State<WritePrescriptionScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -114,52 +115,52 @@ class _WritePrescriptionScreenState extends State<WritePrescriptionScreen> {
                 hint: 'Enter diagnosis',
                 maxLines: 2,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               AppTextField(
                 controller: _instructionsController,
                 label: 'Instructions (optional)',
                 hint: 'General instructions for the patient',
                 maxLines: 3,
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
               Text('Add medication', style: AppTextStyles.heading4),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               AppTextField(
                 controller: _nameController,
                 label: 'Medication name',
                 hint: 'e.g. Amoxicillin',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               AppTextField(
                 controller: _dosageController,
                 label: 'Dosage',
                 hint: 'e.g. 500mg',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               AppTextField(
                 controller: _frequencyController,
                 label: 'Frequency',
                 hint: 'e.g. Twice daily',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               AppTextField(
                 controller: _durationController,
                 label: 'Duration',
                 hint: 'e.g. 7 days',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               AppTextField(
                 controller: _notesController,
                 label: 'Notes (optional)',
                 hint: 'Take after meals',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               AppButton(
                 label: 'Add medication',
                 variant: AppButtonVariant.outline,
                 onPressed: _addMedication,
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               Consumer<PrescriptionProvider>(
                 builder: (context, prescriptionProvider, child) {
                   if (prescriptionProvider.draftMedications.isEmpty) {
@@ -176,11 +177,11 @@ class _WritePrescriptionScreenState extends State<WritePrescriptionScreen> {
                         final med =
                             prescriptionProvider.draftMedications[index];
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(12),
+                          margin: EdgeInsets.only(bottom: 8.h),
+                          padding: EdgeInsets.all(12.w),
                           decoration: BoxDecoration(
                             color: AppColors.fieldFill,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(10.r),
                           ),
                           child: Row(
                             children: [
@@ -206,12 +207,12 @@ class _WritePrescriptionScreenState extends State<WritePrescriptionScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               Consumer<PrescriptionProvider>(
                 builder: (context, prescriptionProvider, child) {
                   if (prescriptionProvider.errorMessage != null) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: EdgeInsets.only(bottom: 16.h),
                       child: AppErrorBox(
                         message: prescriptionProvider.errorMessage!,
                       ),
