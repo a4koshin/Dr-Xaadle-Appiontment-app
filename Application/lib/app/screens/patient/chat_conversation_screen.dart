@@ -13,6 +13,7 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'widgets/doctor_avatar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ChatConversationScreen extends StatefulWidget {
   const ChatConversationScreen({
@@ -146,7 +147,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             children: [
               if (chatProvider.errorMessage != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 0.h),
                   child: AppErrorBox(message: chatProvider.errorMessage!),
                 ),
               Expanded(
@@ -159,17 +160,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       )
                     : ListView(
                         controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 16.h),
                         children: [
                           const Center(child: _TodayBadge()),
-                          const SizedBox(height: 20),
+                          SizedBox(height: 20.h),
                           for (final message in messages) ...[
                             _MessageBubble(
                               text: message.message,
                               time: _formatTime(message.createdAt),
                               isOutgoing: message.senderId == currentUserId,
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16.h),
                           ],
                         ],
                       ),
@@ -219,10 +220,10 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           DoctorAvatar(
             name: title,
             imageUrl: avatarUrl,
-            size: 40,
+            size: 40.sp,
             showOnline: true,
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,26 +232,26 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                   title,
                   style: AppTextStyles.label.copyWith(
                     color: AppColors.secondary,
-                    fontSize: 15,
+                    fontSize: 15.sp,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.h),
                 Row(
                   children: [
                     Container(
-                      width: 6,
-                      height: 6,
+                      width: 6.w,
+                      height: 6.h,
                       decoration: const BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 5),
+                    SizedBox(width: 5.w),
                     Text(
                       'Online',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.primary,
-                        fontSize: 12,
+                        fontSize: 12.sp,
                       ),
                     ),
                   ],
@@ -267,7 +268,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           iconColor: AppColors.primaryDark,
           onPressed: onVideoCall,
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12.w),
       ],
     );
   }
@@ -290,14 +291,14 @@ class _HeaderActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: backgroundColor,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, color: iconColor, size: 20),
+          width: 40.w,
+          height: 40.h,
+          child: Icon(icon, color: iconColor, size: 20.sp),
         ),
       ),
     );
@@ -310,16 +311,16 @@ class _TodayBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
       decoration: BoxDecoration(
         color: AppColors.border,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
       ),
       child: Text(
         'Today',
         style: AppTextStyles.caption.copyWith(
           color: AppColors.textSecondary,
-          fontSize: 12,
+          fontSize: 12.sp,
         ),
       ),
     );
@@ -353,12 +354,12 @@ class _MessageBubble extends StatelessWidget {
               isOutgoing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: isOutgoing ? AppColors.primary : AppColors.surface,
+                color: isOutgoing ? AppColors.primary : AppColors.primaryLight,
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
+                  topLeft: Radius.circular(16.r),
+                  topRight: Radius.circular(16.r),
                   bottomLeft: Radius.circular(isOutgoing ? 16 : 4),
                   bottomRight: Radius.circular(isOutgoing ? 4 : 16),
                 ),
@@ -369,17 +370,17 @@ class _MessageBubble extends StatelessWidget {
                   color: isOutgoing
                       ? AppColors.textOnPrimary
                       : AppColors.secondary,
-                  fontSize: 14,
+                  fontSize: 14.sp,
                   height: 1.45,
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4.h),
             Text(
               time,
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.textMuted,
-                fontSize: 11,
+                fontSize: 11.sp,
               ),
             ),
           ],
@@ -402,15 +403,11 @@ class _ChatInputBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.surface,
-      padding: EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        10 + MediaQuery.paddingOf(context).bottom,
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10 + MediaQuery.paddingOf(context).bottom,
       ),
       child: Row(
         children: [
-          const SizedBox(width: 10),
+          SizedBox(width: 10.w),
           Expanded(
             child: TextField(
               controller: controller,
@@ -418,49 +415,49 @@ class _ChatInputBar extends StatelessWidget {
               onSubmitted: (_) => onSend(),
               style: AppTextStyles.body.copyWith(
                 color: AppColors.secondary,
-                fontSize: 14,
+                fontSize: 14.sp,
               ),
               decoration: InputDecoration(
                 hintText: 'Type a message...',
                 hintStyle: AppTextStyles.body.copyWith(
                   color: AppColors.textMuted,
-                  fontSize: 14,
+                  fontSize: 14.sp,
                 ),
                 filled: true,
                 fillColor: AppColors.fieldFill,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 12.h,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(24.r),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(24.r),
                   borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(24.r),
                   borderSide: BorderSide.none,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10.w),
           Material(
             color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
             child: InkWell(
               onTap: onSend,
-              borderRadius: BorderRadius.circular(12),
-              child: const SizedBox(
-                width: 40,
-                height: 40,
+              borderRadius: BorderRadius.circular(12.r),
+              child: SizedBox(
+                width: 40.w,
+                height: 40.h,
                 child: Icon(
                   Icons.send_rounded,
                   color: AppColors.primary,
-                  size: 20,
+                  size: 20.sp,
                 ),
               ),
             ),
