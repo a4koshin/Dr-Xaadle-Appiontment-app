@@ -7,6 +7,7 @@ import '../../state/review_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../patient/patient_formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class DoctorReportedReviewsScreen extends StatefulWidget {
   const DoctorReportedReviewsScreen({super.key});
@@ -43,16 +44,16 @@ class _DoctorReportedReviewsScreenState extends State<DoctorReportedReviewsScree
             onRefresh: () => provider.loadReportedReviews(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20.w),
               children: [
                 if (provider.errorMessage != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(bottom: 16.h),
                     child: AppErrorBox(message: provider.errorMessage!),
                   ),
                 if (reports.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 80),
+                    padding: EdgeInsets.symmetric(vertical: 80.h),
                     child: Center(
                       child: Text(
                         'No reported reviews.',
@@ -64,12 +65,12 @@ class _DoctorReportedReviewsScreenState extends State<DoctorReportedReviewsScree
                   ...reports.map((report) {
                     final review = report.review;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: EdgeInsets.only(bottom: 12.h),
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16.w),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12.r),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
@@ -83,7 +84,7 @@ class _DoctorReportedReviewsScreenState extends State<DoctorReportedReviewsScree
                                     index < review.rating
                                         ? Icons.star_rounded
                                         : Icons.star_outline_rounded,
-                                    size: 18,
+                                    size: 18.sp,
                                     color: AppColors.warning,
                                   ),
                                 ),
@@ -96,16 +97,16 @@ class _DoctorReportedReviewsScreenState extends State<DoctorReportedReviewsScree
                             ),
                             if (review.comment != null &&
                                 review.comment!.isNotEmpty) ...[
-                              const SizedBox(height: 10),
+                              SizedBox(height: 10.h),
                               Text(review.comment!, style: AppTextStyles.body),
                             ],
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12.h),
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.all(12),
+                              padding: EdgeInsets.all(12.w),
                               decoration: BoxDecoration(
                                 color: AppColors.warningLight,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,12 +117,12 @@ class _DoctorReportedReviewsScreenState extends State<DoctorReportedReviewsScree
                                       color: AppColors.warning,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  SizedBox(height: 4.h),
                                   Text(report.reason, style: AppTextStyles.body),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8.h),
                             Text(
                               'Reported ${formatShortDate(report.reportedAt)}'
                               '${report.reporterName != null ? ' by ${report.reporterName}' : ''}',
