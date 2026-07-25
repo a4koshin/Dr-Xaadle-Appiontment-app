@@ -88,12 +88,13 @@ class DoctorHomeHeader extends StatelessWidget {
         ),
         Material(
           color: AppColors.surface,
-          shape: CircleBorder(
-            side: BorderSide(color: AppColors.divider),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.r),
+            side: const BorderSide(color: AppColors.border),
           ),
           child: InkWell(
             onTap: onNotificationTap,
-            customBorder: const CircleBorder(),
+            borderRadius: BorderRadius.circular(12.r),
             child: SizedBox(
               width: 44.w,
               height: 44.h,
