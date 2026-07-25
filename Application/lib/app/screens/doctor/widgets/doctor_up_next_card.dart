@@ -37,34 +37,37 @@ class DoctorUpNextCard extends StatelessWidget {
 
   bool get _isPaid => appointment.payment?.status == PaymentStatus.success;
 
-  String get _statusLabel {
-    return appointment.status == AppointmentStatus.pending
-        ? 'Waiting'
-        : 'Confirmed';
-  }
-
   bool get _isWaiting => appointment.status == AppointmentStatus.pending;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.divider),
+        color: AppColors.secondary,
+        borderRadius: BorderRadius.circular(20.r),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DoctorAvatar(
-                name: _patientName,
-                imageUrl: null,
-                size: 44.sp,
+              Container(
+                padding: EdgeInsets.all(3.r),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    width: 2,
+                  ),
+                ),
+                child: DoctorAvatar(
+                  name: _patientName,
+                  imageUrl: null,
+                  size: 48.sp,
+                  backgroundColor: AppColors.primary,
+                ),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -73,9 +76,9 @@ class DoctorUpNextCard extends StatelessWidget {
                   children: [
                     Text(
                       _patientName,
-                      style: AppTextStyles.label.copyWith(
-                        color: AppColors.secondary,
-                        fontSize: 15.sp,
+                      style: AppTextStyles.heading4.copyWith(
+                        color: AppColors.textOnSecondary,
+                        fontSize: 17.sp,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -83,9 +86,9 @@ class DoctorUpNextCard extends StatelessWidget {
                     SizedBox(height: 2.h),
                     Text(
                       _visitLabel,
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 12.sp,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.heroMuted,
+                        fontSize: 13.sp,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -95,97 +98,100 @@ class DoctorUpNextCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 10.w,
-                  vertical: 5.h,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                 decoration: BoxDecoration(
-                  color: _isWaiting
-                      ? AppColors.warningLight
-                      : AppColors.primaryLight,
+                  color: AppColors.primary.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
-                  _statusLabel,
-                  style: AppTextStyles.caption.copyWith(
-                    color: _isWaiting
-                        ? AppColors.warning
-                        : AppColors.primaryDark,
-                    fontSize: 11.sp,
+                  _isWaiting ? 'Waiting' : 'Confirmed',
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 13.sp,
                   ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 18.h),
           Row(
             children: [
-              _InfoChip(
+              _InfoItem(
                 icon: AppIconly.time,
                 label: formatHeroTime(appointment.scheduledAt),
               ),
-              SizedBox(width: 16.w),
-              const _InfoChip(icon: AppIconly.videoBold, label: 'Video'),
-              SizedBox(width: 16.w),
-              _InfoChip(
+              SizedBox(width: 20.w),
+              const _InfoItem(icon: AppIconly.video, label: 'Video'),
+              SizedBox(width: 20.w),
+              _InfoItem(
                 icon: AppIconly.wallet,
                 label: _isPaid ? 'Paid' : 'Unpaid',
               ),
             ],
           ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 18.h),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: onChart,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    foregroundColor: AppColors.secondary,
-                    side: const BorderSide(color: AppColors.divider),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(AppIconly.records, size: 16.sp),
-                      SizedBox(width: 8.w),
-                      Text(
-                        'Chart',
-                        style: AppTextStyles.button.copyWith(
-                          color: AppColors.secondary,
-                          fontSize: 14.sp,
-                        ),
+                child: SizedBox(
+                  height: 52.h,
+                  child: ElevatedButton(
+                    onPressed: onChart,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      foregroundColor: AppColors.textOnSecondary,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(horizontal: 14.w),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16.r),
                       ),
-                    ],
+                      textStyle: AppTextStyles.button.copyWith(
+                        fontSize: 15.sp,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(AppIconly.records, size: 18.sp),
+                        SizedBox(width: 8.w),
+                        const Text('Chart'),
+                      ],
+                    ),
                   ),
                 ),
               ),
               SizedBox(width: 12.w),
               Expanded(
-                child: ElevatedButton(
-                  onPressed: onStart,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.textOnPrimary,
-                    disabledBackgroundColor:
-                        AppColors.primary.withValues(alpha: 0.35),
-                    elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(AppIconly.videoBold, size: 16.sp),
-                      SizedBox(width: 8.w),
-                      Text(
-                        'Start',
-                        style: AppTextStyles.button.copyWith(
-                          fontSize: 14.sp,
-                        ),
+                child: SizedBox(
+                  height: 52.h,
+                  child: ElevatedButton(
+                    onPressed: onStart,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.textOnPrimary,
+                      disabledBackgroundColor:
+                          AppColors.primary.withValues(alpha: 0.35),
+                      disabledForegroundColor:
+                          AppColors.textOnPrimary.withValues(alpha: 0.7),
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(horizontal: 14.w),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16.r),
                       ),
-                    ],
+                      textStyle: AppTextStyles.button.copyWith(
+                        fontSize: 15.sp,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(AppIconly.videoBold, size: 18.sp),
+                        SizedBox(width: 8.w),
+                        const Text('Start'),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -197,8 +203,8 @@ class DoctorUpNextCard extends StatelessWidget {
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.label});
+class _InfoItem extends StatelessWidget {
+  const _InfoItem({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -208,13 +214,13 @@ class _InfoChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14.sp, color: AppColors.textMuted),
-        SizedBox(width: 4.w),
+        Icon(icon, size: 16.sp, color: AppColors.textOnSecondary),
+        SizedBox(width: 6.w),
         Text(
           label,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.textSecondary,
-            fontSize: 11.sp,
+          style: AppTextStyles.label.copyWith(
+            color: AppColors.textOnSecondary,
+            fontSize: 14.sp,
           ),
         ),
       ],
