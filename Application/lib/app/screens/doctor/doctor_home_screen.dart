@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../design/app_fonts.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
@@ -59,7 +60,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
+      backgroundColor: AppColors.surfaceVariant,
       body: Consumer4<DoctorHomeProvider, DoctorProvider, AppointmentProvider,
           RenewalProvider>(
         builder: (
@@ -80,7 +81,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               : 'Dr. Xaadle';
           final avatarUrl = doctorUser?.doctorProfile?.avatarUrl;
           final stats = homeProvider.stats;
-          final pendingCount = stats.pendingCount;
 
           final appointments = homeProvider.todayAppointments;
           final nextAppointment =
@@ -89,10 +89,11 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               appointments.length > 1 ? appointments.sublist(1) : const [];
 
           return SafeArea(
+            bottom: false,
             child: RefreshIndicator(
               onRefresh: _loadData,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 120.h),
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                 children: [
                   DoctorHomeHeader(
                     doctorName: doctorName,
@@ -103,60 +104,17 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       AppRouter.goNotifications(context);
                     },
                   ),
+                  if (homeProvider.errorMessage != null) ...[
+                    SizedBox(height: 16.h),
+                    AppErrorBox(
+                      message: homeProvider.errorMessage!,
+                    ),
+                  ],
                   SizedBox(height: 20.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.people_alt_rounded,
-                          label: 'Patients',
-                          value: '${stats.totalPatients}',
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.check_circle_outline_rounded,
-                          label: 'Completed',
-                          value: '${stats.completedToday}',
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => AppRouter.goDoctorEarnings(context),
-                          child: _StatCard(
-                            icon: AppIconly.wallet,
-                            label: 'Earned',
-                            value:
-                                '\$${stats.dailyEarnings.toStringAsFixed(0)}',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
-                  if (homeProvider.errorMessage != null)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 16.h),
-                      child: AppErrorBox(
-                        message: homeProvider.errorMessage!,
-                      ),
-                    ),
-                  _RenewalRequestsCard(
-                    pendingCount: renewalProvider.pendingRequests.length,
-                    onTap: () => AppRouter.goDoctorRenewals(context),
-                  ),
-                  SizedBox(height: 24.h),
-                  Text(
-                    'Up next',
-                    style: AppTextStyles.heading4.copyWith(
-                      color: AppColors.secondary,
-                    ),
-                  ),
+                  const _SectionHeader(label: 'Up next'),
                   SizedBox(height: 12.h),
                   if (nextAppointment == null)
-                    const _EmptyStateCard(
+                    const _EmptyState(
                       message: 'No upcoming appointments right now.',
                     )
                   else
@@ -178,55 +136,48 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           : null,
                     ),
                   SizedBox(height: 24.h),
-                  Row(
-                    children: [
-                      Text(
-                        'Later today',
-                        style: AppTextStyles.heading4.copyWith(
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                      if (laterAppointments.isNotEmpty) ...[
-                        SizedBox(width: 8.w),
-                        Text(
-                          '· ${laterAppointments.length}',
-                          style: AppTextStyles.heading4.copyWith(
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                      if (pendingCount > 0) ...[
-                        SizedBox(width: 8.w),
-                        Badge(label: Text('$pendingCount')),
-                      ],
-                    ],
+                  _StatsRow(
+                    patients: '${stats.totalPatients}',
+                    completed: '${stats.completedToday}',
+                    earned: '\$${stats.dailyEarnings.toStringAsFixed(0)}',
+                    onEarnedTap: () => AppRouter.goDoctorEarnings(context),
                   ),
-                  SizedBox(height: 12.h),
+                  SizedBox(height: 8.h),
+                  _RenewalRequestsRow(
+                    pendingCount: renewalProvider.pendingRequests.length,
+                    onTap: () => AppRouter.goDoctorRenewals(context),
+                  ),
+                  SizedBox(height: 24.h),
+                  _SectionHeader(
+                    label: 'Later today',
+                    trailing: laterAppointments.isNotEmpty
+                        ? '${laterAppointments.length}'
+                        : null,
+                  ),
+                  SizedBox(height: 4.h),
                   if (laterAppointments.isEmpty)
-                    const _EmptyStateCard(
+                    const _EmptyState(
                       message: 'No other appointments scheduled today.',
                     )
                   else
                     ...laterAppointments.map((appointment) {
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 10.h),
-                        child: DoctorAppointmentTile(
-                          appointment: appointment,
-                          onTap: () {
-                            AppRouter.goAppointment(
-                              context,
-                              appointment.id,
-                            );
-                          },
-                          onJoin: canJoinVideoCall(appointment)
-                              ? () {
-                                  AppRouter.goCall(
-                                    context,
-                                    appointment.id,
-                                  );
-                                }
-                              : null,
-                        ),
+                      return DoctorAppointmentTile(
+                        appointment: appointment,
+                        showDivider: appointment != laterAppointments.last,
+                        onTap: () {
+                          AppRouter.goAppointment(
+                            context,
+                            appointment.id,
+                          );
+                        },
+                        onJoin: canJoinVideoCall(appointment)
+                            ? () {
+                                AppRouter.goCall(
+                                  context,
+                                  appointment.id,
+                                );
+                              }
+                            : null,
                       );
                     }),
                 ],
@@ -239,55 +190,130 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label, this.trailing});
+
+  final String label;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: AppTextStyles.heading4.copyWith(
+              color: AppColors.secondary,
+              fontWeight: AppFonts.light,
+            ),
+          ),
+        ),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textMuted,
+              fontSize: 13.sp,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({
+    required this.patients,
+    required this.completed,
+    required this.earned,
+    required this.onEarnedTap,
   });
 
-  final IconData icon;
-  final String label;
-  final String value;
+  final String patients;
+  final String completed;
+  final String earned;
+  final VoidCallback onEarnedTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: AppColors.divider),
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: AppColors.border),
+          bottom: BorderSide(color: AppColors.border),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 13.sp, color: AppColors.textMuted),
-              SizedBox(width: 5.w),
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textMuted,
-                    fontSize: 11.sp,
-                    height: 1.1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      padding: EdgeInsets.symmetric(vertical: 16.h),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _StatColumn(value: patients, label: 'Patients'),
+            ),
+            const _VerticalRule(),
+            Expanded(
+              child: _StatColumn(value: completed, label: 'Completed'),
+            ),
+            const _VerticalRule(),
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onEarnedTap,
+                child: _StatColumn(value: earned, label: 'Earned'),
               ),
-            ],
-          ),
-          SizedBox(height: 6.h),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VerticalRule extends StatelessWidget {
+  const _VerticalRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1.w,
+      color: AppColors.border,
+    );
+  }
+}
+
+class _StatColumn extends StatelessWidget {
+  const _StatColumn({
+    required this.value,
+    required this.label,
+  });
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
+      child: Column(
+        children: [
           Text(
             value,
-            style: AppTextStyles.heading4.copyWith(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body.copyWith(
               color: AppColors.secondary,
-              fontSize: 18.sp,
-              height: 1.1,
+              fontSize: 16.sp,
+              fontWeight: AppFonts.light,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textMuted,
+              fontSize: 12.sp,
             ),
           ),
         ],
@@ -296,8 +322,8 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _RenewalRequestsCard extends StatelessWidget {
-  const _RenewalRequestsCard({
+class _RenewalRequestsRow extends StatelessWidget {
+  const _RenewalRequestsRow({
     required this.pendingCount,
     required this.onTap,
   });
@@ -307,37 +333,71 @@ class _RenewalRequestsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: AppColors.divider),
-        ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 12.h),
         child: Row(
           children: [
-            Icon(
-              Icons.medication_outlined,
-              color: AppColors.textSecondary,
+            Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(
+                Icons.medication_outlined,
+                color: AppColors.primary,
+                size: 20.sp,
+              ),
             ),
-            SizedBox(width: 12.w),
+            SizedBox(width: 14.w),
             Expanded(
-              child: Text(
-                'Prescription renewal requests',
-                style: AppTextStyles.label.copyWith(
-                  color: AppColors.secondary,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Prescription renewals',
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.secondary,
+                      fontSize: 15.sp,
+                      fontWeight: AppFonts.light,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    pendingCount > 0
+                        ? '$pendingCount pending request${pendingCount == 1 ? '' : 's'}'
+                        : 'No pending requests',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.textMuted,
+                      fontSize: 12.sp,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (pendingCount > 0) ...[
-              Badge(label: Text('$pendingCount')),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Text(
+                  '$pendingCount',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.primaryDark,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ),
               SizedBox(width: 8.w),
             ],
             Icon(
-              Icons.chevron_right_rounded,
+              AppIconly.chevronRight,
+              size: 18.sp,
               color: AppColors.textMuted,
             ),
           ],
@@ -347,21 +407,15 @@ class _RenewalRequestsCard extends StatelessWidget {
   }
 }
 
-class _EmptyStateCard extends StatelessWidget {
-  const _EmptyStateCard({required this.message});
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.message});
 
   final String message;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.divider),
-      ),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 28.h),
       child: Text(
         message,
         style: AppTextStyles.bodySmall.copyWith(
