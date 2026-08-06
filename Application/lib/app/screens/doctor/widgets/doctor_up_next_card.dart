@@ -64,7 +64,8 @@ class DoctorUpNextCard extends StatelessWidget {
                 ),
                 child: DoctorAvatar(
                   name: _patientName,
-                  imageUrl: null,
+                  seed: appointment.patientId,
+                  imageUrl: appointment.patient?.avatarUrl,
                   size: 48.sp,
                   backgroundColor: AppColors.primary,
                 ),
