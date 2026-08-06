@@ -6,23 +6,32 @@ import '../../../design/app_text_styles.dart';
 import '../../../state/doctor_provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// Default local photo when the doctor has no uploaded avatar yet.
+/// Local fallback image for doctor marketing/hero surfaces when no photo is uploaded.
 const String kDefaultDoctorAvatarAsset = 'assets/images/dr_xaadle_avatar.jpeg';
 
 String? doctorAvatarUrl(DoctorProvider provider) {
   final url = provider.doctorUser?.doctorProfile?.avatarUrl;
-  if (url == null || url.isEmpty) {
+  if (url == null || url.isEmpty || url.contains('dicebear.com')) {
     return null;
   }
   return url;
 }
 
-/// Circular doctor avatar with network photo or local default image.
+/// True only for a real uploaded photo (not generated placeholders).
+bool hasUploadedAvatar(String? url) {
+  if (url == null || url.trim().isEmpty) {
+    return false;
+  }
+  return !url.contains('dicebear.com');
+}
+
+/// Circular avatar: uploaded photo when set, otherwise initials.
 class DoctorAvatar extends StatelessWidget {
   const DoctorAvatar({
     super.key,
     required this.name,
     this.imageUrl,
+    this.seed,
     this.size = 48,
     this.showOnline = false,
     this.backgroundColor = AppColors.navActive,
@@ -31,6 +40,8 @@ class DoctorAvatar extends StatelessWidget {
 
   final String name;
   final String? imageUrl;
+  /// Unused — kept so existing call sites that pass [seed] still compile.
+  final String? seed;
   final double size;
   final bool showOnline;
   final Color backgroundColor;
@@ -39,6 +50,7 @@ class DoctorAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dotSize = size * 0.22;
+    final photoUrl = hasUploadedAvatar(imageUrl) ? imageUrl!.trim() : null;
 
     return SizedBox(
       width: size,
@@ -47,9 +59,11 @@ class DoctorAvatar extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           _AvatarImage(
-            imageUrl: imageUrl,
+            imageUrl: photoUrl,
             size: size,
             borderRadius: borderRadius,
+            initials: doctorInitialsFromName(name),
+            backgroundColor: backgroundColor,
           ),
           if (showOnline)
             Positioned(
@@ -76,13 +90,17 @@ class DoctorAvatar extends StatelessWidget {
 
 class _AvatarImage extends StatelessWidget {
   const _AvatarImage({
-    required this.imageUrl,
     required this.size,
+    required this.initials,
+    required this.backgroundColor,
+    this.imageUrl,
     this.borderRadius,
   });
 
   final String? imageUrl;
   final double size;
+  final String initials;
+  final Color backgroundColor;
   final BorderRadius? borderRadius;
 
   Widget _clip(Widget child) {
@@ -94,63 +112,34 @@ class _AvatarImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
+    if (imageUrl != null) {
       return _clip(
         CachedNetworkImage(
           imageUrl: imageUrl!,
           width: size,
           height: size,
           fit: BoxFit.cover,
-          placeholder: (_, _) => _AssetAvatar(
+          placeholder: (_, _) => _InitialsAvatar(
             size: size,
+            initials: initials,
+            backgroundColor: backgroundColor,
             borderRadius: borderRadius,
           ),
-          errorWidget: (_, _, _) => _AssetAvatar(
+          errorWidget: (_, _, _) => _InitialsAvatar(
             size: size,
+            initials: initials,
+            backgroundColor: backgroundColor,
             borderRadius: borderRadius,
           ),
         ),
       );
     }
 
-    return _AssetAvatar(
+    return _InitialsAvatar(
       size: size,
+      initials: initials,
+      backgroundColor: backgroundColor,
       borderRadius: borderRadius,
-    );
-  }
-}
-
-class _AssetAvatar extends StatelessWidget {
-  const _AssetAvatar({
-    required this.size,
-    this.borderRadius,
-  });
-
-  final double size;
-  final BorderRadius? borderRadius;
-
-  Widget _clip(Widget child) {
-    if (borderRadius != null) {
-      return ClipRRect(borderRadius: borderRadius!, child: child);
-    }
-    return ClipOval(child: child);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _clip(
-      Image.asset(
-        kDefaultDoctorAvatarAsset,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _InitialsAvatar(
-          size: size,
-          initials: 'DX',
-          backgroundColor: AppColors.primary,
-          borderRadius: borderRadius,
-        ),
-      ),
     );
   }
 }
@@ -194,7 +183,7 @@ String doctorInitialsFromName(String name) {
       name.replaceAll(RegExp(r'^Dr\.?\s*', caseSensitive: false), '');
   final parts = cleaned.trim().split(RegExp(r'\s+'));
   if (parts.isEmpty || parts.first.isEmpty) {
-    return 'DX';
+    return '?';
   }
   if (parts.length == 1) {
     return parts.first.length >= 2
