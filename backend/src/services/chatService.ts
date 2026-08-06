@@ -15,7 +15,7 @@ const CHAT_LIST_STATUSES: AppointmentStatus[] = [
 ];
 
 type ConversationAppointment = Appointment & {
-  patient: { id: string; fullName: string };
+  patient: { id: string; fullName: string; avatarUrl: string | null };
   chatMessages: ChatMessage[];
 };
 
@@ -27,7 +27,7 @@ async function assertChatAccess(
   const appointment = await prisma.appointment.findUnique({
     where: { id: appointmentId },
     include: {
-      patient: { select: { id: true, fullName: true } },
+      patient: { select: { id: true, fullName: true, avatarUrl: true } },
     },
   });
 
@@ -114,7 +114,7 @@ export const chatService = {
       where,
       orderBy: { scheduledAt: "desc" },
       include: {
-        patient: { select: { id: true, fullName: true } },
+        patient: { select: { id: true, fullName: true, avatarUrl: true } },
         chatMessages: {
           orderBy: { createdAt: "desc" },
           take: 1,
@@ -145,6 +145,7 @@ export const chatService = {
           scheduledAt: primary.scheduledAt.toISOString(),
           patientId: primary.patientId,
           patientName: primary.patient.fullName,
+          patientAvatarUrl: primary.patient.avatarUrl,
           lastMessage: lastMessageAcross?.message ?? null,
           lastMessageAt: lastMessageAcross?.createdAt.toISOString() ?? null,
         };
