@@ -91,6 +91,26 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     return 'Dr. Xaadle';
   }
 
+  String? _headerAvatarUrl({
+    required UserRole? role,
+    required DoctorProvider doctorProvider,
+    required AppointmentProvider appointmentProvider,
+    required ChatProvider chatProvider,
+  }) {
+    if (role == UserRole.doctor) {
+      final fromAppointment =
+          appointmentProvider.currentAppointment?.patient?.avatarUrl;
+      if (fromAppointment != null && fromAppointment.isNotEmpty) {
+        return fromAppointment;
+      }
+      return chatProvider
+          .conversationFor(widget.appointmentId)
+          ?.patientAvatarUrl;
+    }
+
+    return doctorProvider.doctorUser?.doctorProfile?.avatarUrl;
+  }
+
   void _sendMessage(ChatProvider chatProvider, String? currentUserId) {
     final text = _messageController.text.trim();
     if (text.isEmpty || currentUserId == null) {
@@ -123,14 +143,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       appointmentProvider: appointmentProvider,
       chatProvider: chatProvider,
     );
+    final headerAvatarUrl = _headerAvatarUrl(
+      role: role,
+      doctorProvider: doctorProvider,
+      appointmentProvider: appointmentProvider,
+      chatProvider: chatProvider,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: _ChatAppBar(
         title: headerName,
-        avatarUrl: role == UserRole.doctor
-            ? null
-            : doctorProvider.doctorUser?.doctorProfile?.avatarUrl,
+        avatarUrl: headerAvatarUrl,
         onVideoCall: () {
           AppRouter.goCall(context, widget.appointmentId);
         },
