@@ -295,6 +295,7 @@ class _CallScreenState extends State<CallScreen> {
         name: name,
         subtitle: 'Patient',
         initials: chatInitialsFromName(name),
+        avatarUrl: appointment?.patient?.avatarUrl,
         avatarColor: AppColors.navActive,
       );
     }
