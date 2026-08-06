@@ -103,7 +103,7 @@ export const appointmentService = {
         notes: data.notes,
       },
       include: {
-        patient: { select: { id: true, fullName: true, phone: true } },
+        patient: { select: { id: true, fullName: true, phone: true, avatarUrl: true } },
       },
     });
 
@@ -173,7 +173,7 @@ export const appointmentService = {
         payment: { status: 'SUCCESS' },
       },
       include: {
-        patient: { select: { id: true, fullName: true, phone: true } },
+        patient: { select: { id: true, fullName: true, phone: true, avatarUrl: true } },
         payment: true,
       },
       orderBy: { scheduledAt: 'asc' },
@@ -183,7 +183,7 @@ export const appointmentService = {
   getAllAppointments: async () => {
     return prisma.appointment.findMany({
       include: {
-        patient: { select: { id: true, fullName: true, phone: true } },
+        patient: { select: { id: true, fullName: true, phone: true, avatarUrl: true } },
         payment: true,
         prescription: { include: { medications: true } },
       },
