@@ -11,12 +11,13 @@ import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
-import '../../widgets/app_network_image.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/logout_button.dart';
 import '../../widgets/delete_account_helper.dart';
 import '../patient/patient_formatters.dart';
 import '../patient/widgets/patient_profile_menu_tile.dart';
+import '../patient/widgets/patient_profile_summary_card.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -96,7 +97,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         _avatarUrl = url;
         _isUploadingAvatar = false;
       });
-      // Persist immediately so the new avatar survives without a manual save.
       await context.read<DoctorProvider>().updateProfile({'avatarUrl': url});
     } catch (error) {
       if (!mounted) {
@@ -217,10 +217,20 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     });
   }
 
+  String _metaLine({String? specialization, String? phone}) {
+    final parts = <String>[
+      if (specialization != null && specialization.trim().isNotEmpty)
+        specialization.trim(),
+      if (phone != null && phone.trim().isNotEmpty) phone.trim(),
+    ];
+    return parts.isEmpty ? '—' : parts.join(' • ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final l10n = AppLocalizations.of(context);
 
     return ColoredBox(
       color: AppColors.background,
@@ -250,8 +260,12 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   onRefresh: _loadProfile,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding:
-                        EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100 + bottomInset),
+                    padding: EdgeInsets.fromLTRB(
+                      20.w,
+                      20.h,
+                      20.w,
+                      100 + bottomInset,
+                    ),
                     children: [
                       if (doctorProvider.errorMessage != null)
                         Padding(
@@ -260,24 +274,37 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                             message: doctorProvider.errorMessage!,
                           ),
                         ),
-                      _DoctorSummaryCard(
+                      PatientProfileSummaryCard(
                         fullName: user?.fullName ?? 'Doctor',
                         metaLine: _metaLine(
                           specialization: profile?.specialization,
                           phone: user?.phone,
                         ),
-                        doctorDisplayId: user != null
+                        patientDisplayId: user != null
                             ? formatPatientDisplayId(user.id)
                             : '—',
                         avatarUrl: _avatarUrl,
+                        avatarSeed: user?.id,
                         isUploadingAvatar: _isUploadingAvatar,
-                        feeLabel: profile != null
-                            ? '\$${profile.consultationFee.toStringAsFixed(0)}'
-                            : '—',
-                        specialization: profile?.specialization ?? '—',
-                        statusLabel: isAccepting ? 'Online' : 'Offline',
-                        onAvatarTap: _isUploadingAvatar ? null : _pickAvatar,
+                        onAvatarTap:
+                            _isUploadingAvatar ? null : _pickAvatar,
                         onEditTap: _openEditSheet,
+                        stats: [
+                          ProfileSummaryStat(
+                            value: profile != null
+                                ? '\$${profile.consultationFee.toStringAsFixed(0)}'
+                                : '—',
+                            label: 'Fee',
+                          ),
+                          ProfileSummaryStat(
+                            value: profile?.specialization ?? '—',
+                            label: 'Specialty',
+                          ),
+                          ProfileSummaryStat(
+                            value: isAccepting ? 'Online' : 'Offline',
+                            label: 'Status',
+                          ),
+                        ],
                       ),
                       const _SectionHeader(label: 'PRACTICE'),
                       _AcceptingStatusRow(
@@ -305,7 +332,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                         icon: AppIconly.danger,
                         title: 'Reported reviews',
                         subtitle: 'Flagged patient feedback',
-                        onTap: () => AppRouter.goDoctorReportedReviews(context),
+                        onTap: () =>
+                            AppRouter.goDoctorReportedReviews(context),
                       ),
                       const _SectionHeader(label: 'SETTINGS'),
                       _ProfileMenuRow(
@@ -316,10 +344,28 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       ),
                       _ProfileMenuRow(
                         icon: AppIconly.notification,
+                        title: 'Notifications',
+                        subtitle: 'Appointments & updates',
+                        onTap: () => AppRouter.goNotifications(context),
+                      ),
+                      _ProfileMenuRow(
+                        icon: Icons.tune_rounded,
                         title: 'Notification preferences',
                         subtitle: 'SMS, push, and email settings',
                         onTap: () =>
                             AppRouter.goNotificationPreferences(context),
+                      ),
+                      _ProfileMenuRow(
+                        icon: Icons.language_rounded,
+                        title: l10n.languageMenuTitle,
+                        subtitle: l10n.languageMenuSubtitle,
+                        onTap: () => AppRouter.goLanguageSettings(context),
+                      ),
+                      _ProfileMenuRow(
+                        icon: AppIconly.shield,
+                        title: 'Privacy & security',
+                        subtitle: 'Password & data',
+                        onTap: () => AppRouter.goPrivacySecurity(context),
                       ),
                       _ProfileMenuRow(
                         icon: Icons.delete_outline_rounded,
@@ -344,307 +390,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  String _metaLine({String? specialization, String? phone}) {
-    final parts = <String>[
-      if (specialization != null && specialization.trim().isNotEmpty)
-        specialization.trim(),
-      if (phone != null && phone.trim().isNotEmpty) phone.trim(),
-    ];
-    return parts.isEmpty ? '—' : parts.join(' • ');
-  }
-}
-
-class _DoctorSummaryCard extends StatelessWidget {
-  const _DoctorSummaryCard({
-    required this.fullName,
-    required this.metaLine,
-    required this.doctorDisplayId,
-    required this.feeLabel,
-    required this.specialization,
-    required this.statusLabel,
-    this.avatarUrl,
-    this.isUploadingAvatar = false,
-    this.onAvatarTap,
-    this.onEditTap,
-  });
-
-  final String fullName;
-  final String metaLine;
-  final String doctorDisplayId;
-  final String feeLabel;
-  final String specialization;
-  final String statusLabel;
-  final String? avatarUrl;
-  final bool isUploadingAvatar;
-  final VoidCallback? onAvatarTap;
-  final VoidCallback? onEditTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Avatar(
-              fullName: fullName,
-              avatarUrl: avatarUrl,
-              isUploading: isUploadingAvatar,
-              onTap: onAvatarTap,
-            ),
-            SizedBox(width: 14.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          fullName,
-                          style: AppTextStyles.bodyLarge.copyWith(
-                            color: AppColors.secondary,
-                            fontSize: 17.sp,
-                            fontWeight: AppFonts.light,
-                          ),
-                        ),
-                      ),
-                      if (onEditTap != null) ...[
-                        SizedBox(width: 8.w),
-                        _EditButton(onTap: onEditTap!),
-                      ],
-                    ],
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    metaLine,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    'ID $doctorDisplayId',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 20.h),
-        _StatsRow(
-          fee: feeLabel,
-          specialization: specialization,
-          status: statusLabel,
-        ),
-      ],
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({
-    required this.fullName,
-    this.avatarUrl,
-    this.isUploading = false,
-    this.onTap,
-  });
-
-  final String fullName;
-  final String? avatarUrl;
-  final bool isUploading;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final avatar = avatarUrl != null && avatarUrl!.isNotEmpty
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(28.r),
-            child: AppNetworkImage(
-              imageUrl: avatarUrl!,
-              width: 56.w,
-              height: 56.h,
-              fit: BoxFit.cover,
-            ),
-          )
-        : CircleAvatar(
-            radius: 28,
-            backgroundColor: AppColors.primary,
-            child: Text(
-              initialsFromName(fullName),
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.textOnPrimary,
-                fontSize: 16.sp,
-                fontWeight: AppFonts.light,
-              ),
-            ),
-          );
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          avatar,
-          Positioned(
-            bottom: -2,
-            right: -2,
-            child: Container(
-              width: 22.w,
-              height: 22.w,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.background, width: 2),
-              ),
-              child: isUploading
-                  ? Padding(
-                      padding: EdgeInsets.all(4.r),
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.textOnPrimary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.camera_alt_rounded,
-                      size: 11.sp,
-                      color: AppColors.textOnPrimary,
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EditButton extends StatelessWidget {
-  const _EditButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.fieldFill,
-      borderRadius: BorderRadius.circular(10.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10.r),
-        child: SizedBox(
-          width: 34.w,
-          height: 34.h,
-          child: Icon(
-            AppIconly.edit,
-            size: 16.sp,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({
-    required this.fee,
-    required this.specialization,
-    required this.status,
-  });
-
-  final String fee;
-  final String specialization;
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppColors.border),
-          bottom: BorderSide(color: AppColors.border),
-        ),
-      ),
-      padding: EdgeInsets.symmetric(vertical: 16.h),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Expanded(
-              child: _StatColumn(value: fee, label: 'Fee'),
-            ),
-            const _VerticalRule(),
-            Expanded(
-              child: _StatColumn(value: specialization, label: 'Specialty'),
-            ),
-            const _VerticalRule(),
-            Expanded(
-              child: _StatColumn(value: status, label: 'Status'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _VerticalRule extends StatelessWidget {
-  const _VerticalRule();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1.w,
-      color: AppColors.border,
-    );
-  }
-}
-
-class _StatColumn extends StatelessWidget {
-  const _StatColumn({
-    required this.value,
-    required this.label,
-  });
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body.copyWith(
-              color: AppColors.secondary,
-              fontSize: 15.sp,
-              fontWeight: AppFonts.light,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.textMuted,
-              fontSize: 12.sp,
-            ),
-          ),
-        ],
       ),
     );
   }
