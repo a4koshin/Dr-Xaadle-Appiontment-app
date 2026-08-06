@@ -137,7 +137,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           doctorName: doctorName,
                           patientName: conversation.patientName,
                         ),
-                        imageUrl: role == UserRole.doctor ? null : doctorPhoto,
+                        imageUrl: role == UserRole.doctor
+                            ? conversation.patientAvatarUrl
+                            : doctorPhoto,
                         initials: chatInitialsFromName(
                           role == UserRole.doctor
                               ? conversation.patientName
