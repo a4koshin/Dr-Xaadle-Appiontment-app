@@ -6,6 +6,7 @@ class AppointmentPatientModel {
     required this.fullName,
     this.phone,
     this.fcmToken,
+    this.avatarUrl,
     this.age,
   });
 
@@ -13,6 +14,7 @@ class AppointmentPatientModel {
   final String fullName;
   final String? phone;
   final String? fcmToken;
+  final String? avatarUrl;
   final int? age;
 
   factory AppointmentPatientModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +30,7 @@ class AppointmentPatientModel {
       fullName: json['fullName'] as String,
       phone: parseStringOrNull(json['phone']),
       fcmToken: parseStringOrNull(json['fcmToken']),
+      avatarUrl: parseStringOrNull(json['avatarUrl']),
       age: age,
     );
   }
