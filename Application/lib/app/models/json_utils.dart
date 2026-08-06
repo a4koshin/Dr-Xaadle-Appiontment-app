@@ -1,8 +1,9 @@
 DateTime parseDateTime(dynamic value) {
   if (value is DateTime) {
-    return value;
+    // Normalize to local so day/time labels and "is upcoming" checks agree.
+    return value.isUtc ? value.toLocal() : value;
   }
-  return DateTime.parse(value as String);
+  return DateTime.parse(value as String).toLocal();
 }
 
 DateTime? parseDateTimeOrNull(dynamic value) {
