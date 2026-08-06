@@ -37,6 +37,22 @@ class _PatientHeroCardState extends State<PatientHeroCard> {
   @override
   void initState() {
     super.initState();
+    _startCountdownTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant PatientHeroCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.appointment.id != widget.appointment.id ||
+        !oldWidget.appointment.scheduledAt
+            .isAtSameMomentAs(widget.appointment.scheduledAt)) {
+      _startCountdownTimer();
+    }
+  }
+
+  void _startCountdownTimer() {
+    _countdownTimer?.cancel();
+    // Refresh countdown label; parent BannerExpiryScheduler handles hide/switch.
     _countdownTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) {
         setState(() {});
