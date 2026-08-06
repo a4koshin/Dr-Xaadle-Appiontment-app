@@ -5,6 +5,7 @@ import '../../design/app_colors.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
 import '../../state/chat_provider.dart';
+import '../../state/patient_home_provider.dart';
 import '../../../router/app_router.dart';
 import 'appointments_list_screen.dart';
 import 'messages_screen.dart';
@@ -61,6 +62,16 @@ class _PatientShellState extends State<PatientShell> {
           setState(() {
             _currentIndex = index;
           });
+          if (index == 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) {
+                return;
+              }
+              // Refresh banner source after booking / cancel on other tabs.
+              context.read<PatientHomeProvider>().loadHome();
+              context.read<AppointmentProvider>().loadMyAppointments();
+            });
+          }
           if (index == 2) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) {
