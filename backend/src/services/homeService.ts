@@ -3,38 +3,18 @@ import prisma from "../config/prisma";
 export const homeService = {
   getPatientHome: async (patientId: string) => {
     const now = new Date();
-    const graceStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const stalePendingCutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    let upcomingAppointment = await prisma.appointment.findFirst({
+    // Only future pending/approved slots power the home hero card.
+    // Once scheduledAt is reached, the client falls back to the carousel.
+    const upcomingAppointment = await prisma.appointment.findFirst({
       where: {
         patientId,
         status: { in: ["PENDING", "APPROVED"] },
-        scheduledAt: { gte: now },
+        scheduledAt: { gt: now },
       },
       orderBy: { scheduledAt: "asc" },
       include: { payment: true },
     });
-
-    if (!upcomingAppointment) {
-      upcomingAppointment = await prisma.appointment.findFirst({
-        where: {
-          patientId,
-          OR: [
-            {
-              status: "PENDING",
-              scheduledAt: { gte: stalePendingCutoff },
-            },
-            {
-              status: "APPROVED",
-              scheduledAt: { gte: graceStart },
-            },
-          ],
-        },
-        orderBy: { scheduledAt: "desc" },
-        include: { payment: true },
-      });
-    }
 
     const lastPrescription = await prisma.prescription.findFirst({
       where: { appointment: { patientId } },
@@ -111,7 +91,8 @@ export const homeService = {
     const todayAppointments = await prisma.appointment.findMany({
       where: {
         status: { in: ["APPROVED", "PENDING"] },
-        scheduledAt: { gte: startOfDay },
+        // Exclude past slots so "Up next" never shows expired appointments.
+        scheduledAt: { gt: now },
       },
       include: {
         patient: {
@@ -119,6 +100,7 @@ export const homeService = {
             id: true,
             fullName: true,
             phone: true,
+            avatarUrl: true,
             healthProfile: { select: { age: true } },
           },
         },
