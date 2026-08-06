@@ -10,6 +10,19 @@ import { sendPhoneOtpSms, generateOtpCode, isDevelopmentOtpAcceptable } from '..
 import { normalizePhone, phoneLookupVariants } from '../lib/phone';
 import { Role } from '../generated/prisma/enums';
 
+/** Only keep real uploaded photos — ignore generated placeholders. */
+const sanitizeUploadedAvatarUrl = (
+  avatarUrl?: string | null,
+): string | null => {
+  if (!avatarUrl?.trim()) {
+    return null;
+  }
+  if (avatarUrl.includes('dicebear.com')) {
+    return null;
+  }
+  return avatarUrl.trim();
+};
+
 const googleClient = new OAuth2Client();
 
 /** iOS, Android, and Web OAuth client IDs accepted as idToken audiences. */
@@ -256,7 +269,15 @@ export const authService = {
     const { accessToken, refreshToken } = await issueAuthTokens(user);
     const { password: _pw, ...safeUser } = user;
 
-    return { user: safeUser, accessToken, refreshToken };
+    return {
+      user: {
+        ...safeUser,
+        // Drop old generated placeholders — only real uploads count.
+        avatarUrl: sanitizeUploadedAvatarUrl(safeUser.avatarUrl),
+      },
+      accessToken,
+      refreshToken,
+    };
   },
 
   register: async (data: RegisterInput) => {
@@ -291,6 +312,7 @@ export const authService = {
         phone: true,
         email: true,
         role: true,
+        avatarUrl: true,
         createdAt: true,
       },
     });
@@ -367,7 +389,10 @@ export const authService = {
 
     if (!user || user.deletedAt) throw new Error('User not found.');
     const { deletedAt: _deletedAt, ...safeUser } = user;
-    return safeUser;
+    return {
+      ...safeUser,
+      avatarUrl: sanitizeUploadedAvatarUrl(safeUser.avatarUrl),
+    };
   },
 
   updateFcmToken: async (userId: string, fcmToken: string) => {
@@ -579,7 +604,10 @@ export const authService = {
     const { password: _pw, ...safeUser } = user;
 
     return {
-      user: safeUser,
+      user: {
+        ...safeUser,
+        avatarUrl: sanitizeUploadedAvatarUrl(safeUser.avatarUrl),
+      },
       token,
       refreshToken,
       isNewUser,
