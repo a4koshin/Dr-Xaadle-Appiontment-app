@@ -46,7 +46,12 @@ class DoctorAppointmentTile extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 12.h),
             child: Row(
               children: [
-                DoctorAvatar(name: _patientName, size: 44.sp),
+                DoctorAvatar(
+                name: _patientName,
+                seed: appointment.patientId,
+                imageUrl: appointment.patient?.avatarUrl,
+                size: 44.sp,
+              ),
                 SizedBox(width: 14.w),
                 Expanded(
                   child: Column(
