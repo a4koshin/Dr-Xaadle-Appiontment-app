@@ -11,6 +11,7 @@ import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../state/patient_home_provider.dart';
+import '../../utils/banner_expiry_scheduler.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../l10n/app_localizations.dart';
@@ -30,15 +31,61 @@ class PatientHomeScreen extends StatefulWidget {
   State<PatientHomeScreen> createState() => _PatientHomeScreenState();
 }
 
-class _PatientHomeScreenState extends State<PatientHomeScreen> {
+class _PatientHomeScreenState extends State<PatientHomeScreen>
+    with WidgetsBindingObserver {
   bool _prescriptionsVisible = false;
+  final BannerExpiryScheduler _bannerExpiry = BannerExpiryScheduler();
+
+  /// Set on resume so [BannerExpiryScheduler.ensure] recomputes delay vs now.
+  bool _forceBannerRearm = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _bannerExpiry.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) {
+      return;
+    }
+    _onAppResumed();
+  }
+
+  /// After background / sleep / clock skew: recalculate banner vs DateTime.now().
+  void _onAppResumed() {
+    _bannerExpiry.cancel();
+    _forceBannerRearm = true;
+    // Immediate local recompute (hero ↔ carousel) without waiting on network.
+    setState(() {});
+    // Existing lightweight home/appointments refresh.
+    _loadData();
+  }
+
+  /// Arms a one-shot timer so the hero → carousel switch happens at scheduledAt.
+  void _armBannerExpiry(AppointmentModel? upcoming) {
+    final force = _forceBannerRearm;
+    _forceBannerRearm = false;
+    _bannerExpiry.ensure(
+      expiry: upcoming?.scheduledAt,
+      force: force,
+      isMounted: () => mounted,
+      onExpired: () {
+        // Local rebuild only — no network round-trip.
+        setState(() {});
+      },
+    );
   }
 
   Future<void> _loadData() async {
@@ -107,9 +154,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 fromHome: homeProvider.upcomingAppointment,
                 fromAppointments: appointmentProvider.appointments,
               );
+              _armBannerExpiry(upcoming);
+
               final lastPrescription = homeProvider.lastPrescription;
-              final fullName =
-                  authProvider.currentUser?.fullName ?? 'Patient';
+              final user = authProvider.currentUser;
+              final fullName = user?.fullName ?? 'Patient';
               final doctorName = _doctorName(doctorProvider);
 
               return ListView(
@@ -117,6 +166,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 children: [
                   PatientHomeHeader(
                     fullName: fullName,
+                    userId: user?.id,
+                    avatarUrl: user?.avatarUrl,
                     hasUnreadNotifications:
                         homeProvider.unreadNotificationCount > 0,
                     onNotificationTap: () {
