@@ -181,6 +181,7 @@ class ChatProvider extends ChangeNotifier {
       scheduledAt: existing.scheduledAt,
       patientId: existing.patientId,
       patientName: existing.patientName,
+      patientAvatarUrl: existing.patientAvatarUrl,
       lastMessage: message.message,
       lastMessageAt: message.createdAt,
     );
