@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
-import '../../patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 String greetingForHour(int hour) {
@@ -60,15 +59,14 @@ class DoctorHomeHeader extends StatelessWidget {
     final now = DateTime.now();
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DoctorAvatar(name: doctorName, imageUrl: avatarUrl, size: 48.sp),
-        SizedBox(width: 12.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${formatDashboardDate(now)} · ${greetingForHour(now.hour)}',
+                greetingForHour(now.hour),
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textMuted,
                   fontSize: 13.sp,
@@ -77,11 +75,20 @@ class DoctorHomeHeader extends StatelessWidget {
               SizedBox(height: 2.h),
               Text(
                 doctorName,
-                style: AppTextStyles.heading4.copyWith(
+                style: AppTextStyles.heading3.copyWith(
                   color: AppColors.secondary,
+                  fontSize: 22.sp,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                formatDashboardDate(now),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textMuted,
+                  fontSize: 12.sp,
+                ),
               ),
             ],
           ),
