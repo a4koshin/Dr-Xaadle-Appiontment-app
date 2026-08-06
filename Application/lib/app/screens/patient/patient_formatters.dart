@@ -46,11 +46,11 @@ String formatGreetingDate(DateTime date) {
 }
 
 String formatHeroDate(DateTime dateTime) {
-  return DateFormat('EEEE, MMM d').format(dateTime);
+  return DateFormat('EEEE, MMM d').format(dateTime.toLocal());
 }
 
 String formatHeroTime(DateTime dateTime) {
-  return DateFormat('hh:mm a').format(dateTime);
+  return DateFormat('hh:mm a').format(dateTime.toLocal());
 }
 
 String formatSlotTimeAmPm(String isoTime) {
@@ -145,9 +145,10 @@ String formatAppointmentTimeRemaining(int? milliseconds) {
 
 /// Appointment day label: Today, Tomorrow, or full weekday date.
 String formatAppointmentBookedDay(DateTime dateTime) {
+  final local = dateTime.toLocal();
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final target = DateTime(dateTime.year, dateTime.month, dateTime.day);
+  final target = DateTime(local.year, local.month, local.day);
 
   if (target == today) {
     return 'Today';
@@ -155,12 +156,12 @@ String formatAppointmentBookedDay(DateTime dateTime) {
   if (target == today.add(const Duration(days: 1))) {
     return 'Tomorrow';
   }
-  return DateFormat('EEEE, MMM d').format(dateTime);
+  return DateFormat('EEEE, MMM d').format(local);
 }
 
 /// Booked slot time, e.g. "2:30 PM".
 String formatAppointmentBookedTime(DateTime dateTime) {
-  return DateFormat('h:mm a').format(dateTime);
+  return DateFormat('h:mm a').format(dateTime.toLocal());
 }
 
 /// Free messaging is always available — not gated on doctor approval.
@@ -201,6 +202,8 @@ List<ChatConversationModel> mergeChatConversations({
         patientName: conversation.patientName.isNotEmpty
             ? conversation.patientName
             : existing.patientName,
+        patientAvatarUrl:
+            conversation.patientAvatarUrl ?? existing.patientAvatarUrl,
         lastMessage: conversation.lastMessage ?? existing.lastMessage,
         lastMessageAt: conversation.lastMessageAt ?? existing.lastMessageAt,
       );
@@ -208,7 +211,36 @@ List<ChatConversationModel> mergeChatConversations({
     }
 
     if (existing.lastMessage == null && conversation.lastMessage != null) {
-      merged[key] = conversation;
+      merged[key] = ChatConversationModel(
+        appointmentId: conversation.appointmentId,
+        scheduledAt: existing.scheduledAt.isAfter(conversation.scheduledAt)
+            ? existing.scheduledAt
+            : conversation.scheduledAt,
+        patientId: conversation.patientId,
+        patientName: conversation.patientName.isNotEmpty
+            ? conversation.patientName
+            : existing.patientName,
+        patientAvatarUrl:
+            conversation.patientAvatarUrl ?? existing.patientAvatarUrl,
+        lastMessage: conversation.lastMessage,
+        lastMessageAt: conversation.lastMessageAt,
+      );
+      return;
+    }
+
+    if (existing.patientAvatarUrl == null &&
+        conversation.patientAvatarUrl != null) {
+      merged[key] = ChatConversationModel(
+        appointmentId: existing.appointmentId,
+        scheduledAt: existing.scheduledAt,
+        patientId: existing.patientId,
+        patientName: existing.patientName.isNotEmpty
+            ? existing.patientName
+            : conversation.patientName,
+        patientAvatarUrl: conversation.patientAvatarUrl,
+        lastMessage: existing.lastMessage,
+        lastMessageAt: existing.lastMessageAt,
+      );
     }
   }
 
@@ -226,6 +258,7 @@ List<ChatConversationModel> mergeChatConversations({
         scheduledAt: appointment.scheduledAt,
         patientId: appointment.patientId,
         patientName: appointment.patient?.fullName ?? 'Patient',
+        patientAvatarUrl: appointment.patient?.avatarUrl,
       ),
     );
   }
@@ -269,45 +302,70 @@ bool isActivePatientAppointment(AppointmentModel appointment) {
   return diffMinutes >= -(24 * 60);
 }
 
+/// Banner eligibility: PENDING/APPROVED and strictly still in the future.
+/// When [scheduledAt] <= now, the home banner must fall back to the default UI.
+bool isUpcomingHomeHeroAppointment(AppointmentModel appointment) {
+  if (appointment.status != AppointmentStatus.pending &&
+      appointment.status != AppointmentStatus.approved) {
+    return false;
+  }
+
+  return appointment.scheduledAt.toLocal().isAfter(DateTime.now());
+}
+
+/// Future PENDING/APPROVED appointments sorted soonest-first, deduped by id.
+List<AppointmentModel> upcomingBannerAppointments(
+  Iterable<AppointmentModel> appointments,
+) {
+  final filtered = appointments.where(isUpcomingHomeHeroAppointment).toList()
+    ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+
+  final seen = <String>{};
+  final unique = <AppointmentModel>[];
+  for (final appointment in filtered) {
+    if (seen.add(appointment.id)) {
+      unique.add(appointment);
+    }
+  }
+  return unique;
+}
+
+/// Merges home API + local provider lists; provider entries win (fresher status).
+List<AppointmentModel> mergeAppointmentsForBanner({
+  AppointmentModel? fromHome,
+  List<AppointmentModel> fromHomeList = const [],
+  List<AppointmentModel> fromProvider = const [],
+}) {
+  final byId = <String, AppointmentModel>{};
+  if (fromHome != null) {
+    byId[fromHome.id] = fromHome;
+  }
+  for (final appointment in fromHomeList) {
+    byId[appointment.id] = appointment;
+  }
+  // Local mutations (book / cancel / approve / complete) overlay home cache.
+  for (final appointment in fromProvider) {
+    byId[appointment.id] = appointment;
+  }
+  return upcomingBannerAppointments(byId.values);
+}
+
 AppointmentModel? resolveUpcomingPatientAppointment({
   AppointmentModel? fromHome,
   required List<AppointmentModel> fromAppointments,
 }) {
-  final candidates = <AppointmentModel>{};
-
-  if (fromHome != null && isActivePatientAppointment(fromHome)) {
-    candidates.add(fromHome);
-  }
-
-  candidates.addAll(
-    fromAppointments.where(isActivePatientAppointment),
+  final upcoming = mergeAppointmentsForBanner(
+    fromHome: fromHome,
+    fromProvider: fromAppointments,
   );
-
-  if (candidates.isEmpty) {
-    return null;
-  }
-
-  final sorted = candidates.toList()
-    ..sort((a, b) {
-      final aIsFuture = a.scheduledAt.isAfter(DateTime.now());
-      final bIsFuture = b.scheduledAt.isAfter(DateTime.now());
-
-      if (aIsFuture != bIsFuture) {
-        return aIsFuture ? -1 : 1;
-      }
-
-      if (aIsFuture) {
-        return a.scheduledAt.compareTo(b.scheduledAt);
-      }
-
-      return b.scheduledAt.compareTo(a.scheduledAt);
-    });
-
-  return sorted.first;
+  return upcoming.isEmpty ? null : upcoming.first;
 }
 
 int? countdownMsForAppointment(AppointmentModel appointment) {
-  return appointment.scheduledAt.difference(DateTime.now()).inMilliseconds;
+  return appointment.scheduledAt
+      .toLocal()
+      .difference(DateTime.now())
+      .inMilliseconds;
 }
 
 String initialsFromName(String name) {
