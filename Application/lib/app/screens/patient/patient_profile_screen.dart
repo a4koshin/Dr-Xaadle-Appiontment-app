@@ -142,6 +142,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                         ),
                         patientDisplayId: formatPatientDisplayId(user.id),
                         avatarUrl: user.avatarUrl,
+                        avatarSeed: user.id,
                         bloodType: health?.bloodType,
                         weightLabel: health?.weight,
                         allergy: _firstAllergy(health?.allergies),
