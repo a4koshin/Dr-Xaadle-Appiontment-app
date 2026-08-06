@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../state/appointment_provider.dart';
+import '../../state/doctor_home_provider.dart';
 import '../patient/messages_screen.dart';
 import 'doctor_home_screen.dart';
 import 'doctor_profile_screen.dart';
@@ -50,6 +53,17 @@ class _DoctorShellState extends State<DoctorShell> {
           setState(() {
             _currentIndex = index;
           });
+          // Refresh home data when returning to Today so banner reflects
+          // approve / cancel / complete done on other screens.
+          if (index == 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) {
+                return;
+              }
+              context.read<DoctorHomeProvider>().loadHome();
+              context.read<AppointmentProvider>().loadPendingAppointments();
+            });
+          }
         },
       ),
     );
