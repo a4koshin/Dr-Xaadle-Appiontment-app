@@ -105,6 +105,28 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     try {
       final uploadService = context.read<UploadService>();
       final url = await uploadService.uploadAvatar(image.path);
+      if (!mounted) {
+        return;
+      }
+
+      final authProvider = context.read<AuthProvider>();
+      final user = authProvider.currentUser;
+      // Persist immediately so the photo shows app-wide without waiting on Save.
+      if (user != null) {
+        await authProvider.updateProfile(
+          fullName: _fullNameController.text.trim().isNotEmpty
+              ? _fullNameController.text.trim()
+              : user.fullName,
+          phone: normalizePhoneNumber(_phoneController.text.trim()).isNotEmpty
+              ? normalizePhoneNumber(_phoneController.text.trim())
+              : user.phone,
+          email: _emailController.text.trim().isEmpty
+              ? user.email
+              : _emailController.text.trim(),
+          avatarUrl: url,
+        );
+      }
+
       setState(() {
         _avatarUrl = url;
         _isUploadingAvatar = false;
