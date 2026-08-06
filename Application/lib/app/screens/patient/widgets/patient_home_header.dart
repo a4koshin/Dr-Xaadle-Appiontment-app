@@ -4,7 +4,7 @@ import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../patient_formatters.dart';
+import 'doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientHomeHeader extends StatelessWidget {
@@ -12,26 +12,26 @@ class PatientHomeHeader extends StatelessWidget {
     super.key,
     required this.fullName,
     required this.onNotificationTap,
+    this.userId,
+    this.avatarUrl,
     this.hasUnreadNotifications = false,
   });
 
   final String fullName;
   final VoidCallback onNotificationTap;
+  final String? userId;
+  final String? avatarUrl;
   final bool hasUnreadNotifications;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        CircleAvatar(
-          radius: 24,
+        DoctorAvatar(
+          name: fullName,
+          imageUrl: avatarUrl,
+          size: 48.sp,
           backgroundColor: AppColors.primary,
-          child: Text(
-            initialsFromName(fullName),
-            style: AppTextStyles.label.copyWith(
-              color: AppColors.textOnPrimary,
-            ),
-          ),
         ),
         SizedBox(width: 12.w),
         Expanded(
