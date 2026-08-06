@@ -6,6 +6,7 @@ class ChatConversationModel {
     required this.scheduledAt,
     required this.patientId,
     required this.patientName,
+    this.patientAvatarUrl,
     this.lastMessage,
     this.lastMessageAt,
   });
@@ -14,6 +15,7 @@ class ChatConversationModel {
   final DateTime scheduledAt;
   final String patientId;
   final String patientName;
+  final String? patientAvatarUrl;
   final String? lastMessage;
   final DateTime? lastMessageAt;
 
@@ -23,6 +25,7 @@ class ChatConversationModel {
       scheduledAt: parseDateTime(json['scheduledAt']),
       patientId: json['patientId'] as String,
       patientName: json['patientName'] as String,
+      patientAvatarUrl: parseStringOrNull(json['patientAvatarUrl']),
       lastMessage: json['lastMessage'] as String?,
       lastMessageAt: parseDateTimeOrNull(json['lastMessageAt']),
     );
