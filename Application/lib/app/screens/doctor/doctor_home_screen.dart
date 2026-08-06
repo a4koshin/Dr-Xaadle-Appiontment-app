@@ -5,11 +5,13 @@ import '../../design/app_fonts.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
+import '../../models/appointment_model.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_home_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../state/notification_provider.dart';
 import '../../state/renewal_provider.dart';
+import '../../utils/banner_expiry_scheduler.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
@@ -26,13 +28,45 @@ class DoctorHomeScreen extends StatefulWidget {
   State<DoctorHomeScreen> createState() => _DoctorHomeScreenState();
 }
 
-class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
+class _DoctorHomeScreenState extends State<DoctorHomeScreen>
+    with WidgetsBindingObserver {
+  final BannerExpiryScheduler _bannerExpiry = BannerExpiryScheduler();
+
+  /// Set on resume so [BannerExpiryScheduler.ensure] recomputes delay vs now.
+  bool _forceBannerRearm = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _bannerExpiry.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) {
+      return;
+    }
+    _onAppResumed();
+  }
+
+  /// After background / sleep / clock skew: recalculate banner vs DateTime.now().
+  void _onAppResumed() {
+    _bannerExpiry.cancel();
+    _forceBannerRearm = true;
+    // Immediate local recompute (next patient or empty) without waiting on network.
+    setState(() {});
+    // Existing home / appointments refresh.
+    _loadData();
   }
 
   Future<void> _loadData() async {
@@ -55,6 +89,20 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
       return;
     }
     await renewalProvider.loadPendingRequests();
+  }
+
+  void _armBannerExpiry(AppointmentModel? next) {
+    final force = _forceBannerRearm;
+    _forceBannerRearm = false;
+    _bannerExpiry.ensure(
+      expiry: next?.scheduledAt,
+      force: force,
+      isMounted: () => mounted,
+      onExpired: () {
+        // Advance to next future patient (or empty banner) without refetch.
+        setState(() {});
+      },
+    );
   }
 
   @override
@@ -82,11 +130,17 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
           final avatarUrl = doctorUser?.doctorProfile?.avatarUrl;
           final stats = homeProvider.stats;
 
-          final appointments = homeProvider.todayAppointments;
+          // Only future PENDING/APPROVED; provider list overlays home cache.
+          final upcoming = mergeAppointmentsForBanner(
+            fromHomeList: homeProvider.todayAppointments,
+            fromProvider: appointmentProvider.appointments,
+          );
           final nextAppointment =
-              appointments.isNotEmpty ? appointments.first : null;
-          final laterAppointments =
-              appointments.length > 1 ? appointments.sublist(1) : const [];
+              upcoming.isNotEmpty ? upcoming.first : null;
+          final laterAppointments = upcoming.length > 1
+              ? upcoming.sublist(1)
+              : const <AppointmentModel>[];
+          _armBannerExpiry(nextAppointment);
 
           return SafeArea(
             bottom: false,
@@ -110,12 +164,19 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       message: homeProvider.errorMessage!,
                     ),
                   ],
-                  SizedBox(height: 20.h),
-                  const _SectionHeader(label: 'Up next'),
+                  SizedBox(height: 24.h),
+
+                  // 1) Primary focus — next patient
+                  _SectionHeader(
+                    label: 'Next patient',
+                    trailing: nextAppointment != null
+                        ? formatHeroTime(nextAppointment.scheduledAt)
+                        : null,
+                  ),
                   SizedBox(height: 12.h),
                   if (nextAppointment == null)
                     const _EmptyState(
-                      message: 'No upcoming appointments right now.',
+                      message: 'Your schedule is clear for now.',
                     )
                   else
                     DoctorUpNextCard(
@@ -135,29 +196,47 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                             }
                           : null,
                     ),
-                  SizedBox(height: 24.h),
-                  _StatsRow(
-                    patients: '${stats.totalPatients}',
+
+                  SizedBox(height: 28.h),
+
+                  // 2) Quiet day snapshot (no boxed cards)
+                  _DaySnapshot(
+                    upcomingCount: upcoming.length,
                     completed: '${stats.completedToday}',
                     earned: '\$${stats.dailyEarnings.toStringAsFixed(0)}',
                     onEarnedTap: () => AppRouter.goDoctorEarnings(context),
                   ),
-                  SizedBox(height: 8.h),
-                  _RenewalRequestsRow(
-                    pendingCount: renewalProvider.pendingRequests.length,
-                    onTap: () => AppRouter.goDoctorRenewals(context),
-                  ),
-                  SizedBox(height: 24.h),
+
+                  // 3) Inbox — only when there is something to do
+                  if (renewalProvider.pendingRequests.isNotEmpty) ...[
+                    SizedBox(height: 8.h),
+                    _RenewalRequestsRow(
+                      pendingCount: renewalProvider.pendingRequests.length,
+                      onTap: () => AppRouter.goDoctorRenewals(context),
+                    ),
+                  ],
+
+                  SizedBox(height: 28.h),
+
+                  // 4) Rest of today's queue
                   _SectionHeader(
-                    label: 'Later today',
+                    label: 'Schedule',
                     trailing: laterAppointments.isNotEmpty
-                        ? '${laterAppointments.length}'
+                        ? '${laterAppointments.length} more'
                         : null,
                   ),
                   SizedBox(height: 4.h),
                   if (laterAppointments.isEmpty)
-                    const _EmptyState(
-                      message: 'No other appointments scheduled today.',
+                    Padding(
+                      padding: EdgeInsets.only(top: 12.h),
+                      child: Text(
+                        nextAppointment == null
+                            ? 'No visits scheduled.'
+                            : 'No other visits after this one.',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
                     )
                   else
                     ...laterAppointments.map((appointment) {
@@ -222,102 +301,99 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({
-    required this.patients,
+class _DaySnapshot extends StatelessWidget {
+  const _DaySnapshot({
+    required this.upcomingCount,
     required this.completed,
     required this.earned,
     required this.onEarnedTap,
   });
 
-  final String patients;
+  final int upcomingCount;
   final String completed;
   final String earned;
   final VoidCallback onEarnedTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: AppColors.border),
-          bottom: BorderSide(color: AppColors.border),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Today',
+          style: AppTextStyles.heading4.copyWith(
+            color: AppColors.secondary,
+            fontWeight: AppFonts.light,
+          ),
         ),
-      ),
-      padding: EdgeInsets.symmetric(vertical: 16.h),
-      child: IntrinsicHeight(
-        child: Row(
+        SizedBox(height: 12.h),
+        Row(
           children: [
             Expanded(
-              child: _StatColumn(value: patients, label: 'Patients'),
+              child: _SnapshotItem(
+                value: '$upcomingCount',
+                label: 'Upcoming',
+              ),
             ),
-            const _VerticalRule(),
             Expanded(
-              child: _StatColumn(value: completed, label: 'Completed'),
+              child: _SnapshotItem(
+                value: completed,
+                label: 'Done',
+              ),
             ),
-            const _VerticalRule(),
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onEarnedTap,
-                child: _StatColumn(value: earned, label: 'Earned'),
+                child: _SnapshotItem(
+                  value: earned,
+                  label: 'Earned',
+                  emphasize: true,
+                ),
               ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
 
-class _VerticalRule extends StatelessWidget {
-  const _VerticalRule();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1.w,
-      color: AppColors.border,
-    );
-  }
-}
-
-class _StatColumn extends StatelessWidget {
-  const _StatColumn({
+class _SnapshotItem extends StatelessWidget {
+  const _SnapshotItem({
     required this.value,
     required this.label,
+    this.emphasize = false,
   });
 
   final String value;
   final String label;
+  final bool emphasize;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body.copyWith(
-              color: AppColors.secondary,
-              fontSize: 16.sp,
-              fontWeight: AppFonts.light,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.body.copyWith(
+            color: emphasize ? AppColors.primary : AppColors.secondary,
+            fontSize: 20.sp,
+            fontWeight: AppFonts.light,
           ),
-          SizedBox(height: 4.h),
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.textMuted,
-              fontSize: 12.sp,
-            ),
+        ),
+        SizedBox(height: 2.h),
+        Text(
+          label,
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.textMuted,
+            fontSize: 12.sp,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -415,13 +491,12 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 28.h),
+      padding: EdgeInsets.symmetric(vertical: 20.h),
       child: Text(
         message,
         style: AppTextStyles.bodySmall.copyWith(
           color: AppColors.textMuted,
         ),
-        textAlign: TextAlign.center,
       ),
     );
   }
