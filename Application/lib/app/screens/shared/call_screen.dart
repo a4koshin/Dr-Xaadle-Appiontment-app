@@ -16,6 +16,7 @@ import '../../state/call_status.dart';
 import '../../state/doctor_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../../router/app_router.dart';
+import '../../utils/avatar_url.dart';
 import '../patient/widgets/chat_avatar.dart';
 import '../patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -295,7 +296,7 @@ class _CallScreenState extends State<CallScreen> {
         name: name,
         subtitle: 'Patient',
         initials: chatInitialsFromName(name),
-        avatarUrl: appointment?.patient?.avatarUrl,
+        avatarUrl: uploadedAvatarUrl(appointment?.patient?.avatarUrl),
         avatarColor: AppColors.navActive,
       );
     }
@@ -312,7 +313,7 @@ class _CallScreenState extends State<CallScreen> {
       name: name,
       subtitle: specialty,
       initials: chatInitialsFromName(name),
-      avatarUrl: doctorUser?.doctorProfile?.avatarUrl,
+      avatarUrl: doctorUser?.displayAvatarUrl,
       avatarColor: AppColors.navActive,
     );
   }
@@ -398,6 +399,10 @@ class _CallScreenState extends State<CallScreen> {
 
           final remote = _remoteParticipant(context);
           final localInitials = _localInitials(context);
+          final localAvatarUrl = context
+              .read<AuthProvider>()
+              .currentUser
+              ?.displayAvatarUrl;
 
           return Stack(
             fit: StackFit.expand,
@@ -483,6 +488,7 @@ class _CallScreenState extends State<CallScreen> {
                         showVideo:
                             _localUserJoined && _engine != null && !_isCameraOff,
                         initials: localInitials,
+                        avatarUrl: localAvatarUrl,
                       ),
                     ),
                     Center(
@@ -561,11 +567,13 @@ class _LocalPipView extends StatelessWidget {
     required this.engine,
     required this.showVideo,
     required this.initials,
+    this.avatarUrl,
   });
 
   final RtcEngine? engine;
   final bool showVideo;
   final String initials;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -603,16 +611,11 @@ class _LocalPipView extends StatelessWidget {
             )
           else
             Center(
-              child: CircleAvatar(
-                radius: 28,
+              child: DoctorAvatar(
+                name: initials,
+                imageUrl: avatarUrl,
+                size: 56.sp,
                 backgroundColor: const Color(0xFF3B6FD9),
-                child: Text(
-                  initials,
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColors.textOnPrimary,
-                    fontSize: 18.sp,
-                  ),
-                ),
               ),
             ),
           Positioned(
