@@ -174,7 +174,21 @@ class AuthService {
   Future<UserModel> getMe() async {
     final response = await _apiClient.dio.get('/auth/me');
     final data = ApiResponseParser.readMap(response.data);
-    return UserModel.fromJson(data);
+    final user = UserModel.fromJson(data);
+    final accessToken = await _tokenStorage.getAccessToken();
+    final refreshToken = await _tokenStorage.getRefreshToken();
+    if (accessToken != null &&
+        accessToken.isNotEmpty &&
+        refreshToken != null &&
+        refreshToken.isNotEmpty) {
+      await _tokenStorage.saveSession(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        userId: user.id,
+        role: user.role.value,
+      );
+    }
+    return user;
   }
 
   Future<UserModel> updateProfile({
