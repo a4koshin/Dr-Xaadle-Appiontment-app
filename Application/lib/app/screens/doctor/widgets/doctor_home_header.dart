@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_text_styles.dart';
+import '../../patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 String greetingForHour(int hour) {
@@ -45,12 +46,14 @@ class DoctorHomeHeader extends StatelessWidget {
     super.key,
     required this.doctorName,
     required this.onNotificationTap,
+    this.onAvatarTap,
     this.avatarUrl,
     this.hasUnreadNotifications = false,
   });
 
   final String doctorName;
   final VoidCallback onNotificationTap;
+  final VoidCallback? onAvatarTap;
   final String? avatarUrl;
   final bool hasUnreadNotifications;
 
@@ -59,8 +62,17 @@ class DoctorHomeHeader extends StatelessWidget {
     final now = DateTime.now();
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        GestureDetector(
+          onTap: onAvatarTap,
+          child: DoctorAvatar(
+            name: doctorName,
+            imageUrl: avatarUrl,
+            size: 48.sp,
+            backgroundColor: AppColors.primary,
+          ),
+        ),
+        SizedBox(width: 12.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,17 +84,16 @@ class DoctorHomeHeader extends StatelessWidget {
                   fontSize: 13.sp,
                 ),
               ),
-              SizedBox(height: 2.h),
               Text(
                 doctorName,
-                style: AppTextStyles.heading3.copyWith(
+                style: AppTextStyles.heading4.copyWith(
                   color: AppColors.secondary,
-                  fontSize: 22.sp,
+                  fontSize: 18.sp,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              SizedBox(height: 4.h),
+              SizedBox(height: 2.h),
               Text(
                 formatDashboardDate(now),
                 style: AppTextStyles.caption.copyWith(
