@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../design/app_colors.dart';
 import '../design/app_text_styles.dart';
 import '../state/call_provider.dart';
+import '../state/doctor_provider.dart';
 import '../../../router/app_router.dart';
+import '../screens/patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Full-screen overlay shown when the doctor rings the patient.
@@ -13,8 +15,8 @@ class IncomingCallOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<CallProvider>(
-      builder: (context, callProvider, child) {
+    return Consumer2<CallProvider, DoctorProvider>(
+      builder: (context, callProvider, doctorProvider, child) {
         final call = callProvider.incomingCall;
         if (!callProvider.hasIncomingCall || call == null) {
           return const SizedBox.shrink();
@@ -28,18 +30,11 @@ class IncomingCallOverlay extends StatelessWidget {
               child: Column(
                 children: [
                   const Spacer(),
-                  Container(
-                    width: 96.w,
-                    height: 96.h,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.videocam_rounded,
-                      color: AppColors.primary,
-                      size: 44.sp,
-                    ),
+                  DoctorAvatar(
+                    name: call.doctorName,
+                    imageUrl: doctorAvatarUrl(doctorProvider),
+                    size: 96.sp,
+                    backgroundColor: AppColors.primary,
                   ),
                   SizedBox(height: 28.h),
                   Text(
