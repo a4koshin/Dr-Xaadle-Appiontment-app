@@ -8,6 +8,7 @@ import '../../state/appointment_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import '../patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PatientsListScreen extends StatefulWidget {
@@ -50,6 +51,7 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
           patientId: patient.id,
           fullName: patient.fullName,
           phone: patient.phone,
+          avatarUrl: patient.avatarUrl,
           latestAppointment: appointment,
         );
         continue;
@@ -62,7 +64,16 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
           patientId: patient.id,
           fullName: patient.fullName,
           phone: patient.phone,
+          avatarUrl: patient.avatarUrl ?? existing.avatarUrl,
           latestAppointment: appointment,
+        );
+      } else if (existing.avatarUrl == null && patient.avatarUrl != null) {
+        map[patient.id] = _PatientEntry(
+          patientId: existing.patientId,
+          fullName: existing.fullName,
+          phone: existing.phone,
+          avatarUrl: patient.avatarUrl,
+          latestAppointment: existing.latestAppointment,
         );
       }
     }
@@ -180,16 +191,11 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
                           ),
                           child: Row(
                             children: [
-                              CircleAvatar(
-                                backgroundColor: AppColors.primaryLight,
-                                child: Text(
-                                  patient.fullName.isNotEmpty
-                                      ? patient.fullName[0].toUpperCase()
-                                      : '?',
-                                  style: AppTextStyles.label.copyWith(
-                                    color: AppColors.primary,
-                                  ),
-                                ),
+                              DoctorAvatar(
+                                name: patient.fullName,
+                                imageUrl: patient.avatarUrl,
+                                size: 44.sp,
+                                backgroundColor: AppColors.primary,
                               ),
                               SizedBox(width: 12.w),
                               Expanded(
@@ -236,10 +242,12 @@ class _PatientEntry {
     required this.fullName,
     required this.phone,
     required this.latestAppointment,
+    this.avatarUrl,
   });
 
   final String patientId;
   final String fullName;
   final String? phone;
+  final String? avatarUrl;
   final AppointmentModel latestAppointment;
 }
