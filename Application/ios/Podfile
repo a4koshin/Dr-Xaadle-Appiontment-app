@@ -31,6 +31,9 @@ target 'Runner' do
   use_frameworks!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  # Pin to a version present in the CocoaPods CDN without a full repo update.
+  # GoogleSignIn 8 needs AppCheckCore ~> 11.0; lockfile 11.3.0 is often missing.
+  pod 'AppCheckCore', '11.2.0'
   target 'RunnerTests' do
     inherit! :search_paths
   end
