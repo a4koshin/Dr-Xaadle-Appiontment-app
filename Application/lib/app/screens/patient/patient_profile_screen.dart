@@ -141,7 +141,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                           phone: user.phone,
                         ),
                         patientDisplayId: formatPatientDisplayId(user.id),
-                        avatarUrl: user.avatarUrl,
+                        avatarUrl: user.displayAvatarUrl,
                         avatarSeed: user.id,
                         bloodType: health?.bloodType,
                         weightLabel: health?.weight,
@@ -189,13 +189,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                         onTap: () => AppRouter.goNotifications(context),
                       ),
                       _ProfileMenuRow(
-                        icon: Icons.tune_rounded,
-                        title: 'Notification preferences',
-                        subtitle: 'SMS, push, and email settings',
-                        onTap: () =>
-                            AppRouter.goNotificationPreferences(context),
-                      ),
-                      _ProfileMenuRow(
                         icon: Icons.language_rounded,
                         title: AppLocalizations.of(context).languageMenuTitle,
                         subtitle:
@@ -215,7 +208,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                         destructive: true,
                         onTap: () => DeleteAccountHelper.run(context),
                       ),
-                      SizedBox(height: 28.h),
                       LogoutButton(
                         isLoading: authProvider.isLoading,
                         onLogout: () => _logout(context),
