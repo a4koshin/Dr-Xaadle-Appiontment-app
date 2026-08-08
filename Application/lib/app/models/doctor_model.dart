@@ -1,3 +1,4 @@
+import '../utils/avatar_url.dart';
 import 'availability_model.dart';
 import 'doctor_service_model.dart';
 import 'json_utils.dart';
@@ -63,9 +64,21 @@ class DoctorModel {
       experienceYears: parseInt(json['experienceYears']),
       rating: parseDouble(json['rating']),
       consultationFee: parseDouble(json['consultationFee']),
-      fullName: parseStringOrNull(json['fullName']),
+      fullName: parseStringOrNull(json['fullName']) ??
+          (json['user'] is Map<String, dynamic>
+              ? parseStringOrNull(
+                  (json['user'] as Map<String, dynamic>)['fullName'],
+                )
+              : null),
       bio: parseStringOrNull(json['bio']),
-      avatarUrl: parseStringOrNull(json['avatarUrl']),
+      avatarUrl: firstUploadedAvatar([
+        parseStringOrNull(json['avatarUrl']),
+        json['user'] is Map<String, dynamic>
+            ? parseStringOrNull(
+                (json['user'] as Map<String, dynamic>)['avatarUrl'],
+              )
+            : null,
+      ]),
       isAcceptingConsultations: json['isAcceptingConsultations'] != false,
       createdAt: parseDateTimeOrNull(json['createdAt']),
       updatedAt: parseDateTimeOrNull(json['updatedAt']),
