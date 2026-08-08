@@ -23,6 +23,30 @@ const sanitizeUploadedAvatarUrl = (
   return avatarUrl.trim();
 };
 
+const withDisplayAvatars = <
+  T extends {
+    avatarUrl?: string | null;
+    doctorProfile?: { avatarUrl?: string | null } | null;
+  },
+>(
+  user: T,
+): T => {
+  const userAvatar = sanitizeUploadedAvatarUrl(user.avatarUrl);
+  const doctorAvatar = sanitizeUploadedAvatarUrl(
+    user.doctorProfile?.avatarUrl,
+  );
+  return {
+    ...user,
+    avatarUrl: userAvatar ?? doctorAvatar,
+    doctorProfile: user.doctorProfile
+      ? {
+          ...user.doctorProfile,
+          avatarUrl: doctorAvatar ?? userAvatar,
+        }
+      : user.doctorProfile,
+  };
+};
+
 const googleClient = new OAuth2Client();
 
 /** iOS, Android, and Web OAuth client IDs accepted as idToken audiences. */
@@ -270,11 +294,10 @@ export const authService = {
     const { password: _pw, ...safeUser } = user;
 
     return {
-      user: {
+      user: withDisplayAvatars({
         ...safeUser,
-        // Drop old generated placeholders — only real uploads count.
         avatarUrl: sanitizeUploadedAvatarUrl(safeUser.avatarUrl),
-      },
+      }),
       accessToken,
       refreshToken,
     };
@@ -389,10 +412,7 @@ export const authService = {
 
     if (!user || user.deletedAt) throw new Error('User not found.');
     const { deletedAt: _deletedAt, ...safeUser } = user;
-    return {
-      ...safeUser,
-      avatarUrl: sanitizeUploadedAvatarUrl(safeUser.avatarUrl),
-    };
+    return withDisplayAvatars(safeUser);
   },
 
   updateFcmToken: async (userId: string, fcmToken: string) => {
@@ -428,7 +448,7 @@ export const authService = {
       if (emailTaken) throw new Error('Email already in use.');
     }
 
-    return prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: userId },
       data: {
         fullName: data.fullName,
@@ -447,6 +467,15 @@ export const authService = {
         updatedAt: true,
       },
     });
+
+    if (data.avatarUrl) {
+      await prisma.doctorProfile.updateMany({
+        where: { userId },
+        data: { avatarUrl: data.avatarUrl },
+      });
+    }
+
+    return updated;
   },
 
   forgotPassword: async (data: ForgotPasswordInput) => {
@@ -604,10 +633,10 @@ export const authService = {
     const { password: _pw, ...safeUser } = user;
 
     return {
-      user: {
+      user: withDisplayAvatars({
         ...safeUser,
         avatarUrl: sanitizeUploadedAvatarUrl(safeUser.avatarUrl),
-      },
+      }),
       token,
       refreshToken,
       isNewUser,
