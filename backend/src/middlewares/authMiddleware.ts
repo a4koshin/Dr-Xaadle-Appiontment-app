@@ -30,13 +30,20 @@ export const authMiddleware = async (
     }
 
     const decoded = verifyToken(token) as {
-      id: string;
-      role: "ADMIN" | "DOCTOR" | "PATIENT";
+      id?: string;
+      role?: "ADMIN" | "DOCTOR" | "PATIENT";
     };
+
+    if (!decoded.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token.",
+      });
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: { deletedAt: true },
+      select: { id: true, role: true, deletedAt: true },
     });
 
     if (!user || user.deletedAt) {
@@ -46,7 +53,12 @@ export const authMiddleware = async (
       });
     }
 
-    req.user = decoded;
+    // Always authorize from the database role. JWT role can be stale
+    // after a DB reset or if the token was issued before a role change.
+    req.user = {
+      id: user.id,
+      role: user.role,
+    };
     (req as Request & { token?: string }).token = token;
 
     next();
