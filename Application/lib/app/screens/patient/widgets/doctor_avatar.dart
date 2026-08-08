@@ -4,26 +4,22 @@ import 'package:flutter/material.dart';
 import '../../../design/app_colors.dart';
 import '../../../design/app_text_styles.dart';
 import '../../../state/doctor_provider.dart';
+import '../../../utils/avatar_url.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Local fallback image for doctor marketing/hero surfaces when no photo is uploaded.
 const String kDefaultDoctorAvatarAsset = 'assets/images/dr_xaadle_avatar.jpeg';
 
 String? doctorAvatarUrl(DoctorProvider provider) {
-  final url = provider.doctorUser?.doctorProfile?.avatarUrl;
-  if (url == null || url.isEmpty || url.contains('dicebear.com')) {
-    return null;
-  }
-  return url;
+  return firstUploadedAvatar([
+    provider.doctorUser?.displayAvatarUrl,
+    provider.doctorUser?.doctorProfile?.avatarUrl,
+    provider.doctorUser?.avatarUrl,
+  ]);
 }
 
 /// True only for a real uploaded photo (not generated placeholders).
-bool hasUploadedAvatar(String? url) {
-  if (url == null || url.trim().isEmpty) {
-    return false;
-  }
-  return !url.contains('dicebear.com');
-}
+bool hasUploadedAvatar(String? url) => uploadedAvatarUrl(url) != null;
 
 /// Circular avatar: uploaded photo when set, otherwise initials.
 class DoctorAvatar extends StatelessWidget {
