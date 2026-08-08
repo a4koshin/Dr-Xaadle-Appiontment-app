@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/appointment_model.dart';
+import '../models/appointment_patient_model.dart';
 import '../services/appointment_service.dart';
 import 'provider_error_helper.dart';
 
@@ -250,8 +251,8 @@ class AppointmentProvider extends ChangeNotifier {
 
     try {
       final updated = await action();
-      currentAppointment = updated;
-      _replaceInList(updated);
+      currentAppointment = _mergePatient(currentAppointment, updated);
+      _replaceInList(currentAppointment!);
       isLoading = false;
       notifyListeners();
       return true;
@@ -266,9 +267,56 @@ class AppointmentProvider extends ChangeNotifier {
   void _replaceInList(AppointmentModel updated) {
     for (int i = 0; i < appointments.length; i++) {
       if (appointments[i].id == updated.id) {
-        appointments[i] = updated;
+        appointments[i] = _mergePatient(appointments[i], updated);
         return;
       }
     }
+    appointments.insert(0, updated);
+  }
+
+  AppointmentModel _mergePatient(
+    AppointmentModel? previous,
+    AppointmentModel next,
+  ) {
+    final previousPatient = previous?.patient;
+    final nextPatient = next.patient;
+    if (previousPatient == null || nextPatient == null) {
+      return next;
+    }
+    if (nextPatient.avatarUrl != null && nextPatient.avatarUrl!.isNotEmpty) {
+      return next;
+    }
+    if (previousPatient.avatarUrl == null ||
+        previousPatient.avatarUrl!.isEmpty) {
+      return next;
+    }
+    return AppointmentModel(
+      id: next.id,
+      patientId: next.patientId,
+      scheduledAt: next.scheduledAt,
+      slotDuration: next.slotDuration,
+      status: next.status,
+      symptoms: next.symptoms,
+      severity: next.severity,
+      duration: next.duration,
+      agoraChannel: next.agoraChannel,
+      notes: next.notes,
+      reminded1h: next.reminded1h,
+      reminded15m: next.reminded15m,
+      createdAt: next.createdAt,
+      updatedAt: next.updatedAt,
+      patient: AppointmentPatientModel(
+        id: nextPatient.id,
+        fullName: nextPatient.fullName,
+        phone: nextPatient.phone ?? previousPatient.phone,
+        fcmToken: nextPatient.fcmToken ?? previousPatient.fcmToken,
+        avatarUrl: previousPatient.avatarUrl,
+        age: nextPatient.age ?? previousPatient.age,
+      ),
+      payment: next.payment ?? previous?.payment,
+      prescription: next.prescription ?? previous?.prescription,
+      reviewId: next.reviewId ?? previous?.reviewId,
+      cancellationReason: next.cancellationReason,
+    );
   }
 }
