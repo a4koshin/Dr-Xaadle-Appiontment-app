@@ -330,8 +330,7 @@ List<AppointmentModel> upcomingBannerAppointments(
   return unique;
 }
 
-/// Merges home API + local provider lists; provider entries win (fresher status).
-List<AppointmentModel> mergeAppointmentsForBanner({
+Map<String, AppointmentModel> _mergeAppointmentMaps({
   AppointmentModel? fromHome,
   List<AppointmentModel> fromHomeList = const [],
   List<AppointmentModel> fromProvider = const [],
@@ -347,7 +346,43 @@ List<AppointmentModel> mergeAppointmentsForBanner({
   for (final appointment in fromProvider) {
     byId[appointment.id] = appointment;
   }
-  return upcomingBannerAppointments(byId.values);
+  return byId;
+}
+
+/// Merges home API + local provider lists; provider entries win (fresher status).
+List<AppointmentModel> mergeAppointmentsForBanner({
+  AppointmentModel? fromHome,
+  List<AppointmentModel> fromHomeList = const [],
+  List<AppointmentModel> fromProvider = const [],
+}) {
+  return upcomingBannerAppointments(
+    _mergeAppointmentMaps(
+      fromHome: fromHome,
+      fromHomeList: fromHomeList,
+      fromProvider: fromProvider,
+    ).values,
+  );
+}
+
+/// Doctor Today banner: keep pending + approved through today's visit window.
+List<AppointmentModel> mergeAppointmentsForDoctorDashboard({
+  List<AppointmentModel> fromHomeList = const [],
+  List<AppointmentModel> fromProvider = const [],
+}) {
+  final filtered = _mergeAppointmentMaps(
+    fromHomeList: fromHomeList,
+    fromProvider: fromProvider,
+  ).values.where(isActivePatientAppointment).toList()
+    ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+
+  final seen = <String>{};
+  final unique = <AppointmentModel>[];
+  for (final appointment in filtered) {
+    if (seen.add(appointment.id)) {
+      unique.add(appointment);
+    }
+  }
+  return unique;
 }
 
 AppointmentModel? resolveUpcomingPatientAppointment({
