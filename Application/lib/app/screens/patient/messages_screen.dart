@@ -14,6 +14,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
 import 'widgets/chat_avatar.dart';
+import 'widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class MessagesScreen extends StatefulWidget {
@@ -101,8 +102,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               }
 
               final doctorName = _doctorName(doctorProvider);
-              final doctorPhoto =
-                  doctorProvider.doctorUser?.doctorProfile?.avatarUrl;
+              final doctorPhoto = doctorAvatarUrl(doctorProvider);
               final conversations = mergeChatConversations(
                 fromApi: chatProvider.conversations,
                 appointments: appointmentProvider.appointments,
