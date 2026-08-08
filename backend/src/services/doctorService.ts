@@ -83,6 +83,7 @@ export const doctorService = {
         phone: true,
         email: true,
         role: true,
+        avatarUrl: true,
         createdAt: true,
         doctorProfile: {
           include: {
@@ -93,7 +94,18 @@ export const doctorService = {
       },
     });
 
-    return doctor!;
+    const userAvatar = doctor?.avatarUrl ?? null;
+    const doctorAvatar = doctor?.doctorProfile?.avatarUrl ?? null;
+    return {
+      ...doctor!,
+      avatarUrl: userAvatar ?? doctorAvatar,
+      doctorProfile: doctor?.doctorProfile
+        ? {
+            ...doctor.doctorProfile,
+            avatarUrl: doctorAvatar ?? userAvatar,
+          }
+        : doctor?.doctorProfile ?? null,
+    };
   },
 
   getAvailableSlots: async (dateStr: string) => {
@@ -214,7 +226,7 @@ export const doctorService = {
   },
 
   updateProfile: async (doctorUserId: string, input: UpdateProfileInput) => {
-    return prisma.doctorProfile.upsert({
+    const profile = await prisma.doctorProfile.upsert({
       where: { userId: doctorUserId },
       create: {
         userId: doctorUserId,
@@ -226,6 +238,15 @@ export const doctorService = {
       },
       update: input,
     });
+
+    if (input.avatarUrl) {
+      await prisma.user.update({
+        where: { id: doctorUserId },
+        data: { avatarUrl: input.avatarUrl },
+      });
+    }
+
+    return profile;
   },
 
   updateAcceptingStatus: async (
