@@ -91,8 +91,9 @@ export const homeService = {
     const todayAppointments = await prisma.appointment.findMany({
       where: {
         status: { in: ["APPROVED", "PENDING"] },
-        // Exclude past slots so "Up next" never shows expired appointments.
-        scheduledAt: { gt: now },
+        // Include the rest of today so an approved visit still appears
+        // after its start time (doctor needs Chart / Start).
+        scheduledAt: { gte: startOfDay },
       },
       include: {
         patient: {
@@ -142,7 +143,7 @@ export const homeService = {
         },
       },
       include: {
-        patient: { select: { fullName: true } },
+        patient: { select: { fullName: true, avatarUrl: true } },
       },
       orderBy: { paidAt: "desc" },
     });
@@ -151,6 +152,7 @@ export const homeService = {
       date: p.paidAt!,
       amount: p.amount,
       patientName: p.patient.fullName,
+      patientAvatarUrl: p.patient.avatarUrl,
     }));
 
     return {
