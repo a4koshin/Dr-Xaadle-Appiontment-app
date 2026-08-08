@@ -10,6 +10,30 @@ import 'doctor_profile_screen.dart';
 import 'patients_list_screen.dart';
 import 'widgets/doctor_bottom_nav.dart';
 
+/// Lets nested dashboard widgets switch the doctor bottom tabs without remounting.
+class DoctorShellTabs extends InheritedWidget {
+  const DoctorShellTabs({
+    super.key,
+    required this.selectTab,
+    required super.child,
+  });
+
+  final ValueChanged<int> selectTab;
+
+  static DoctorShellTabs? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<DoctorShellTabs>();
+  }
+
+  static void goTo(BuildContext context, int index) {
+    maybeOf(context)?.selectTab(index);
+  }
+
+  @override
+  bool updateShouldNotify(DoctorShellTabs oldWidget) {
+    return selectTab != oldWidget.selectTab;
+  }
+}
+
 class DoctorShell extends StatefulWidget {
   const DoctorShell({
     super.key,
@@ -38,33 +62,38 @@ class _DoctorShellState extends State<DoctorShell> {
     _currentIndex = widget.initialIndex;
   }
 
+  void _selectTab(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    // Refresh home data when returning to Today so banner reflects
+    // approve / cancel / complete done on other screens.
+    if (index == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        context.read<DoctorHomeProvider>().loadHome();
+        context.read<AppointmentProvider>().loadPendingAppointments();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      extendBody: true,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
-      ),
-      bottomNavigationBar: DoctorBottomNav(
-        currentIndex: _currentIndex,
-        onTabSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-          // Refresh home data when returning to Today so banner reflects
-          // approve / cancel / complete done on other screens.
-          if (index == 0) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) {
-                return;
-              }
-              context.read<DoctorHomeProvider>().loadHome();
-              context.read<AppointmentProvider>().loadPendingAppointments();
-            });
-          }
-        },
+    return DoctorShellTabs(
+      selectTab: _selectTab,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        extendBody: true,
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _pages,
+        ),
+        bottomNavigationBar: DoctorBottomNav(
+          currentIndex: _currentIndex,
+          onTabSelected: _selectTab,
+        ),
       ),
     );
   }
