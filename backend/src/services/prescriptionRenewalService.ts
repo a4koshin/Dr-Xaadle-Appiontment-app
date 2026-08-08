@@ -97,7 +97,7 @@ export const prescriptionRenewalService = {
     return prisma.prescriptionRenewalRequest.findMany({
       where: { status: 'PENDING' },
       include: {
-        patient: { select: { id: true, fullName: true, phone: true } },
+        patient: { select: { id: true, fullName: true, phone: true, avatarUrl: true } },
         sourcePrescription: { include: { medications: true } },
       },
       orderBy: { createdAt: 'asc' },
