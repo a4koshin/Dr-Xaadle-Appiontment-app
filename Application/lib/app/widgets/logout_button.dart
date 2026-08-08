@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../design/app_colors.dart';
-import '../design/app_fonts.dart';
-import '../design/app_text_styles.dart';
+import '../design/app_iconly_icons.dart';
+import '../screens/patient/widgets/patient_profile_menu_tile.dart';
 import 'app_confirm_dialog.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// Minimal log-out action with a red outline.
+/// Profile logout row — same tile pattern as Delete account.
 class LogoutButton extends StatelessWidget {
   const LogoutButton({
     super.key,
     required this.onLogout,
     this.isLoading = false,
     this.label = 'Log out',
+    this.subtitle = 'Sign out of your account',
     this.confirmTitle = 'Log out?',
     this.confirmMessage =
         'You will need to sign in again to access your account.',
@@ -23,6 +23,7 @@ class LogoutButton extends StatelessWidget {
   final VoidCallback onLogout;
   final bool isLoading;
   final String label;
+  final String subtitle;
   final String confirmTitle;
   final String confirmMessage;
   final String confirmLabel;
@@ -47,38 +48,17 @@ class LogoutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: isLoading ? null : () => _handleTap(context),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.error,
-          backgroundColor: Colors.transparent,
-          side: BorderSide(color: AppColors.error, width: 1.w),
-          padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 14.h),
-          minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-        ),
-        child: isLoading
-            ? SizedBox(
-                width: 18.w,
-                height: 18.h,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.error,
-                ),
-              )
-            : Text(
-                label,
-                style: AppTextStyles.body.copyWith(
-                  color: AppColors.error,
-                  fontSize: 15.sp,
-                  fontWeight: AppFonts.light,
-                ),
-              ),
-      ),
+    return PatientProfileMenuTile(
+      icon: AppIconly.logout,
+      title: label,
+      subtitle: subtitle,
+      showDivider: false,
+      showChevron: false,
+      iconBackgroundColor: AppColors.errorLight,
+      iconColor: AppColors.error,
+      titleColor: AppColors.error,
+      isLoading: isLoading,
+      onTap: () => _handleTap(context),
     );
   }
 }
