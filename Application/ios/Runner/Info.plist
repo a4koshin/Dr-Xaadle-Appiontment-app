@@ -70,6 +70,15 @@
 	<string>Camera access is required for video consultations.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Microphone access is required for video consultations.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Dr Xaadle uses your local network to reach the development server.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 	<key>GIDClientID</key>
 	<string>11321564602-h743a43fdtl8n3o0g17sbba0vpp84r67.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
