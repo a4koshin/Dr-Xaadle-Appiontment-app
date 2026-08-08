@@ -9,6 +9,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../patient/patient_formatters.dart';
+import '../patient/widgets/doctor_avatar.dart';
 import 'widgets/respond_renewal_dialog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -103,6 +104,13 @@ class _RenewalRequestCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              DoctorAvatar(
+                name: patientName,
+                imageUrl: request.patient?.avatarUrl,
+                size: 40.sp,
+                backgroundColor: AppColors.primary,
+              ),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Text(patientName, style: AppTextStyles.label),
               ),
