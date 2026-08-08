@@ -6,6 +6,7 @@ import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/appointment_model.dart';
+import '../../models/enums/appointment_status.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_home_provider.dart';
 import '../../state/doctor_provider.dart';
@@ -16,8 +17,12 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import '../patient/patient_formatters.dart';
+import 'doctor_shell.dart';
 import 'widgets/doctor_appointment_tile.dart';
 import 'widgets/doctor_home_header.dart';
+import 'widgets/doctor_inbox_row.dart';
+import 'widgets/doctor_quick_actions.dart';
+import 'widgets/doctor_today_stats.dart';
 import 'widgets/doctor_up_next_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -63,9 +68,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
   void _onAppResumed() {
     _bannerExpiry.cancel();
     _forceBannerRearm = true;
-    // Immediate local recompute (next patient or empty) without waiting on network.
     setState(() {});
-    // Existing home / appointments refresh.
     _loadData();
   }
 
@@ -99,10 +102,18 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
       force: force,
       isMounted: () => mounted,
       onExpired: () {
-        // Advance to next future patient (or empty banner) without refetch.
         setState(() {});
       },
     );
+  }
+
+  AppointmentModel? _firstPending(List<AppointmentModel> appointments) {
+    for (final appointment in appointments) {
+      if (appointment.status == AppointmentStatus.pending) {
+        return appointment;
+      }
+    }
+    return null;
   }
 
   @override
@@ -127,11 +138,10 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
           final doctorName = doctorUser?.fullName.trim().isNotEmpty == true
               ? doctorUser!.fullName.trim()
               : 'Dr. Xaadle';
-          final avatarUrl = doctorUser?.doctorProfile?.avatarUrl;
+          final avatarUrl = doctorUser?.displayAvatarUrl;
           final stats = homeProvider.stats;
 
-          // Only future PENDING/APPROVED; provider list overlays home cache.
-          final upcoming = mergeAppointmentsForBanner(
+          final upcoming = mergeAppointmentsForDoctorDashboard(
             fromHomeList: homeProvider.todayAppointments,
             fromProvider: appointmentProvider.appointments,
           );
@@ -141,6 +151,12 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
               ? upcoming.sublist(1)
               : const <AppointmentModel>[];
           _armBannerExpiry(nextAppointment);
+
+          final pendingCount = stats.pendingCount;
+          final renewalCount = renewalProvider.pendingRequests.length;
+          final showInbox = pendingCount > 0 || renewalCount > 0;
+          final firstPending = _firstPending(appointmentProvider.appointments) ??
+              _firstPending(homeProvider.todayAppointments);
 
           return SafeArea(
             bottom: false,
@@ -154,6 +170,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                     avatarUrl: avatarUrl,
                     hasUnreadNotifications:
                         context.watch<NotificationProvider>().unreadCount > 0,
+                    onAvatarTap: () => DoctorShellTabs.goTo(context, 3),
                     onNotificationTap: () {
                       AppRouter.goNotifications(context);
                     },
@@ -164,9 +181,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                       message: homeProvider.errorMessage!,
                     ),
                   ],
-                  SizedBox(height: 24.h),
-
-                  // 1) Primary focus — next patient
+                  SizedBox(height: 22.h),
                   _SectionHeader(
                     label: 'Next patient',
                     trailing: nextAppointment != null
@@ -175,8 +190,10 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                   ),
                   SizedBox(height: 12.h),
                   if (nextAppointment == null)
-                    const _EmptyState(
-                      message: 'Your schedule is clear for now.',
+                    DoctorClearScheduleCard(
+                      onManageSchedule: () {
+                        AppRouter.goDoctorAvailability(context);
+                      },
                     )
                   else
                     DoctorUpNextCard(
@@ -196,34 +213,63 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                             }
                           : null,
                     ),
-
-                  SizedBox(height: 28.h),
-
-                  // 2) Quiet day snapshot (no boxed cards)
-                  _DaySnapshot(
+                  SizedBox(height: 24.h),
+                  DoctorTodayStats(
                     upcomingCount: upcoming.length,
                     completed: '${stats.completedToday}',
                     earned: '\$${stats.dailyEarnings.toStringAsFixed(0)}',
+                    patients: '${stats.totalPatients}',
                     onEarnedTap: () => AppRouter.goDoctorEarnings(context),
+                    onPatientsTap: () => DoctorShellTabs.goTo(context, 1),
                   ),
-
-                  // 3) Inbox — only when there is something to do
-                  if (renewalProvider.pendingRequests.isNotEmpty) ...[
-                    SizedBox(height: 8.h),
-                    _RenewalRequestsRow(
-                      pendingCount: renewalProvider.pendingRequests.length,
-                      onTap: () => AppRouter.goDoctorRenewals(context),
-                    ),
+                  SizedBox(height: 24.h),
+                  DoctorQuickActions(
+                    onSchedule: () => AppRouter.goDoctorAvailability(context),
+                    onPatients: () => DoctorShellTabs.goTo(context, 1),
+                    onEarnings: () => AppRouter.goDoctorEarnings(context),
+                    onMessages: () => DoctorShellTabs.goTo(context, 2),
+                  ),
+                  if (showInbox) ...[
+                    SizedBox(height: 24.h),
+                    const _SectionHeader(label: 'Needs attention'),
+                    SizedBox(height: 12.h),
+                    if (pendingCount > 0) ...[
+                      DoctorInboxRow(
+                        icon: AppIconly.calendar,
+                        title: 'Visit requests',
+                        subtitle: pendingCount == 1
+                            ? '1 patient waiting for approval'
+                            : '$pendingCount patients waiting for approval',
+                        count: pendingCount,
+                        onTap: () {
+                          if (firstPending != null) {
+                            AppRouter.goAppointment(context, firstPending.id);
+                            return;
+                          }
+                          DoctorShellTabs.goTo(context, 1);
+                        },
+                      ),
+                      if (renewalCount > 0) SizedBox(height: 10.h),
+                    ],
+                    if (renewalCount > 0)
+                      DoctorInboxRow(
+                        icon: AppIconly.medicines,
+                        title: 'Prescription renewals',
+                        subtitle: renewalCount == 1
+                            ? '1 pending request'
+                            : '$renewalCount pending requests',
+                        count: renewalCount,
+                        onTap: () => AppRouter.goDoctorRenewals(context),
+                      ),
                   ],
-
                   SizedBox(height: 28.h),
-
-                  // 4) Rest of today's queue
                   _SectionHeader(
                     label: 'Schedule',
                     trailing: laterAppointments.isNotEmpty
                         ? '${laterAppointments.length} more'
-                        : null,
+                        : upcoming.isEmpty
+                            ? null
+                            : 'Up next only',
                   ),
                   SizedBox(height: 4.h),
                   if (laterAppointments.isEmpty)
@@ -297,207 +343,6 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _DaySnapshot extends StatelessWidget {
-  const _DaySnapshot({
-    required this.upcomingCount,
-    required this.completed,
-    required this.earned,
-    required this.onEarnedTap,
-  });
-
-  final int upcomingCount;
-  final String completed;
-  final String earned;
-  final VoidCallback onEarnedTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Today',
-          style: AppTextStyles.heading4.copyWith(
-            color: AppColors.secondary,
-            fontWeight: AppFonts.light,
-          ),
-        ),
-        SizedBox(height: 12.h),
-        Row(
-          children: [
-            Expanded(
-              child: _SnapshotItem(
-                value: '$upcomingCount',
-                label: 'Upcoming',
-              ),
-            ),
-            Expanded(
-              child: _SnapshotItem(
-                value: completed,
-                label: 'Done',
-              ),
-            ),
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onEarnedTap,
-                child: _SnapshotItem(
-                  value: earned,
-                  label: 'Earned',
-                  emphasize: true,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _SnapshotItem extends StatelessWidget {
-  const _SnapshotItem({
-    required this.value,
-    required this.label,
-    this.emphasize = false,
-  });
-
-  final String value;
-  final String label;
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.body.copyWith(
-            color: emphasize ? AppColors.primary : AppColors.secondary,
-            fontSize: 20.sp,
-            fontWeight: AppFonts.light,
-          ),
-        ),
-        SizedBox(height: 2.h),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.textMuted,
-            fontSize: 12.sp,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RenewalRequestsRow extends StatelessWidget {
-  const _RenewalRequestsRow({
-    required this.pendingCount,
-    required this.onTap,
-  });
-
-  final int pendingCount;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 12.h),
-        child: Row(
-          children: [
-            Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Icon(
-                Icons.medication_outlined,
-                color: AppColors.primary,
-                size: 20.sp,
-              ),
-            ),
-            SizedBox(width: 14.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Prescription renewals',
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.secondary,
-                      fontSize: 15.sp,
-                      fontWeight: AppFonts.light,
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    pendingCount > 0
-                        ? '$pendingCount pending request${pendingCount == 1 ? '' : 's'}'
-                        : 'No pending requests',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 12.sp,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (pendingCount > 0) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-                child: Text(
-                  '$pendingCount',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.primaryDark,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ),
-              SizedBox(width: 8.w),
-            ],
-            Icon(
-              AppIconly.chevronRight,
-              size: 18.sp,
-              color: AppColors.textMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 20.h),
-      child: Text(
-        message,
-        style: AppTextStyles.bodySmall.copyWith(
-          color: AppColors.textMuted,
-        ),
-      ),
     );
   }
 }
