@@ -16,8 +16,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// Or the short extensions after importing this file:
 /// `20.rw`, `16.rh`, `14.rsp`, `12.rr`
 abstract final class AppResponsive {
-  /// Reference phone size used for design (iPhone X / common mobile baseline).
-  static const Size designSize = Size(375, 812);
+  /// Reference phone size used for design.
+  ///
+  /// Slightly larger than iPhone X (375×812) so `.w` / `.h` / `.sp` / `.r`
+  /// render a bit smaller on modern phones without changing every screen.
+  static const Size designSize = Size(414, 896);
 
   /// Min text scale so small phones stay readable.
   static const double minTextAdapt = 1;
