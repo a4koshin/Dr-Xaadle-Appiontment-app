@@ -7,6 +7,7 @@ import '../models/appointment_model.dart';
 import '../state/call_provider.dart';
 import '../state/call_status.dart';
 import '../../../router/app_router.dart';
+import '../screens/patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Modal shown while the doctor waits for the patient to answer.
@@ -100,12 +101,19 @@ class _OutgoingCallDialogState extends State<OutgoingCallDialog> {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                DoctorAvatar(
+                  name: patientName,
+                  imageUrl: widget.appointment.patient?.avatarUrl,
+                  size: 64.sp,
+                  backgroundColor: AppColors.primary,
+                ),
+                SizedBox(height: 16.h),
                 SizedBox(
-                  width: 36.w,
-                  height: 36.h,
+                  width: 28.w,
+                  height: 28.h,
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 ),
-                SizedBox(height: 20.h),
+                SizedBox(height: 16.h),
                 Text(
                   'Calling $patientName',
                   textAlign: TextAlign.center,
