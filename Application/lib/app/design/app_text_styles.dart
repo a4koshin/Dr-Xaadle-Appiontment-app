@@ -11,69 +11,69 @@ abstract final class AppTextStyles {
         fontWeight: AppFonts.light,
         color: AppColors.textPrimary,
         height: 1.4,
-        fontSize: 15.sp,
+        fontSize: 14.sp,
       );
 
   // Headings
   static TextStyle get heading1 => _base.copyWith(
-        fontSize: 28.sp,
+        fontSize: 26.sp,
         fontWeight: AppFonts.semiBold,
         letterSpacing: -0.5,
       );
 
   static TextStyle get heading2 => _base.copyWith(
-        fontSize: 24.sp,
+        fontSize: 22.sp,
         fontWeight: AppFonts.semiBold,
         letterSpacing: -0.3,
       );
 
   static TextStyle get heading3 => _base.copyWith(
-        fontSize: 20.sp,
+        fontSize: 18.sp,
         fontWeight: AppFonts.medium,
       );
 
   static TextStyle get heading4 => _base.copyWith(
-        fontSize: 18.sp,
+        fontSize: 16.sp,
         fontWeight: AppFonts.medium,
       );
 
   // Body
   static TextStyle get bodyLarge => _base.copyWith(
-        fontSize: 16.sp,
-        fontWeight: AppFonts.light,
-      );
-
-  static TextStyle get body => _base.copyWith(
         fontSize: 15.sp,
         fontWeight: AppFonts.light,
       );
 
-  static TextStyle get bodySmall => _base.copyWith(
+  static TextStyle get body => _base.copyWith(
         fontSize: 14.sp,
+        fontWeight: AppFonts.light,
+      );
+
+  static TextStyle get bodySmall => _base.copyWith(
+        fontSize: 13.sp,
         fontWeight: AppFonts.light,
         color: AppColors.textSecondary,
       );
 
   // Caption & labels
   static TextStyle get caption => _base.copyWith(
-        fontSize: 12.sp,
+        fontSize: 11.sp,
         fontWeight: AppFonts.light,
         color: AppColors.textMuted,
       );
 
   static TextStyle get label => _base.copyWith(
-        fontSize: 14.sp,
+        fontSize: 13.sp,
         fontWeight: AppFonts.medium,
       );
 
   static TextStyle get button => _base.copyWith(
-        fontSize: 16.sp,
+        fontSize: 15.sp,
         fontWeight: AppFonts.medium,
         color: AppColors.textOnPrimary,
       );
 
   static TextStyle get overline => _base.copyWith(
-        fontSize: 11.sp,
+        fontSize: 10.sp,
         fontWeight: AppFonts.medium,
         letterSpacing: 0.8,
         color: AppColors.textMuted,
