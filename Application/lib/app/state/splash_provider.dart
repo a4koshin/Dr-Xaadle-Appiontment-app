@@ -29,12 +29,9 @@ class SplashProvider extends ChangeNotifier {
     final hasToken = await authService.hasValidToken();
 
     if (hasToken) {
-      final role = await authService.getStoredRole();
-      if (role == 'DOCTOR') {
-        destination = SplashDestination.doctorHome;
-      } else {
-        destination = SplashDestination.patientHome;
-      }
+      // Role is confirmed from /auth/me on the splash screen. Stored role is
+      // only a hint and can be stale after a DB reset.
+      destination = SplashDestination.patientHome;
     } else {
       destination = SplashDestination.login;
     }
