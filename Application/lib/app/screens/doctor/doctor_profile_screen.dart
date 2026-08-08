@@ -67,7 +67,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     _specializationController.text = profile.specialization;
     _feeController.text = profile.consultationFee.toStringAsFixed(0);
     setState(() {
-      _avatarUrl = profile.avatarUrl;
+      _avatarUrl = doctorProvider.doctorUser?.displayAvatarUrl ??
+          profile.avatarUrl;
     });
   }
 
@@ -98,6 +99,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         _isUploadingAvatar = false;
       });
       await context.read<DoctorProvider>().updateProfile({'avatarUrl': url});
+      if (mounted) {
+        await context.read<AuthProvider>().refreshCurrentUser();
+      }
     } catch (error) {
       if (!mounted) {
         return;
@@ -131,6 +135,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     }
 
     final success = await context.read<DoctorProvider>().updateProfile(body);
+    if (success && mounted) {
+      await context.read<AuthProvider>().refreshCurrentUser();
+    }
     if (success && mounted) {
       Navigator.of(context).maybePop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -349,13 +356,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                         onTap: () => AppRouter.goNotifications(context),
                       ),
                       _ProfileMenuRow(
-                        icon: Icons.tune_rounded,
-                        title: 'Notification preferences',
-                        subtitle: 'SMS, push, and email settings',
-                        onTap: () =>
-                            AppRouter.goNotificationPreferences(context),
-                      ),
-                      _ProfileMenuRow(
                         icon: Icons.language_rounded,
                         title: l10n.languageMenuTitle,
                         subtitle: l10n.languageMenuSubtitle,
@@ -374,7 +374,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                         destructive: true,
                         onTap: () => DeleteAccountHelper.run(context),
                       ),
-                      SizedBox(height: 28.h),
                       Consumer<AuthProvider>(
                         builder: (context, authProvider, child) {
                           return LogoutButton(
