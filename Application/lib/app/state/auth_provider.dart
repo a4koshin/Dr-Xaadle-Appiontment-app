@@ -202,6 +202,15 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshCurrentUser() async {
+    try {
+      currentUser = await authService.getMe();
+      notifyListeners();
+    } catch (_) {
+      // Keep the last known user if a background refresh fails.
+    }
+  }
+
   Future<bool> updateProfile({
     required String fullName,
     required String phone,
