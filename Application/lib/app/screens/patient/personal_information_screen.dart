@@ -12,9 +12,9 @@ import '../../state/health_profile_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
-import '../../widgets/app_network_image.dart';
 import '../../widgets/app_text_field.dart';
 import 'patient_formatters.dart';
+import 'widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PersonalInformationScreen extends StatefulWidget {
@@ -76,7 +76,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     _fullNameController.text = user.fullName;
     _phoneController.text = phoneLocalPart(user.phone);
     _emailController.text = user.email ?? '';
-    _avatarUrl = user.avatarUrl;
+    _avatarUrl = user.displayAvatarUrl;
 
     final age = healthProvider.healthProfile?.age;
     if (age != null) {
@@ -242,26 +242,12 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                 onTap: _isUploadingAvatar ? null : _pickAvatar,
                                 child: Stack(
                                   children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(48.r),
-                                      child: _avatarUrl != null &&
-                                              _avatarUrl!.isNotEmpty
-                                          ? AppNetworkImage(
-                                              imageUrl: _avatarUrl!,
-                                              width: 96.w,
-                                              height: 96.h,
-                                              fit: BoxFit.cover,
-                                            )
-                                          : Container(
-                                              width: 96.w,
-                                              height: 96.h,
-                                              color: AppColors.fieldFill,
-                                              child: Icon(
-                                                Icons.person_rounded,
-                                                size: 44.sp,
-                                                color: AppColors.textMuted,
-                                              ),
-                                            ),
+                                    DoctorAvatar(
+                                      name: authProvider.currentUser?.fullName ??
+                                          'You',
+                                      imageUrl: _avatarUrl,
+                                      size: 96.sp,
+                                      backgroundColor: AppColors.primary,
                                     ),
                                     Positioned(
                                       bottom: 0,
