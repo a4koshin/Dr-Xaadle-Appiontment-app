@@ -1,3 +1,4 @@
+import '../utils/avatar_url.dart';
 import 'doctor_model.dart';
 import 'enums/user_role.dart';
 import 'json_utils.dart';
@@ -27,6 +28,10 @@ class UserModel {
   final DateTime? updatedAt;
   final DoctorModel? doctorProfile;
 
+  /// Uploaded photo on the user or doctor profile, whichever is set.
+  String? get displayAvatarUrl =>
+      firstUploadedAvatar([avatarUrl, doctorProfile?.avatarUrl]);
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     DoctorModel? doctorProfile;
     final doctorJson = json['doctorProfile'];
@@ -41,7 +46,10 @@ class UserModel {
       role: UserRole.fromString(json['role'] as String),
       email: parseStringOrNull(json['email']),
       fcmToken: parseStringOrNull(json['fcmToken']),
-      avatarUrl: parseStringOrNull(json['avatarUrl']),
+      avatarUrl: firstUploadedAvatar([
+        parseStringOrNull(json['avatarUrl']),
+        doctorProfile?.avatarUrl,
+      ]),
       createdAt: parseDateTimeOrNull(json['createdAt']),
       updatedAt: parseDateTimeOrNull(json['updatedAt']),
       doctorProfile: doctorProfile,
