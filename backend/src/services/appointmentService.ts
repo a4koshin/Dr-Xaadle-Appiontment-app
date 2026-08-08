@@ -34,6 +34,15 @@ export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
 export type RescheduleAppointmentInput = z.infer<typeof RescheduleAppointmentSchema>;
 export type CancelAppointmentInput = z.infer<typeof CancelAppointmentSchema>;
 
+const patientPublicSelect = {
+  id: true,
+  fullName: true,
+  phone: true,
+  avatarUrl: true,
+  fcmToken: true,
+  healthProfile: { select: { age: true } },
+} as const;
+
 /** Appointments that block a patient from booking again or hold a time slot. */
 const holdsSlotWhere = {
   OR: [
@@ -199,9 +208,7 @@ export const appointmentService = {
     const appt = await prisma.appointment.findUnique({
       where: { id },
       include: {
-        patient: {
-          select: { id: true, fullName: true, phone: true, fcmToken: true },
-        },
+        patient: { select: patientPublicSelect },
         payment: true,
         prescription: { include: { medications: true } },
       },
@@ -237,6 +244,11 @@ export const appointmentService = {
     const updated = await prisma.appointment.update({
       where: { id },
       data: { status: 'APPROVED' },
+      include: {
+        patient: { select: patientPublicSelect },
+        payment: true,
+        prescription: { include: { medications: true } },
+      },
     });
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
@@ -307,6 +319,11 @@ export const appointmentService = {
     const updated = await prisma.appointment.update({
       where: { id },
       data: { status: 'DECLINED' },
+      include: {
+        patient: { select: patientPublicSelect },
+        payment: true,
+        prescription: { include: { medications: true } },
+      },
     });
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
