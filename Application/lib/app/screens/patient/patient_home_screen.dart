@@ -17,6 +17,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
+import 'widgets/doctor_avatar.dart';
 import 'widgets/patient_hero_card.dart';
 import 'widgets/patient_home_card_carousel.dart';
 import 'widgets/patient_home_header.dart';
@@ -167,7 +168,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                   PatientHomeHeader(
                     fullName: fullName,
                     userId: user?.id,
-                    avatarUrl: user?.avatarUrl,
+                    avatarUrl: user?.displayAvatarUrl,
                     hasUnreadNotifications:
                         homeProvider.unreadNotificationCount > 0,
                     onNotificationTap: () {
@@ -184,8 +185,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                       appointment: upcoming,
                       doctorName: doctorName,
                       doctorInitials: initialsFromName(doctorName),
-                      doctorAvatarUrl:
-                          doctorProvider.doctorUser?.doctorProfile?.avatarUrl,
+                      doctorAvatarUrl: doctorAvatarUrl(doctorProvider),
                       onJoinConsultation: () => _joinConsultation(upcoming),
                     )
                   else
