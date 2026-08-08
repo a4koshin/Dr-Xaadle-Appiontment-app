@@ -12,6 +12,7 @@ import '../../state/doctor_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import '../../utils/avatar_url.dart';
 import 'widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -98,17 +99,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     required ChatProvider chatProvider,
   }) {
     if (role == UserRole.doctor) {
-      final fromAppointment =
-          appointmentProvider.currentAppointment?.patient?.avatarUrl;
-      if (fromAppointment != null && fromAppointment.isNotEmpty) {
-        return fromAppointment;
-      }
-      return chatProvider
-          .conversationFor(widget.appointmentId)
-          ?.patientAvatarUrl;
+      return firstUploadedAvatar([
+        appointmentProvider.currentAppointment?.patient?.avatarUrl,
+        chatProvider.conversationFor(widget.appointmentId)?.patientAvatarUrl,
+      ]);
     }
 
-    return doctorProvider.doctorUser?.doctorProfile?.avatarUrl;
+    return doctorAvatarUrl(doctorProvider);
   }
 
   void _sendMessage(ChatProvider chatProvider, String? currentUserId) {
