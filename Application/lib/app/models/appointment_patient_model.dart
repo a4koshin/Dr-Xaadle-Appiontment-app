@@ -30,7 +30,9 @@ class AppointmentPatientModel {
       fullName: json['fullName'] as String,
       phone: parseStringOrNull(json['phone']),
       fcmToken: parseStringOrNull(json['fcmToken']),
-      avatarUrl: parseStringOrNull(json['avatarUrl']),
+      avatarUrl: parseStringOrNull(json['avatarUrl']) ??
+          parseStringOrNull(json['profileImage']) ??
+          parseStringOrNull(json['photoUrl']),
       age: age,
     );
   }
