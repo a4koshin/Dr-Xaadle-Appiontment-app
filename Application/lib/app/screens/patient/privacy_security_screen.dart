@@ -115,14 +115,6 @@ class PrivacySecurityScreen extends StatelessWidget {
                         SizedBox(height: 12.h),
                         PatientProfileMenuCard(
                           children: [
-                            PatientProfileMenuTile(
-                              icon: AppIconly.person,
-                              title: 'Update contact details',
-                              subtitle: 'Phone number and email',
-                              onTap: () {
-                                AppRouter.goPersonalInformation(context);
-                              },
-                            ),
                             if (hasEmail)
                               PatientProfileMenuTile(
                                 icon: AppIconly.shield,
