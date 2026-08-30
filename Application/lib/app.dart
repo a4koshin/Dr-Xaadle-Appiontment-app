@@ -59,6 +59,7 @@ class DrXaadleApp extends StatelessWidget {
             return MaterialApp(
               title: AppConfig.appName,
               debugShowCheckedModeBanner: false,
+              navigatorKey: AppRouter.navigatorKey,
               theme: AppTheme.light,
               locale: localeProvider.locale,
               localizationsDelegates: const [
