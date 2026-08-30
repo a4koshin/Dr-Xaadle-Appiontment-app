@@ -267,4 +267,13 @@ class AuthService {
 
     return user;
   }
+
+  Future<void> updateFcmToken(String fcmToken) async {
+    await _apiClient.dio.patch(
+      '/auth/fcm-token',
+      data: {
+        'fcmToken': fcmToken,
+      },
+    );
+  }
 }
