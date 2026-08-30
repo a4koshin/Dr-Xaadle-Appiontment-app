@@ -119,6 +119,19 @@ export const initChatSocket = (io: Server): void => {
           chat
             .to(chatService.patientRoom(appointment.patientId))
             .emit("new-message", saved);
+
+          void chatService
+            .sendNewMessagePush({
+              senderId: userId,
+              senderRole: role,
+              senderName: saved.senderName ?? "New message",
+              appointmentId: saved.appointmentId,
+              patientId: saved.patientId,
+              message: saved.message,
+            })
+            .catch((error) => {
+              console.error("[Chat] FCM push failed:", error);
+            });
         } catch (error: any) {
           socket.emit("chat-error", {
             appointmentId,
