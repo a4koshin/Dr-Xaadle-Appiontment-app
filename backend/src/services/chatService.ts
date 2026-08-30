@@ -1,6 +1,7 @@
 import prisma from "../config/prisma";
 import type { Appointment, ChatMessage } from "../generated/prisma/client";
 import { AppointmentStatus } from "../generated/prisma/enums";
+import { FcmTitles, sendPushNotification } from "../lib/fcm";
 
 /** Free messaging — not gated on doctor approval. Block only ended visits. */
 const CHAT_BLOCKED_STATUSES: AppointmentStatus[] = [
@@ -66,12 +67,14 @@ function serializeMessage(
     createdAt: Date;
   },
   patientId: string,
+  senderName?: string,
 ) {
   return {
     id: message.id,
     appointmentId: message.appointmentId,
     patientId,
     senderId: message.senderId,
+    senderName: senderName ?? null,
     message: message.message,
     createdAt: message.createdAt.toISOString(),
   };
@@ -215,6 +218,60 @@ export const chatService = {
       },
     });
 
-    return serializeMessage(saved, appointment.patientId);
+    const sender = await prisma.user.findUnique({
+      where: { id: senderId },
+      select: { fullName: true },
+    });
+
+    return serializeMessage(
+      saved,
+      appointment.patientId,
+      sender?.fullName,
+    );
+  },
+
+  sendNewMessagePush: async ({
+    senderId,
+    senderRole,
+    senderName,
+    appointmentId,
+    patientId,
+    message,
+  }: {
+    senderId: string;
+    senderRole: string;
+    senderName: string;
+    appointmentId: string;
+    patientId: string;
+    message: string;
+  }) => {
+    const preview =
+      message.length > 120 ? `${message.slice(0, 117)}...` : message;
+
+    const recipient =
+      senderRole === "PATIENT"
+        ? await prisma.user.findFirst({
+            where: { role: "DOCTOR" },
+            select: { id: true, fcmToken: true },
+          })
+        : await prisma.user.findUnique({
+            where: { id: patientId },
+            select: { id: true, fcmToken: true },
+          });
+
+    if (!recipient?.fcmToken || recipient.id === senderId) {
+      return;
+    }
+
+    await sendPushNotification({
+      token: recipient.fcmToken,
+      title: senderName || FcmTitles.NEW_CHAT_MESSAGE,
+      body: preview,
+      data: {
+        type: "chat_message",
+        appointmentId,
+        patientId,
+      },
+    });
   },
 };
