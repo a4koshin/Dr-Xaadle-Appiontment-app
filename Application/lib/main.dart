@@ -17,6 +17,7 @@ import 'app/services/notification_service.dart';
 import 'app/services/payment_preferences_service.dart';
 import 'app/services/payment_service.dart';
 import 'app/services/prescription_service.dart';
+import 'app/services/push_notification_service.dart';
 import 'app/services/renewal_service.dart';
 import 'app/services/review_service.dart';
 import 'app/services/socket_service.dart';
@@ -43,7 +44,10 @@ import 'app/state/review_provider.dart';
 import 'app/state/splash_provider.dart';
 import 'app/state/waitlist_provider.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await PushNotificationService.setupFirebaseBackgroundHandler();
+
   final tokenStorage = TokenStorageService();
   final apiClient = ApiClient(tokenStorage: tokenStorage);
 
@@ -66,9 +70,14 @@ void main() {
   final callService = CallService(apiClient: apiClient);
   final chatService = ChatService(apiClient: apiClient);
   final socketService = SocketService();
+  final pushNotificationService = PushNotificationService(
+    authService: authService,
+  );
   final googleSignInService = GoogleSignInService();
   final waitlistService = WaitlistService(apiClient: apiClient);
   final localeStorageService = LocaleStorageService();
+
+  await pushNotificationService.initialize();
 
   runApp(
     MultiProvider(
@@ -99,6 +108,7 @@ void main() {
         Provider<CallService>.value(value: callService),
         Provider<ChatService>.value(value: chatService),
         Provider<SocketService>.value(value: socketService),
+        Provider<PushNotificationService>.value(value: pushNotificationService),
         Provider<GoogleSignInService>.value(value: googleSignInService),
         Provider<WaitlistService>.value(value: waitlistService),
         Provider<LocaleStorageService>.value(value: localeStorageService),
@@ -169,6 +179,7 @@ void main() {
           create: (_) => ChatProvider(
             chatService: chatService,
             socketService: socketService,
+            pushNotificationService: pushNotificationService,
           ),
         ),
         ChangeNotifierProvider<ReviewProvider>(
