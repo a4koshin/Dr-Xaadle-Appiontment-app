@@ -107,6 +107,8 @@ abstract final class AppRoutes {
 
 /// Single entry point for all app navigation and route registration.
 abstract final class AppRouter {
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
   static Map<String, WidgetBuilder> get routes => {
         AppRoutes.splash: (_) => const SplashScreen(),
         AppRoutes.authLogin: (_) => const LoginScreen(),
