@@ -13,6 +13,7 @@ export const FcmTitles = {
   APPOINTMENT_CANCELLED: "Appointment Cancelled 🚫",
   APPOINTMENT_RESCHEDULED: "Appointment Rescheduled 📅",
   NEW_APPOINTMENT: "New Appointment Booked 📅",
+  NEW_CHAT_MESSAGE: "New Message 💬",
   PRESCRIPTION_READY: "Prescription Ready 💊",
   CALL_REMINDER: "Your Call is Starting Soon 📞",
   PAYMENT_CONFIRMED: "Payment Confirmed 🎉",
