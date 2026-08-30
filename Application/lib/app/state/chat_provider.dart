@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/chat_conversation_model.dart';
 import '../models/chat_message_model.dart';
 import '../services/chat_service.dart';
+import '../services/push_notification_service.dart';
 import '../services/socket_service.dart';
 import 'provider_error_helper.dart';
 
@@ -11,6 +14,7 @@ class ChatProvider extends ChangeNotifier {
   ChatProvider({
     required this.chatService,
     required this.socketService,
+    required this.pushNotificationService,
   }) {
     socketService.onNewChatMessage = _handleNewMessage;
     socketService.onChatError = _handleChatError;
@@ -18,6 +22,7 @@ class ChatProvider extends ChangeNotifier {
 
   final ChatService chatService;
   final SocketService socketService;
+  final PushNotificationService pushNotificationService;
 
   List<ChatConversationModel> conversations = [];
   List<ChatMessageModel> messages = [];
@@ -25,8 +30,12 @@ class ChatProvider extends ChangeNotifier {
   String? activePatientId;
   bool isLoading = false;
   String? errorMessage;
+  bool isAppResumed = true;
+
+  String? _currentUserId;
 
   void connectSocket(String userId, String role) {
+    _currentUserId = userId;
     socketService.connectChat(userId, role);
   }
 
@@ -37,9 +46,14 @@ class ChatProvider extends ChangeNotifier {
     socketService.disconnectChat();
     activeAppointmentId = null;
     activePatientId = null;
+    _currentUserId = null;
     messages = [];
     conversations = [];
     notifyListeners();
+  }
+
+  void setAppResumed(bool value) {
+    isAppResumed = value;
   }
 
   Future<bool> loadConversations() async {
@@ -135,9 +149,16 @@ class ChatProvider extends ChangeNotifier {
 
   void _handleNewMessage(Map<String, dynamic> data) {
     final message = ChatMessageModel.fromJson(data);
-    if (!_belongsToActiveThread(message)) {
+    final isOwn =
+        _currentUserId != null && message.senderId == _currentUserId;
+    final inActiveThread = _belongsToActiveThread(message);
+
+    if (!inActiveThread) {
       _upsertConversationPreview(message);
       notifyListeners();
+      if (!isOwn) {
+        _alertForIncomingMessage(message, inActiveThread: false);
+      }
       return;
     }
 
@@ -148,6 +169,31 @@ class ChatProvider extends ChangeNotifier {
     messages = [...messages, message];
     _upsertConversationPreview(message);
     notifyListeners();
+    if (!isOwn) {
+      _alertForIncomingMessage(message, inActiveThread: true);
+    }
+  }
+
+  void _alertForIncomingMessage(
+    ChatMessageModel message, {
+    required bool inActiveThread,
+  }) {
+    if (!isAppResumed) {
+      return;
+    }
+
+    final title = (message.senderName != null && message.senderName!.isNotEmpty)
+        ? message.senderName!
+        : 'New message';
+
+    unawaited(
+      pushNotificationService.showChatAlert(
+        title: title,
+        body: message.message,
+        appointmentId: message.appointmentId,
+        soundOnly: inActiveThread,
+      ),
+    );
   }
 
   void _handleChatError(Map<String, dynamic> data) {
