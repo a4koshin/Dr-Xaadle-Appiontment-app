@@ -22,6 +22,7 @@ model Appointment {
   callSession   CallSession?
   review        Review?
   chatMessages  ChatMessage[]
+  calls         Call[]
 
   @@map("appointments")
 }
