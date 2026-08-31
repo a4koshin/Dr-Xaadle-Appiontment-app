@@ -47,6 +47,11 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.core:core-ktx:1.15.0")
+    // firebase_messaging uses `implementation` for the SDK, so the app cannot
+    // see FirebaseMessagingService unless this is declared here.
+    implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }
 
 if (file("google-services.json").exists()) {
