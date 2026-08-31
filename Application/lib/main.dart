@@ -25,6 +25,7 @@ import 'app/services/token_storage_service.dart';
 import 'app/services/upload_service.dart';
 import 'app/services/waitlist_service.dart';
 import 'app/state/appointment_provider.dart';
+import 'app/state/audio_call_provider.dart';
 import 'app/state/auth_provider.dart';
 import 'app/state/call_provider.dart';
 import 'app/state/chat_provider.dart';
@@ -134,14 +135,12 @@ void main() async {
           create: (_) => PatientHomeProvider(homeService: homeService),
         ),
         ChangeNotifierProvider<HealthProfileProvider>(
-          create: (_) => HealthProfileProvider(
-            healthProfileService: healthProfileService,
-          ),
+          create: (_) =>
+              HealthProfileProvider(healthProfileService: healthProfileService),
         ),
         ChangeNotifierProvider<AppointmentProvider>(
-          create: (_) => AppointmentProvider(
-            appointmentService: appointmentService,
-          ),
+          create: (_) =>
+              AppointmentProvider(appointmentService: appointmentService),
         ),
         ChangeNotifierProvider<PaymentProvider>(
           create: (_) => PaymentProvider(paymentService: paymentService),
@@ -152,17 +151,15 @@ void main() async {
           ),
         ),
         ChangeNotifierProvider<PrescriptionProvider>(
-          create: (_) => PrescriptionProvider(
-            prescriptionService: prescriptionService,
-          ),
+          create: (_) =>
+              PrescriptionProvider(prescriptionService: prescriptionService),
         ),
         ChangeNotifierProvider<RenewalProvider>(
           create: (_) => RenewalProvider(renewalService: renewalService),
         ),
         ChangeNotifierProvider<NotificationProvider>(
-          create: (_) => NotificationProvider(
-            notificationService: notificationService,
-          ),
+          create: (_) =>
+              NotificationProvider(notificationService: notificationService),
         ),
         ChangeNotifierProvider<NotificationPreferencesProvider>(
           create: (_) => NotificationPreferencesProvider(
@@ -175,25 +172,32 @@ void main() async {
             socketService: socketService,
           ),
         ),
+        ChangeNotifierProvider<AudioCallProvider>(
+          create: (_) => AudioCallProvider(
+            callService: callService,
+            socketService: socketService,
+            tokenStorage: tokenStorage,
+          ),
+        ),
         ChangeNotifierProvider<ChatProvider>(
           create: (_) => ChatProvider(
             chatService: chatService,
             socketService: socketService,
             pushNotificationService: pushNotificationService,
+            tokenStorage: tokenStorage,
           ),
         ),
         ChangeNotifierProvider<ReviewProvider>(
-          create: (context) => ReviewProvider(
-            reviewService: context.read<ReviewService>(),
-          ),
+          create: (context) =>
+              ReviewProvider(reviewService: context.read<ReviewService>()),
         ),
         ChangeNotifierProvider<WaitlistProvider>(
           create: (_) => WaitlistProvider(waitlistService: waitlistService),
         ),
         ChangeNotifierProvider<LocaleProvider>(
-          create: (_) => LocaleProvider(
-            localeStorageService: localeStorageService,
-          )..loadSavedLocale(),
+          create: (_) =>
+              LocaleProvider(localeStorageService: localeStorageService)
+                ..loadSavedLocale(),
         ),
       ],
       child: const DrXaadleApp(),
