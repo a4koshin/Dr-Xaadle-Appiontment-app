@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../state/appointment_provider.dart';
+import '../../state/chat_provider.dart';
 import '../../state/doctor_home_provider.dart';
 import '../patient/messages_screen.dart';
 import 'doctor_home_screen.dart';
@@ -35,10 +36,7 @@ class DoctorShellTabs extends InheritedWidget {
 }
 
 class DoctorShell extends StatefulWidget {
-  const DoctorShell({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const DoctorShell({super.key, this.initialIndex = 0});
 
   final int initialIndex;
 
@@ -86,13 +84,11 @@ class _DoctorShellState extends State<DoctorShell> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         extendBody: true,
-        body: IndexedStack(
-          index: _currentIndex,
-          children: _pages,
-        ),
+        body: IndexedStack(index: _currentIndex, children: _pages),
         bottomNavigationBar: DoctorBottomNav(
           currentIndex: _currentIndex,
           onTabSelected: _selectTab,
+          messagesUnreadCount: context.watch<ChatProvider>().totalUnreadCount,
         ),
       ),
     );
