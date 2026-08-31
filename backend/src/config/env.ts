@@ -14,7 +14,18 @@ export const env = {
 
   AGORA_APP_ID: process.env.AGORA_APP_ID,
   AGORA_APP_CERT: process.env.AGORA_APP_CERT,
+
+  STUN_URLS: process.env.STUN_URLS || "stun:stun.l.google.com:19302",
+  TURN_URL: process.env.TURN_URL || "",
+  TURN_USERNAME: process.env.TURN_USERNAME || "",
+  TURN_CREDENTIAL: process.env.TURN_CREDENTIAL || "",
   FIREBASE_SERVER_KEY: process.env.FIREBASE_SERVER_KEY,
+
+  APNS_KEY_ID: process.env.APNS_KEY_ID || "",
+  APNS_TEAM_ID: process.env.APNS_TEAM_ID || "",
+  APNS_BUNDLE_ID: process.env.APNS_BUNDLE_ID || "com.kooshin.drXaadle",
+  APNS_KEY_P8: process.env.APNS_KEY_P8 || "",
+  APNS_PRODUCTION: process.env.APNS_PRODUCTION === "true",
 
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
@@ -31,3 +42,21 @@ export const env = {
 
   NODE_ENV: process.env.NODE_ENV || "development",
 };
+
+export function assertProductionSecrets() {
+  const nodeEnv = process.env.NODE_ENV || env.NODE_ENV;
+  if (nodeEnv !== "production") {
+    return;
+  }
+  if (!process.env.JWT_SECRET || env.JWT_SECRET === "secret") {
+    throw new Error("JWT_SECRET must be set to a strong value in production.");
+  }
+  if (
+    !process.env.JWT_REFRESH_SECRET ||
+    env.JWT_REFRESH_SECRET === "refresh_secret"
+  ) {
+    throw new Error(
+      "JWT_REFRESH_SECRET must be set to a strong value in production.",
+    );
+  }
+}
