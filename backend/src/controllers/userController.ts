@@ -67,6 +67,10 @@ export const authController = {
         accessToken,
         req.body?.refreshToken,
         req.body?.logoutAll === true,
+        {
+          fcmToken: req.body?.fcmToken,
+          deviceId: req.body?.deviceId,
+        },
       );
 
       return res.status(200).json({
@@ -137,12 +141,73 @@ export const authController = {
       const result = await authService.updateFcmToken(
         req.user!.id,
         req.body.fcmToken,
+        {
+          platform: req.body.platform,
+          deviceId: req.body.deviceId,
+        },
       );
 
       return res.status(200).json({
         success: true,
         message: "FCM token updated.",
         data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  unregisterFcmToken: async (req: Request, res: Response) => {
+    try {
+      await authService.unregisterFcmToken(req.user!.id, {
+        fcmToken: req.body?.fcmToken,
+        deviceId: req.body?.deviceId,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Device token removed.",
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  updateVoipToken: async (req: Request, res: Response) => {
+    try {
+      const result = await authService.updateVoipToken(
+        req.user!.id,
+        req.body.token,
+        { deviceId: req.body.deviceId },
+      );
+      return res.status(200).json({
+        success: true,
+        message: "VoIP token updated.",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+
+  unregisterVoipToken: async (req: Request, res: Response) => {
+    try {
+      await authService.unregisterVoipToken(req.user!.id, {
+        token: req.body?.token,
+        deviceId: req.body?.deviceId,
+      });
+      return res.status(200).json({
+        success: true,
+        message: "VoIP token removed.",
       });
     } catch (error: any) {
       return res.status(400).json({
