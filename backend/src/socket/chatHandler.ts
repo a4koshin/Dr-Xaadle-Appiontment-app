@@ -1,32 +1,115 @@
-import { Server, Socket } from "socket.io";
+import { Namespace, Server, Socket } from "socket.io";
+import { authenticateSocketToken, tokenFromHandshake } from "../lib/socketAuth";
+import { chatNotificationService } from "../services/chatNotificationService";
 import { chatService } from "../services/chatService";
+import { presenceService } from "../services/presenceService";
+
+const TYPING_IDLE_MS = 6000;
+const typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
+
+function typingKey(userId: string, conversationId: string) {
+  return `${userId}:${conversationId}`;
+}
+
+function clearTypingTimeout(userId: string, conversationId: string) {
+  const key = typingKey(userId, conversationId);
+  const timeout = typingTimeouts.get(key);
+  if (timeout) {
+    clearTimeout(timeout);
+    typingTimeouts.delete(key);
+  }
+}
+
+let chatNamespace: Namespace | null = null;
+
+export function emitRealtimeChatMessage(saved: {
+  conversationId: string;
+  receiverId: string;
+  senderId: string;
+}) {
+  if (!chatNamespace) {
+    return;
+  }
+  chatNamespace
+    .to(chatService.conversationRoom(saved.conversationId))
+    .to(chatService.userRoom(saved.receiverId))
+    .emit("new-message", saved);
+}
+
+export function emitConversationRead(payload: {
+  conversationId: string;
+  appointmentId: string;
+  readerId: string;
+  senderIds: string[];
+}) {
+  if (!chatNamespace) {
+    return;
+  }
+  for (const senderId of payload.senderIds) {
+    if (senderId === payload.readerId) {
+      continue;
+    }
+    chatNamespace.to(chatService.userRoom(senderId)).emit("message-read", {
+      conversationId: payload.conversationId,
+      appointmentId: payload.appointmentId,
+      readerId: payload.readerId,
+    });
+  }
+}
+
+export async function isUserViewingConversation(
+  userId: string,
+  conversationId: string,
+): Promise<boolean> {
+  if (!chatNamespace) {
+    return false;
+  }
+  const sockets = await chatNamespace
+    .in(chatService.userRoom(userId))
+    .fetchSockets();
+  return sockets.some(
+    (socket) => socket.data?.activeConversationId === conversationId,
+  );
+}
 
 export const initChatSocket = (io: Server): void => {
   const chat = io.of("/chat");
+  chatNamespace = chat;
+
+  chat.use(async (socket, next) => {
+    try {
+      const user = await authenticateSocketToken(tokenFromHandshake(socket));
+      socket.data.userId = user.id;
+      socket.data.role = user.role;
+      next();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Unauthorized.";
+      next(new Error(message));
+    }
+  });
 
   chat.on("connection", (socket: Socket) => {
-    socket.on(
-      "authenticate",
-      ({ userId, role }: { userId?: string; role?: string }) => {
-        if (!userId || !role) {
-          return;
-        }
-        socket.data.userId = userId;
-        socket.data.role = role;
-        console.log(`[Chat] ${socket.id} authenticated as ${userId} (${role})`);
-      },
-    );
+    const userId = socket.data.userId as string;
+    const role = socket.data.role as string;
+    socket.join(chatService.userRoom(userId));
+
+    void presenceService.connect(userId, socket.id).then((result) => {
+      if (result.becameOnline) {
+        chat
+          .to(presenceService.presenceRoom(userId))
+          .except(socket.id)
+          .emit("presence", result.snapshot);
+      }
+    });
 
     socket.on(
       "join-chat",
       async ({ appointmentId }: { appointmentId?: string }) => {
-        const userId = socket.data.userId as string | undefined;
-        const role = socket.data.role as string | undefined;
-
-        if (!userId || !role || !appointmentId) {
+        if (!appointmentId) {
           socket.emit("chat-error", {
             appointmentId,
-            message: "Authentication required.",
+            message: "Appointment is required.",
           });
           return;
         }
@@ -37,10 +120,45 @@ export const initChatSocket = (io: Server): void => {
             userId,
             role,
           );
-          const room = chatService.patientRoom(appointment.patientId);
-          socket.join(room);
-          socket.data.activePatientId = appointment.patientId;
-          console.log(`[Chat] ${socket.id} joined ${room}`);
+          const conversationRoom = chatService.conversationRoom(
+            appointment.patientId,
+          );
+          socket.join(conversationRoom);
+          socket.data.activeAppointmentId = appointmentId;
+          socket.data.activeConversationId = appointment.patientId;
+
+          const peerUserId =
+            role === "PATIENT"
+              ? await chatService.findDoctorUserId()
+              : appointment.patientId;
+          const previousWatch = socket.data.watchingUserId as
+            | string
+            | undefined;
+          if (previousWatch && previousWatch !== peerUserId) {
+            socket.leave(presenceService.presenceRoom(previousWatch));
+          }
+          socket.join(presenceService.presenceRoom(peerUserId));
+          socket.data.watchingUserId = peerUserId;
+          socket.emit(
+            "presence",
+            await presenceService.snapshot(peerUserId),
+          );
+
+          const read = await chatService.markConversationRead(
+            appointmentId,
+            userId,
+            role,
+          );
+          if (read.messageIds.length > 0) {
+            for (const senderId of read.senderIds) {
+              chat.to(chatService.userRoom(senderId)).emit("message-read", {
+                appointmentId,
+                conversationId: appointment.patientId,
+                messageIds: read.messageIds,
+                readerId: userId,
+              });
+            }
+          }
         } catch (error: any) {
           socket.emit("chat-error", {
             appointmentId,
@@ -53,22 +171,35 @@ export const initChatSocket = (io: Server): void => {
     socket.on(
       "leave-chat",
       async ({ appointmentId }: { appointmentId?: string }) => {
-        const userId = socket.data.userId as string | undefined;
-        const role = socket.data.role as string | undefined;
-        const activePatientId = socket.data.activePatientId as
+        const activeConversationId = socket.data.activeConversationId as
           | string
           | undefined;
 
-        if (activePatientId) {
-          socket.leave(chatService.patientRoom(activePatientId));
-          socket.data.activePatientId = undefined;
-          console.log(
-            `[Chat] ${socket.id} left ${chatService.patientRoom(activePatientId)}`,
-          );
-          return;
+        if (activeConversationId) {
+          clearTypingTimeout(userId, activeConversationId);
+          chat
+            .to(chatService.conversationRoom(activeConversationId))
+            .except(socket.id)
+            .emit("typing", {
+              conversationId: activeConversationId,
+              userId,
+              role,
+              typing: false,
+            });
+          socket.leave(chatService.conversationRoom(activeConversationId));
+          socket.data.activeConversationId = undefined;
+          socket.data.activeAppointmentId = undefined;
         }
 
-        if (!userId || !role || !appointmentId) {
+        const watchingUserId = socket.data.watchingUserId as
+          | string
+          | undefined;
+        if (watchingUserId) {
+          socket.leave(presenceService.presenceRoom(watchingUserId));
+          socket.data.watchingUserId = undefined;
+        }
+
+        if (activeConversationId || !appointmentId) {
           return;
         }
 
@@ -78,9 +209,7 @@ export const initChatSocket = (io: Server): void => {
             userId,
             role,
           );
-          const room = chatService.patientRoom(appointment.patientId);
-          socket.leave(room);
-          console.log(`[Chat] ${socket.id} left ${room}`);
+          socket.leave(chatService.conversationRoom(appointment.patientId));
         } catch {
           // Ignore leave errors for closed appointments.
         }
@@ -92,14 +221,102 @@ export const initChatSocket = (io: Server): void => {
       async ({
         appointmentId,
         message,
+        clientMessageId,
+        messageType,
       }: {
         appointmentId?: string;
         message?: string;
+        clientMessageId?: string;
+        messageType?: string;
       }) => {
-        const userId = socket.data.userId as string | undefined;
-        const role = socket.data.role as string | undefined;
+        if (!appointmentId || !message?.trim()) {
+          socket.emit("message-ack", {
+            ok: false,
+            clientMessageId,
+            appointmentId,
+            message: "Message cannot be empty.",
+          });
+          return;
+        }
 
-        if (!userId || !role || !appointmentId || !message?.trim()) {
+        try {
+          const saved = await chatService.createMessage(
+            appointmentId,
+            userId,
+            role,
+            message,
+            { clientMessageId, messageType },
+          );
+
+          socket.emit("message-ack", {
+            ok: true,
+            clientMessageId: saved.clientMessageId,
+            message: saved,
+          });
+
+          chat
+            .to(chatService.conversationRoom(saved.conversationId))
+            .to(chatService.userRoom(saved.receiverId))
+            .except(socket.id)
+            .emit("new-message", saved);
+
+          const recipientSockets = await chat
+            .in(chatService.userRoom(saved.receiverId))
+            .fetchSockets();
+          const recipientIsViewing = recipientSockets.some(
+            (recipient) =>
+              recipient.data?.activeConversationId === saved.conversationId,
+          );
+          if (recipientSockets.length > 0) {
+            const delivered = await chatService.markDelivered(
+              saved.id,
+              saved.receiverId,
+            );
+            if (delivered) {
+              chat
+                .to(chatService.userRoom(userId))
+                .emit("message-delivered", {
+                  messageId: delivered.id,
+                  clientMessageId: delivered.clientMessageId,
+                  deliveredAt: delivered.deliveredAt,
+                });
+            }
+          }
+
+          void chatNotificationService
+            .sendChatNotification({
+              recipientId: saved.receiverId,
+              senderId: userId,
+              senderRole: role,
+              senderName: saved.senderName ?? "",
+              conversationId: saved.conversationId,
+              appointmentId: saved.appointmentId,
+              messageId: saved.id,
+              recipientIsViewing,
+            })
+            .catch((error) => {
+              console.error("[Chat] FCM push failed:", error);
+            });
+        } catch (error: any) {
+          socket.emit("message-ack", {
+            ok: false,
+            clientMessageId,
+            appointmentId,
+            message: error.message ?? "Could not send message.",
+          });
+          socket.emit("chat-error", {
+            appointmentId,
+            clientMessageId,
+            message: error.message ?? "Could not send message.",
+          });
+        }
+      },
+    );
+
+    socket.on(
+      "mark-read",
+      async ({ appointmentId }: { appointmentId?: string }) => {
+        if (!appointmentId) {
           return;
         }
 
@@ -109,40 +326,146 @@ export const initChatSocket = (io: Server): void => {
             userId,
             role,
           );
-          const saved = await chatService.createMessage(
+          const read = await chatService.markConversationRead(
             appointmentId,
             userId,
             role,
-            message,
           );
-
-          chat
-            .to(chatService.patientRoom(appointment.patientId))
-            .emit("new-message", saved);
-
-          void chatService
-            .sendNewMessagePush({
-              senderId: userId,
-              senderRole: role,
-              senderName: saved.senderName ?? "New message",
-              appointmentId: saved.appointmentId,
-              patientId: saved.patientId,
-              message: saved.message,
-            })
-            .catch((error) => {
-              console.error("[Chat] FCM push failed:", error);
+          if (read.messageIds.length === 0) {
+            return;
+          }
+          for (const senderId of read.senderIds) {
+            chat.to(chatService.userRoom(senderId)).emit("message-read", {
+              appointmentId,
+              conversationId: appointment.patientId,
+              messageIds: read.messageIds,
+              readerId: userId,
             });
+          }
         } catch (error: any) {
           socket.emit("chat-error", {
             appointmentId,
-            message: error.message ?? "Could not send message.",
+            message: error.message ?? "Could not mark messages read.",
           });
         }
       },
     );
 
-    socket.on("disconnect", () => {
-      console.log(`[Chat] ${socket.id} disconnected`);
+    socket.on(
+      "ack-delivered",
+      async ({ messageIds }: { messageIds?: string[] }) => {
+        if (!Array.isArray(messageIds) || messageIds.length === 0) {
+          return;
+        }
+
+        const delivered = await chatService.markDeliveredMany(
+          messageIds,
+          userId,
+        );
+        for (const item of delivered) {
+          chat.to(chatService.userRoom(item.senderId)).emit(
+            "message-delivered",
+            {
+              messageId: item.id,
+              clientMessageId: item.clientMessageId,
+              deliveredAt: item.deliveredAt,
+            },
+          );
+        }
+      },
+    );
+
+    const handleTyping = async (
+      appointmentId: string | undefined,
+      typing: boolean,
+    ) => {
+      if (!appointmentId) {
+        return;
+      }
+      try {
+        const appointment = await chatService.assertChatAccess(
+          appointmentId,
+          userId,
+          role,
+        );
+        const conversationId = appointment.patientId;
+        if (typing) {
+          clearTypingTimeout(userId, conversationId);
+          typingTimeouts.set(
+            typingKey(userId, conversationId),
+            setTimeout(() => {
+              typingTimeouts.delete(typingKey(userId, conversationId));
+              chat
+                .to(chatService.conversationRoom(conversationId))
+                .except(socket.id)
+                .emit("typing", {
+                  conversationId,
+                  userId,
+                  role,
+                  typing: false,
+                });
+            }, TYPING_IDLE_MS),
+          );
+        } else {
+          clearTypingTimeout(userId, conversationId);
+        }
+
+        chat
+          .to(chatService.conversationRoom(conversationId))
+          .except(socket.id)
+          .emit("typing", {
+            conversationId,
+            userId,
+            role,
+            typing,
+          });
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error ? error.message : "Access denied.";
+        socket.emit("chat-error", {
+          appointmentId,
+          message,
+        });
+      }
+    };
+
+    socket.on(
+      "typing:start",
+      async ({ appointmentId }: { appointmentId?: string }) => {
+        await handleTyping(appointmentId, true);
+      },
+    );
+
+    socket.on(
+      "typing:stop",
+      async ({ appointmentId }: { appointmentId?: string }) => {
+        await handleTyping(appointmentId, false);
+      },
+    );
+
+    socket.on("disconnect", async () => {
+      const conversationId = socket.data.activeConversationId as
+        | string
+        | undefined;
+      if (conversationId) {
+        clearTypingTimeout(userId, conversationId);
+        chat
+          .to(chatService.conversationRoom(conversationId))
+          .except(socket.id)
+          .emit("typing", {
+            conversationId,
+            userId,
+            role,
+            typing: false,
+          });
+      }
+
+      const result = await presenceService.disconnect(userId, socket.id);
+      if (result.becameOffline) {
+        chat
+          .to(presenceService.presenceRoom(userId))
+          .emit("presence", result.snapshot);
+      }
     });
   });
 };
