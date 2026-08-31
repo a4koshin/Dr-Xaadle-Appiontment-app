@@ -61,6 +61,7 @@ dependencies:
   # Video Calls
   agora_rtc_engine: ^6.3.2
   permission_handler: ^11.3.1
+  flutter_webrtc: ^0.12.12
 
   # Google Sign-In
   google_sign_in: ^6.2.2
