@@ -14,5 +14,15 @@ router.get(
   authMiddleware,
   chatController.getMessages,
 );
+router.post(
+  "/:appointmentId/messages",
+  authMiddleware,
+  chatController.createMessage,
+);
+router.patch(
+  "/:appointmentId/read",
+  authMiddleware,
+  chatController.markRead,
+);
 
 export default router;
