@@ -11,10 +11,12 @@ class DoctorBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTabSelected,
+    this.messagesUnreadCount = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
+  final int messagesUnreadCount;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +24,7 @@ class DoctorBottomNav extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        border: Border(
-          top: BorderSide(color: AppColors.border),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
         top: false,
@@ -53,6 +53,7 @@ class DoctorBottomNav extends StatelessWidget {
                   label: 'Messages',
                   icon: AppIconly.chat,
                   isSelected: currentIndex == 2,
+                  badgeCount: messagesUnreadCount,
                   onTap: () => onTabSelected(2),
                 ),
               ),
@@ -78,12 +79,14 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.isSelected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final String label;
   final IconData icon;
   final bool isSelected;
   final VoidCallback onTap;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -97,10 +100,34 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              color: color,
-              size: 24.sp,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, color: color, size: 24.sp),
+                if (badgeCount > 0)
+                  Positioned(
+                    right: -6.w,
+                    top: -4.h,
+                    child: Container(
+                      constraints: BoxConstraints(minWidth: 16.w),
+                      padding: EdgeInsets.symmetric(horizontal: 4.w),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        badgeCount > 9 ? '9+' : '$badgeCount',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textOnPrimary,
+                          fontSize: 9.sp,
+                          fontWeight: AppFonts.medium,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             SizedBox(height: 4.h),
             Text(
