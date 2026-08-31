@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="incoming_call_background">#FF061A40</color>
+    <color name="incoming_call_accent">#FF3FB489</color>
+    <color name="incoming_call_decline">#FFE53935</color>
+</resources>
