@@ -1,0 +1,24 @@
+model Call {
+  id             String    @id @default(cuid())
+  callerId       String
+  receiverId     String
+  appointmentId  String
+  type           String     @default("audio")
+  status         String
+  startedAt      DateTime   @default(now())
+  answeredAt     DateTime?
+  endedAt        DateTime?
+  duration       Int?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  caller      User        @relation("CallCaller", fields: [callerId], references: [id])
+  receiver    User        @relation("CallReceiver", fields: [receiverId], references: [id])
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([callerId, createdAt])
+  @@index([receiverId, createdAt])
+  @@index([appointmentId, createdAt])
+  @@index([status])
+  @@map("calls")
+}
