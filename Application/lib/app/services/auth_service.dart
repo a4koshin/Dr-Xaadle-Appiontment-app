@@ -19,10 +19,7 @@ class PhoneRegisterVerification {
 
 /// Auth API calls: phone OTP, register, logout, me, forgot/reset password, Google.
 class AuthService {
-  AuthService({
-    required this._apiClient,
-    required this._tokenStorage,
-  });
+  AuthService({required this._apiClient, required this._tokenStorage});
 
   final ApiClient _apiClient;
   final TokenStorageService _tokenStorage;
@@ -49,10 +46,7 @@ class AuthService {
   }) async {
     final response = await _apiClient.dio.post(
       '/auth/phone/send-otp',
-      data: {
-        'phone': phone,
-        'purpose': purpose,
-      },
+      data: {'phone': phone, 'purpose': purpose},
     );
     return ApiResponseParser.readMessage(response.data);
   }
@@ -63,11 +57,7 @@ class AuthService {
   }) async {
     final response = await _apiClient.dio.post(
       '/auth/phone/verify-otp',
-      data: {
-        'phone': phone,
-        'code': code,
-        'purpose': 'login',
-      },
+      data: {'phone': phone, 'code': code, 'purpose': 'login'},
     );
 
     final data = ApiResponseParser.readMap(response.data);
@@ -91,11 +81,7 @@ class AuthService {
   }) async {
     final response = await _apiClient.dio.post(
       '/auth/phone/verify-otp',
-      data: {
-        'phone': phone,
-        'code': code,
-        'purpose': 'register',
-      },
+      data: {'phone': phone, 'code': code, 'purpose': 'register'},
     );
 
     final data = ApiResponseParser.readMap(response.data);
@@ -138,6 +124,8 @@ class AuthService {
 
   Future<void> logout({bool logoutAll = false}) async {
     final refreshToken = await _tokenStorage.getRefreshToken();
+    final fcmToken = await _tokenStorage.getLastFcmToken();
+    final deviceId = await _tokenStorage.getDeviceId();
 
     try {
       await _apiClient.dio.post(
@@ -145,6 +133,8 @@ class AuthService {
         data: {
           'refreshToken': ?refreshToken,
           'logoutAll': logoutAll,
+          'fcmToken': ?fcmToken,
+          'deviceId': ?deviceId,
         },
       );
     } on DioException {
@@ -215,9 +205,7 @@ class AuthService {
   Future<String> forgotPassword({required String email}) async {
     final response = await _apiClient.dio.post(
       '/auth/forgot-password',
-      data: {
-        'email': email,
-      },
+      data: {'email': email},
     );
     return ApiResponseParser.readMessage(response.data);
   }
@@ -229,11 +217,7 @@ class AuthService {
   }) async {
     final response = await _apiClient.dio.post(
       '/auth/reset-password',
-      data: {
-        'email': email,
-        'code': code,
-        'newPassword': newPassword,
-      },
+      data: {'email': email, 'code': code, 'newPassword': newPassword},
     );
     return ApiResponseParser.readMessage(response.data);
   }
@@ -247,15 +231,14 @@ class AuthService {
   Future<UserModel> googleAuth({required String idToken}) async {
     final response = await _apiClient.dio.post(
       '/auth/google',
-      data: {
-        'idToken': idToken,
-      },
+      data: {'idToken': idToken},
     );
 
     final data = ApiResponseParser.readMap(response.data);
     final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
 
-    final accessToken = data['accessToken'] as String? ?? data['token'] as String;
+    final accessToken =
+        data['accessToken'] as String? ?? data['token'] as String;
     final refreshToken = data['refreshToken'] as String;
 
     await _tokenStorage.saveSession(
@@ -268,12 +251,71 @@ class AuthService {
     return user;
   }
 
-  Future<void> updateFcmToken(String fcmToken) async {
+  Future<void> updateFcmToken(
+    String fcmToken, {
+    String platform = 'android',
+  }) async {
+    final deviceId = await _tokenStorage.getOrCreateDeviceId();
+    await _tokenStorage.saveLastFcmToken(fcmToken);
     await _apiClient.dio.patch(
       '/auth/fcm-token',
-      data: {
-        'fcmToken': fcmToken,
-      },
+      data: {'fcmToken': fcmToken, 'platform': platform, 'deviceId': deviceId},
     );
+  }
+
+  Future<void> unregisterFcmToken() async {
+    final fcmToken = await _tokenStorage.getLastFcmToken();
+    final deviceId = await _tokenStorage.getDeviceId();
+    if (fcmToken == null && deviceId == null) {
+      return;
+    }
+    try {
+      await _apiClient.dio.delete(
+        '/auth/fcm-token',
+        data: {
+          'fcmToken': ?fcmToken,
+          'deviceId': ?deviceId,
+        },
+      );
+    } on DioException {
+      // Logout still proceeds if unregister fails.
+    }
+  }
+
+  Future<void> updateVoipToken(String token) async {
+    final trimmed = token.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    final last = await _tokenStorage.getLastVoipToken();
+    if (last == trimmed) {
+      return;
+    }
+    final deviceId = await _tokenStorage.getOrCreateDeviceId();
+    await _apiClient.dio.patch(
+      '/auth/voip-token',
+      data: {'token': trimmed, 'deviceId': deviceId},
+    );
+    await _tokenStorage.saveLastVoipToken(trimmed);
+  }
+
+  Future<void> unregisterVoipToken() async {
+    final voipToken = await _tokenStorage.getLastVoipToken();
+    final deviceId = await _tokenStorage.getDeviceId();
+    if (voipToken == null && deviceId == null) {
+      return;
+    }
+    try {
+      await _apiClient.dio.delete(
+        '/auth/voip-token',
+        data: {
+          'token': ?voipToken,
+          'deviceId': ?deviceId,
+        },
+      );
+    } on DioException {
+      // Logout still proceeds if unregister fails.
+    }
+    await _tokenStorage.clearLastVoipToken();
   }
 }
