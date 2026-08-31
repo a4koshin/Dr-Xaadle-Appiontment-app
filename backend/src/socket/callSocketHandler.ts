@@ -3,27 +3,19 @@ import prisma from "../config/prisma";
 import { sendIncomingCallPush } from "../lib/fcm";
 import { userRoom } from "./roomUtils";
 
+function actorId(socket: Socket): string {
+  return socket.data.userId as string;
+}
+
+function actorRole(socket: Socket): string {
+  return socket.data.role as string;
+}
+
 export const initCallSocket = (io: Server): void => {
   io.on("connection", (socket: Socket) => {
-    socket.on("join-user-room", (data: { userId?: string }) => {
-      const userId = data?.userId;
-      if (!userId) return;
-      socket.join(userRoom(userId));
-      socket.data.userId = userId;
-      console.log(`✅ User ${userId} joined room user:${userId}`);
-    });
-
-    // Doctor → patient room
     socket.on("initiate-call", async (payload) => {
-      const {
-        appointmentId,
-        patientId,
-        doctorName,
-        appointmentTime,
-        doctorId: payloadDoctorId,
-      } = payload ?? {};
-      const doctorId =
-        (socket.data.userId as string | undefined) ?? payloadDoctorId;
+      const { appointmentId, patientId, appointmentTime } = payload ?? {};
+      const doctorId = actorId(socket);
 
       if (!doctorId || !patientId || !appointmentId) {
         console.warn("[Call] initiate-call rejected — missing fields", {
@@ -31,6 +23,14 @@ export const initCallSocket = (io: Server): void => {
           patientId,
           appointmentId,
           socketId: socket.id,
+        });
+        return;
+      }
+
+      if (actorRole(socket) !== "DOCTOR") {
+        socket.emit("call-error", {
+          appointmentId,
+          message: "Only a doctor can start this call.",
         });
         return;
       }
@@ -72,9 +72,13 @@ export const initCallSocket = (io: Server): void => {
         return;
       }
 
+      const doctor = await prisma.user.findUnique({
+        where: { id: doctorId },
+        select: { fullName: true },
+      });
+
       const room = userRoom(patientId);
       const socketsInRoom = io.sockets.adapter.rooms.get(room);
-      console.log(`Emitting incoming-call to user:${patientId}`);
       console.log(
         `[Call] initiate-call`,
         { appointmentId, doctorId, room, socketsInRoom: socketsInRoom?.size ?? 0 },
@@ -82,7 +86,7 @@ export const initCallSocket = (io: Server): void => {
 
       const callPayload = {
         appointmentId,
-        doctorName: doctorName ?? "Doctor",
+        doctorName: doctor?.fullName ?? "Doctor",
         appointmentTime: appointmentTime ?? "",
         callerId: doctorId,
       };
@@ -103,17 +107,23 @@ export const initCallSocket = (io: Server): void => {
         });
     });
 
-    // Patient → doctor room
-    socket.on("accept-call", (payload) => {
+    socket.on("accept-call", async (payload) => {
       const { appointmentId, doctorId } = payload ?? {};
-      const patientId = socket.data.userId as string | undefined;
+      const patientId = actorId(socket);
 
-      if (!doctorId || !appointmentId) return;
+      if (!doctorId || !appointmentId || !patientId) return;
 
-      console.log(
-        `[Call] accept-call → ${userRoom(doctorId)}`,
-        { appointmentId, patientId },
-      );
+      const appointment = await prisma.appointment.findUnique({
+        where: { id: appointmentId },
+        select: { patientId: true },
+      });
+      if (!appointment || appointment.patientId !== patientId) {
+        socket.emit("call-error", {
+          appointmentId,
+          message: "Access denied.",
+        });
+        return;
+      }
 
       io.to(userRoom(doctorId)).emit("call-accepted", {
         appointmentId,
@@ -121,28 +131,38 @@ export const initCallSocket = (io: Server): void => {
       });
     });
 
-    // Patient → doctor room
-    socket.on("reject-call", (payload) => {
+    socket.on("reject-call", async (payload) => {
       const { appointmentId, doctorId } = payload ?? {};
+      const patientId = actorId(socket);
 
-      if (!doctorId || !appointmentId) return;
+      if (!doctorId || !appointmentId || !patientId) return;
 
-      console.log(`[Call] reject-call → ${userRoom(doctorId)}`, { appointmentId });
+      const appointment = await prisma.appointment.findUnique({
+        where: { id: appointmentId },
+        select: { patientId: true },
+      });
+      if (!appointment || appointment.patientId !== patientId) {
+        return;
+      }
 
       io.to(userRoom(doctorId)).emit("call-rejected", { appointmentId });
     });
 
-    // Doctor → patient room (doctor cancelled before patient answered)
-    socket.on("cancel-call", (payload) => {
+    socket.on("cancel-call", async (payload) => {
       const { appointmentId, patientId } = payload ?? {};
-      const doctorId = socket.data.userId as string | undefined;
+      const doctorId = actorId(socket);
 
-      if (!patientId || !appointmentId) return;
+      if (!patientId || !appointmentId || actorRole(socket) !== "DOCTOR") {
+        return;
+      }
 
-      console.log(
-        `[Call] cancel-call → ${userRoom(patientId)}`,
-        { appointmentId, doctorId },
-      );
+      const appointment = await prisma.appointment.findUnique({
+        where: { id: appointmentId },
+        select: { patientId: true },
+      });
+      if (!appointment || appointment.patientId !== patientId) {
+        return;
+      }
 
       io.to(userRoom(patientId)).emit("call-cancelled", {
         appointmentId,
@@ -150,16 +170,27 @@ export const initCallSocket = (io: Server): void => {
       });
     });
 
-    // Either party → other user room
-    socket.on("end-call", (payload) => {
+    socket.on("end-call", async (payload) => {
       const { appointmentId, otherUserId } = payload ?? {};
+      const userId = actorId(socket);
 
-      if (!otherUserId || !appointmentId) return;
+      if (!otherUserId || !appointmentId || !userId) return;
 
-      console.log(
-        `[Call] end-call → ${userRoom(otherUserId)}`,
-        { appointmentId },
-      );
+      const appointment = await prisma.appointment.findUnique({
+        where: { id: appointmentId },
+        select: { patientId: true },
+      });
+      if (!appointment) {
+        return;
+      }
+      const isPatient = appointment.patientId === userId;
+      const isDoctor = actorRole(socket) === "DOCTOR";
+      if (!isPatient && !isDoctor) {
+        return;
+      }
+      if (isPatient && otherUserId === userId) {
+        return;
+      }
 
       io.to(userRoom(otherUserId)).emit("call-ended", { appointmentId });
     });
