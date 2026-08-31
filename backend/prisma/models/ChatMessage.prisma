@@ -1,13 +1,25 @@
 model ChatMessage {
-  id            String   @id @default(cuid())
-  appointmentId String
-  senderId      String
-  message       String
-  createdAt     DateTime @default(now())
+  id              String    @id @default(cuid())
+  appointmentId   String
+  conversationId  String
+  senderId        String
+  receiverId      String
+  message         String
+  messageType     String    @default("text")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  isRead          Boolean   @default(false)
+  readAt          DateTime?
+  deliveredAt     DateTime?
+  clientMessageId String?
 
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   sender      User        @relation("ChatMessages", fields: [senderId], references: [id])
+  receiver    User        @relation("ChatMessageReceiver", fields: [receiverId], references: [id])
 
+  @@unique([senderId, clientMessageId])
   @@index([appointmentId, createdAt])
+  @@index([conversationId, createdAt])
+  @@index([receiverId, isRead])
   @@map("chat_messages")
 }
