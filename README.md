@@ -153,8 +153,7 @@ cd backend
 npm install
 
 # Set up environment variables
-cp .env.example .env
-# Fill in the values — see Environment Variables section
+# Use backend/.env (do not copy from a template)
 
 # Run database migrations
 npm run prisma:migrate
@@ -188,33 +187,7 @@ flutter run
 
 ## Environment Variables
 
-Create a `.env` file in the `backend/` directory:
-
-```env
-# Server
-PORT=3000
-NODE_ENV=development
-
-# Database
-DATABASE_URL=postgresql://user:password@localhost:5432/drxaadle
-
-# Auth
-JWT_SECRET=your_jwt_secret
-JWT_EXPIRES_IN=7d
-
-# Agora (video calls)
-AGORA_APP_ID=your_agora_app_id
-AGORA_APP_CERTIFICATE=your_agora_certificate
-
-# Email (Nodemailer)
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USER=your_email@example.com
-SMTP_PASS=your_email_password
-
-# Firebase (push notifications)
-FIREBASE_SERVICE_ACCOUNT_PATH=./firebase-service-account.json
-```
+Configure `backend/.env`. The API reads that file at startup.
 
 ---
 
