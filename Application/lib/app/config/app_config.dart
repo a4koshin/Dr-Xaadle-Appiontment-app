@@ -28,7 +28,6 @@ class AppConfig {
     return '${uri.scheme}://${uri.host}:$port';
   }
 
-  
   // App name
   static const String appName = 'Dr. Xaadle';
 
@@ -37,6 +36,9 @@ class AppConfig {
   static const String refreshTokenKey = 'refresh_token';
   static const String userRoleKey = 'user_role';
   static const String userIdKey = 'user_id';
+  static const String deviceIdKey = 'device_id';
+  static const String lastFcmTokenKey = 'last_fcm_token';
+  static const String lastVoipTokenKey = 'last_voip_token';
   static const String evcPlusPhoneKey = 'evc_plus_phone';
 
   // Token expiry (must match backend — 15 minutes)
