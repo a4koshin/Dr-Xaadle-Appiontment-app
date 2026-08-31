@@ -3,18 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/auth_service.dart';
+import '../services/incoming_call_android.dart';
 import '../services/push_notification_service.dart';
+import '../state/audio_call_provider.dart';
+import '../state/audio_call_status.dart';
 import '../state/auth_provider.dart';
 import '../state/call_provider.dart';
 import '../state/chat_provider.dart';
+import '../utils/webrtc_log.dart';
+import '../widgets/incoming_audio_call_overlay.dart';
 import '../widgets/incoming_call_overlay.dart';
+import '../widgets/incoming_chat_banner_overlay.dart';
+import '../../router/app_router.dart';
 
 /// Connects the socket when the user is logged in and shows incoming-call UI.
 class CallSocketListener extends StatefulWidget {
-  const CallSocketListener({
-    super.key,
-    required this.child,
-  });
+  const CallSocketListener({super.key, required this.child});
 
   final Widget child;
 
@@ -25,16 +30,32 @@ class CallSocketListener extends StatefulWidget {
 class _CallSocketListenerState extends State<CallSocketListener>
     with WidgetsBindingObserver {
   String? _connectedUserId;
+  StreamSubscription<Map<String, dynamic>>? _nativeIncomingSub;
+  bool? _lastInCall;
+  String? _joiningCallId;
+  String? _dismissedNativeCallId;
+  String? _overlayRingCallId;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (IncomingCallAndroid.isSupported) {
+      _nativeIncomingSub = IncomingCallAndroid.events().listen(
+        _onNativeIncomingEvent,
+      );
+      unawaited(IncomingCallAndroid.setForeground(true));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_consumePendingAccept());
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_nativeIncomingSub?.cancel());
+    unawaited(IncomingCallAndroid.setForeground(false));
     super.dispose();
   }
 
@@ -43,9 +64,25 @@ class _CallSocketListenerState extends State<CallSocketListener>
     if (!mounted) {
       return;
     }
-    context.read<ChatProvider>().setAppResumed(
-          state == AppLifecycleState.resumed,
-        );
+    final resumed = state == AppLifecycleState.resumed;
+    context.read<ChatProvider>().setAppResumed(resumed);
+    unawaited(IncomingCallAndroid.setForeground(resumed));
+    if (resumed) {
+      // Android: the Flutter overlay takes over when the app is visible.
+      // iOS: CallKit must stay up while the app is backgrounded or locked.
+      if (IncomingCallAndroid.isAndroid) {
+        final call = context.read<AudioCallProvider>();
+        if (call.hasIncomingCall) {
+          unawaited(
+            IncomingCallAndroid.handoffToOverlay(
+              callId: call.activeCall?.callId,
+            ),
+          );
+        }
+      }
+      unawaited(_consumePendingAccept());
+      unawaited(_registerVoipToken());
+    }
   }
 
   @override
@@ -57,6 +94,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
   void _syncSocket() {
     final authProvider = context.read<AuthProvider>();
     final callProvider = context.read<CallProvider>();
+    final audioCallProvider = context.read<AudioCallProvider>();
     final chatProvider = context.read<ChatProvider>();
     final pushService = context.read<PushNotificationService>();
     final userId = authProvider.currentUser?.id;
@@ -65,6 +103,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
     if (userId == null) {
       if (_connectedUserId != null) {
         callProvider.disconnectSocket();
+        audioCallProvider.disconnect();
         chatProvider.disconnectSocket();
         _connectedUserId = null;
       }
@@ -72,26 +111,186 @@ class _CallSocketListenerState extends State<CallSocketListener>
     }
 
     if (_connectedUserId != userId) {
-      callProvider.connectSocket(userId);
-      chatProvider.connectSocket(userId, role);
       _connectedUserId = userId;
-      unawaited(pushService.registerToken());
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        pushService.consumePendingNavigation();
+        if (!mounted) {
+          return;
+        }
+        context.read<CallProvider>().connectSocket(userId);
+        context.read<ChatProvider>().connectSocket(userId, role);
+        context.read<AudioCallProvider>().connect(userId);
+        unawaited(pushService.registerToken());
+        unawaited(_registerVoipToken());
+        unawaited(_consumePendingAccept());
+        context.read<PushNotificationService>().consumePendingNavigation();
       });
+      return;
     }
+  }
+
+  Future<void> _registerVoipToken([String? token]) async {
+    if (!IncomingCallAndroid.isIOS || !mounted) {
+      return;
+    }
+    if (context.read<AuthProvider>().currentUser == null) {
+      return;
+    }
+    final voipToken = token ?? await IncomingCallAndroid.getVoipToken();
+    if (voipToken == null || voipToken.isEmpty || !mounted) {
+      return;
+    }
+    if (context.read<AuthProvider>().currentUser == null) {
+      return;
+    }
+    try {
+      await context.read<AuthService>().updateVoipToken(voipToken);
+    } catch (error) {
+      debugPrint('VoIP token upload failed: $error');
+    }
+  }
+
+  void _onNativeIncomingEvent(Map<String, dynamic> event) {
+    if (!mounted) {
+      return;
+    }
+    final type = normalizeIncomingCallEvent(event['event'] as String?);
+    if (type == 'voipToken') {
+      final token = event['token'] as String?;
+      if (token == null || token.isEmpty) {
+        if (context.read<AuthProvider>().currentUser != null) {
+          unawaited(context.read<AuthService>().unregisterVoipToken());
+        }
+        return;
+      }
+      unawaited(_registerVoipToken(token));
+      return;
+    }
+    final payload = IncomingCallPayload.fromMap(event);
+    final provider = context.read<AudioCallProvider>();
+    final callId = payload.callId.isNotEmpty
+        ? payload.callId
+        : event['callId'] as String? ?? '';
+    if (type == 'ended' &&
+        callId.isNotEmpty &&
+        provider.activeCall?.callId == callId) {
+      if (provider.isInActiveCall) {
+        provider.hangUp();
+      } else if (provider.hasIncomingCall) {
+        provider.reset();
+      }
+      return;
+    }
+    if (!payload.isValid) {
+      return;
+    }
+    if (type == 'incoming') {
+      if (!provider.isInActiveCall) {
+        provider.applyIncomingFromNative(payload);
+      }
+      return;
+    }
+    if (type == 'accepted') {
+      unawaited(_joinAccepted(provider, payload));
+      return;
+    }
+    if (type == 'rejected' && provider.activeCall?.callId == payload.callId) {
+      if (provider.status == AudioCallStatus.ringing) {
+        provider.rejectIncoming();
+      } else {
+        provider.reset();
+      }
+    }
+  }
+
+  Future<void> _consumePendingAccept() async {
+    final payload = await IncomingCallAndroid.consumePendingAccept();
+    if (payload == null || !mounted) {
+      return;
+    }
+    await _joinAccepted(context.read<AudioCallProvider>(), payload);
+  }
+
+  Future<void> _joinAccepted(
+    AudioCallProvider provider,
+    IncomingCallPayload payload,
+  ) async {
+    if (_joiningCallId == payload.callId ||
+        (provider.activeCall?.callId == payload.callId &&
+            provider.isInActiveCall)) {
+      return;
+    }
+    _joiningCallId = payload.callId;
+    provider.applyIncomingFromNative(payload);
+    webrtcLog('native accept starting WebRTC', callId: payload.callId);
+    provider.acceptIncomingFromNative();
+    if (!mounted) {
+      return;
+    }
+    if (payload.isVideo) {
+      AppRouter.goVideoCall(null, peerName: payload.callerName);
+    } else {
+      AppRouter.goAudioCall(null, peerName: payload.callerName);
+    }
+  }
+
+  void _syncIncomingRingtone(AudioCallProvider provider) {
+    if (!IncomingCallAndroid.isSupported) {
+      return;
+    }
+    if (!provider.hasIncomingCall) {
+      _overlayRingCallId = null;
+      return;
+    }
+    final call = provider.activeCall;
+    if (call == null || _overlayRingCallId == call.callId) {
+      return;
+    }
+    _overlayRingCallId = call.callId;
+    unawaited(
+      IncomingCallAndroid.ensureIncomingRing(
+        IncomingCallPayload(
+          callId: call.callId,
+          callerId: call.callerId,
+          callerName: provider.peerName ?? call.callerName ?? 'Dr Xaadle',
+          callType: provider.callType,
+          receiverId: call.receiverId,
+          appointmentId: call.appointmentId,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     context.watch<AuthProvider>();
+    final callProvider = context.watch<AudioCallProvider>();
     _syncSocket();
+    if (_lastInCall != callProvider.isInActiveCall) {
+      _lastInCall = callProvider.isInActiveCall;
+      unawaited(IncomingCallAndroid.setInCall(callProvider.isInActiveCall));
+    }
+    if (callProvider.status == AudioCallStatus.idle ||
+        isAudioCallTerminal(callProvider.status)) {
+      _joiningCallId = null;
+    }
+    if (isAudioCallTerminal(callProvider.status)) {
+      final callId = callProvider.activeCall?.callId;
+      if (callId != null && _dismissedNativeCallId != callId) {
+        _dismissedNativeCallId = callId;
+        unawaited(IncomingCallAndroid.dismiss(callId: callId));
+      }
+    } else if (callProvider.status == AudioCallStatus.idle) {
+      _dismissedNativeCallId = null;
+    }
+    _syncIncomingRingtone(callProvider);
 
     return Stack(
       fit: StackFit.expand,
       children: [
         widget.child,
+        const IncomingChatBannerOverlay(),
         const IncomingCallOverlay(),
+        const IncomingAudioCallOverlay(),
       ],
     );
   }
