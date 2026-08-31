@@ -4,14 +4,38 @@ import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../router/app_router.dart';
 import 'auth_service.dart';
+import 'chat_alert_sound.dart';
 
-const androidAlertsChannelId = 'dr_xaadle_alerts';
-const androidCallsChannelId = 'dr_xaadle_incoming_calls';
+/// Legacy Android channel. Sound is immutable after first create; do not post
+/// new chat notifications here.
+const androidLegacyAlertsChannelId = 'dr_xaadle_alerts';
+
+/// Versioned chat/message channel that uses the device default notification sound.
+const androidMessagesChannelId = 'dr_xaadle_messages_v2';
+const androidMessagesChannelName = 'Messages';
+const androidMessagesChannelDescription = 'Chat message notifications';
+const defaultAndroidNotificationSoundUri =
+    'content://settings/system/notification_sound';
+const darwinDefaultNotificationSound = 'default';
+const safeChatNotificationBody = 'You have a new message.';
+
+String safeChatNotificationTitle({
+  required bool fromDoctor,
+  String? senderName,
+}) {
+  if (fromDoctor) {
+    return 'New message from Dr Xaadle';
+  }
+  final parts = senderName?.trim().split(RegExp(r'\s+')) ?? const <String>[];
+  if (parts.isEmpty || parts.first.isEmpty) {
+    return 'New message';
+  }
+  return 'New message from ${parts.first}';
+}
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -29,6 +53,7 @@ class PushNotificationService {
   final AuthService _authService;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
+  final ChatAlertSound _chatAlertSound = ChatAlertSound();
 
   bool firebaseReady = false;
   bool _localReady = false;
@@ -40,9 +65,7 @@ class PushNotificationService {
     }
     try {
       await Firebase.initializeApp();
-      FirebaseMessaging.onBackgroundMessage(
-        firebaseMessagingBackgroundHandler,
-      );
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     } catch (error) {
       debugPrint('Firebase not configured yet: $error');
     }
@@ -73,20 +96,32 @@ class PushNotificationService {
       if (token == null || token.isEmpty) {
         return;
       }
-      await _authService.updateFcmToken(token);
+      await _authService.updateFcmToken(
+        token,
+        platform: defaultTargetPlatform == TargetPlatform.iOS
+            ? 'ios'
+            : 'android',
+      );
     } catch (error) {
       debugPrint('FCM token upload failed: $error');
     }
+  }
+
+  Future<void> unregisterToken() async {
+    await _authService.unregisterFcmToken();
   }
 
   Future<void> showChatAlert({
     required String title,
     required String body,
     required String appointmentId,
+    String? conversationId,
+    String? messageId,
+    String? senderId,
     bool soundOnly = false,
   }) async {
     if (soundOnly) {
-      await SystemSound.play(SystemSoundType.alert);
+      await _chatAlertSound.play();
       return;
     }
     await _showLocalNotification(
@@ -95,6 +130,9 @@ class PushNotificationService {
       payload: jsonEncode({
         'type': 'chat_message',
         'appointmentId': appointmentId,
+        'conversationId': ?conversationId,
+        'messageId': ?messageId,
+        'senderId': ?senderId,
       }),
     );
   }
@@ -123,34 +161,24 @@ class PushNotificationService {
     );
 
     await _localNotifications.initialize(
-      const InitializationSettings(
-        android: androidSettings,
-        iOS: iosSettings,
-      ),
+      const InitializationSettings(android: androidSettings, iOS: iosSettings),
       onDidReceiveNotificationResponse: _onLocalNotificationTap,
     );
 
     final androidPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        androidAlertsChannelId,
-        'Alerts',
-        description: 'Chat messages, appointments, and other alerts',
+        androidMessagesChannelId,
+        androidMessagesChannelName,
+        description: androidMessagesChannelDescription,
         importance: Importance.high,
         playSound: true,
+        sound: UriAndroidNotificationSound(defaultAndroidNotificationSoundUri),
         enableVibration: true,
-      ),
-    );
-    await androidPlugin?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        androidCallsChannelId,
-        'Incoming calls',
-        description: 'Incoming video call alerts',
-        importance: Importance.max,
-        playSound: true,
-        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.notification,
       ),
     );
     await androidPlugin?.requestNotificationsPermission();
@@ -179,14 +207,19 @@ class PushNotificationService {
 
     await FirebaseMessaging.instance
         .setForegroundNotificationPresentationOptions(
-      alert: false,
-      badge: true,
-      sound: false,
-    );
+          alert: false,
+          badge: true,
+          sound: false,
+        );
 
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       try {
-        await _authService.updateFcmToken(token);
+        await _authService.updateFcmToken(
+          token,
+          platform: defaultTargetPlatform == TargetPlatform.iOS
+              ? 'ios'
+              : 'android',
+        );
       } catch (error) {
         debugPrint('FCM token refresh upload failed: $error');
       }
@@ -282,13 +315,15 @@ class PushNotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      androidAlertsChannelId,
-      'Alerts',
-      channelDescription: 'Chat messages, appointments, and other alerts',
+      androidMessagesChannelId,
+      androidMessagesChannelName,
+      channelDescription: androidMessagesChannelDescription,
       importance: Importance.high,
       priority: Priority.high,
       playSound: true,
+      sound: UriAndroidNotificationSound(defaultAndroidNotificationSoundUri),
       enableVibration: true,
+      category: AndroidNotificationCategory.message,
       icon: '@mipmap/ic_launcher',
     );
     const iosDetails = DarwinNotificationDetails(
@@ -296,6 +331,7 @@ class PushNotificationService {
       presentBanner: true,
       presentSound: true,
       presentBadge: true,
+      sound: darwinDefaultNotificationSound,
     );
 
     final id = payload.hashCode & 0x7fffffff;
@@ -303,10 +339,7 @@ class PushNotificationService {
       id,
       title,
       body,
-      const NotificationDetails(
-        android: androidDetails,
-        iOS: iosDetails,
-      ),
+      const NotificationDetails(android: androidDetails, iOS: iosDetails),
       payload: payload,
     );
   }
