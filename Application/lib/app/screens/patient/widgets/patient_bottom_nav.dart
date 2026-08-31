@@ -12,11 +12,13 @@ class PatientBottomNav extends StatelessWidget {
     required this.currentIndex,
     required this.onTabSelected,
     this.onFabPressed,
+    this.messagesUnreadCount = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
   final VoidCallback? onFabPressed;
+  final int messagesUnreadCount;
 
   static const double _fabSize = 56;
   static const double _fabOverlap = 20;
@@ -33,9 +35,7 @@ class PatientBottomNav extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-              border: Border(
-                top: BorderSide(color: AppColors.border),
-              ),
+              border: Border(top: BorderSide(color: AppColors.border)),
             ),
             child: SafeArea(
               top: false,
@@ -65,6 +65,7 @@ class PatientBottomNav extends StatelessWidget {
                         label: 'Chat',
                         icon: AppIconly.chat,
                         isSelected: currentIndex == 2,
+                        badgeCount: messagesUnreadCount,
                         onTap: () => onTabSelected(2),
                       ),
                     ),
@@ -84,10 +85,7 @@ class PatientBottomNav extends StatelessWidget {
         ),
         Positioned(
           top: 0,
-          child: _CenterFab(
-            size: _fabSize,
-            onPressed: onFabPressed,
-          ),
+          child: _CenterFab(size: _fabSize, onPressed: onFabPressed),
         ),
       ],
     );
@@ -100,12 +98,14 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.isSelected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final String label;
   final IconData icon;
   final bool isSelected;
   final VoidCallback onTap;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -119,10 +119,34 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              color: color,
-              size: 24.sp,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, color: color, size: 24.sp),
+                if (badgeCount > 0)
+                  Positioned(
+                    right: -6.w,
+                    top: -4.h,
+                    child: Container(
+                      constraints: BoxConstraints(minWidth: 16.w),
+                      padding: EdgeInsets.symmetric(horizontal: 4.w),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        badgeCount > 9 ? '9+' : '$badgeCount',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textOnPrimary,
+                          fontSize: 9.sp,
+                          fontWeight: AppFonts.medium,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             SizedBox(height: 4.h),
             Text(
@@ -144,10 +168,7 @@ class _NavItem extends StatelessWidget {
 }
 
 class _CenterFab extends StatelessWidget {
-  const _CenterFab({
-    required this.size,
-    this.onPressed,
-  });
+  const _CenterFab({required this.size, this.onPressed});
 
   final double size;
   final VoidCallback? onPressed;
