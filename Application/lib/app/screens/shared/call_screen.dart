@@ -344,7 +344,7 @@ class _CallScreenState extends State<CallScreen> {
               _timerTicker?.cancel();
               await _disposeEngine();
               callProvider.clearCall();
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.of(context).pop();
               }
             });
