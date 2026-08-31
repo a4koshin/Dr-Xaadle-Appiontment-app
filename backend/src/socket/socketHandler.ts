@@ -1,26 +1,34 @@
 import { Server, Socket } from "socket.io";
+import {
+  authenticateSocketToken,
+  tokenFromHandshake,
+} from "../lib/socketAuth";
 import { userRoom } from "./roomUtils";
 
-const joinUserRoom = (socket: Socket, userId: string): void => {
-  if (!userId) return;
-  socket.join(userRoom(userId));
-  socket.data.userId = userId;
-  console.log(`[Socket] ${socket.id} joined room: ${userRoom(userId)}`);
-};
-
 export const initSocket = (io: Server): void => {
+  io.use(async (socket, next) => {
+    try {
+      const user = await authenticateSocketToken(tokenFromHandshake(socket));
+      socket.data.userId = user.id;
+      socket.data.role = user.role;
+      next();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Unauthorized.";
+      next(new Error(message));
+    }
+  });
+
   io.on("connection", (socket: Socket) => {
-    socket.on("join-user-room", (data: { userId?: string }) => {
-      const userId = data?.userId;
-      if (!userId) return;
+    const userId = socket.data.userId as string;
+    socket.join(userRoom(userId));
+
+    socket.on("join-user-room", () => {
       socket.join(userRoom(userId));
-      socket.data.userId = userId;
-      console.log(`User ${userId} joined room user:${userId}`);
     });
 
-    // Legacy event — same room format as join-user-room
-    socket.on("join", ({ userId }: { userId: string }) => {
-      joinUserRoom(socket, userId);
+    socket.on("join", () => {
+      socket.join(userRoom(userId));
     });
 
     socket.on("disconnect", () => {
