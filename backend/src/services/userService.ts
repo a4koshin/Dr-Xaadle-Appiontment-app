@@ -9,6 +9,8 @@ import { sendWelcomeEmail, sendResetCodeEmail } from '../lib/email';
 import { sendPhoneOtpSms, generateOtpCode, isDevelopmentOtpAcceptable } from '../lib/sms';
 import { normalizePhone, phoneLookupVariants } from '../lib/phone';
 import { Role } from '../generated/prisma/enums';
+import { chatNotificationService } from './chatNotificationService';
+import { voipTokenService } from './voipTokenService';
 
 /** Only keep real uploaded photos — ignore generated placeholders. */
 const sanitizeUploadedAvatarUrl = (
@@ -82,7 +84,30 @@ export const VerifyPhoneOtpSchema = z.object({
 
 export const FcmTokenSchema = z.object({
   fcmToken: z.string().min(1),
+  platform: z.enum(['ios', 'android']).optional(),
+  deviceId: z.string().min(1).max(128).optional(),
 });
+
+export const VoipTokenSchema = z.object({
+  token: z.string().min(1),
+  deviceId: z.string().min(1).max(128).optional(),
+});
+
+export const UnregisterVoipTokenSchema = z.preprocess(
+  (value) => (value && typeof value === 'object' ? value : {}),
+  z.object({
+    token: z.string().min(1).optional(),
+    deviceId: z.string().min(1).max(128).optional(),
+  }),
+);
+
+export const UnregisterFcmTokenSchema = z.preprocess(
+  (value) => (value && typeof value === 'object' ? value : {}),
+  z.object({
+    fcmToken: z.string().min(1).optional(),
+    deviceId: z.string().min(1).max(128).optional(),
+  }),
+);
 
 export const ForgotPasswordSchema = z.object({
   email: z.string().email(),
@@ -101,6 +126,8 @@ export const RefreshTokenSchema = z.object({
 export const LogoutSchema = z.object({
   refreshToken: z.string().min(1).optional(),
   logoutAll: z.boolean().optional(),
+  fcmToken: z.string().min(1).optional(),
+  deviceId: z.string().min(1).max(128).optional(),
 });
 
 export const GoogleAuthSchema = z.object({
@@ -352,7 +379,20 @@ export const authService = {
     accessToken?: string,
     refreshToken?: string,
     logoutAll?: boolean,
+    device?: { fcmToken?: string; deviceId?: string },
   ) => {
+    if (logoutAll) {
+      await chatNotificationService.unregisterAllDeviceTokens(userId);
+      await voipTokenService.unregisterAll(userId);
+    } else {
+      await chatNotificationService.unregisterDeviceToken(userId, {
+        token: device?.fcmToken,
+        deviceId: device?.deviceId,
+      });
+      await voipTokenService.unregister(userId, {
+        deviceId: device?.deviceId,
+      });
+    }
     await revokeUserSessions(userId, accessToken, refreshToken, logoutAll);
     return null;
   },
@@ -415,12 +455,57 @@ export const authService = {
     return withDisplayAvatars(safeUser);
   },
 
-  updateFcmToken: async (userId: string, fcmToken: string) => {
-    return prisma.user.update({
-      where: { id: userId },
-      data: { fcmToken },
-      select: { id: true, fcmToken: true },
+  updateFcmToken: async (
+    userId: string,
+    fcmToken: string,
+    options: { platform?: string; deviceId?: string } = {},
+  ) => {
+    const device = await chatNotificationService.registerDeviceToken(userId, {
+      token: fcmToken,
+      platform: options.platform,
+      deviceId: options.deviceId,
     });
+    return {
+      id: userId,
+      fcmToken: device.token,
+      platform: device.platform,
+      deviceId: device.deviceId,
+    };
+  },
+
+  updateVoipToken: async (
+    userId: string,
+    token: string,
+    options: { deviceId?: string } = {},
+  ) => {
+    const device = await voipTokenService.register(userId, {
+      token,
+      deviceId: options.deviceId,
+    });
+    return {
+      id: userId,
+      token: device.token,
+      deviceId: device.deviceId,
+    };
+  },
+
+  unregisterVoipToken: async (
+    userId: string,
+    options: { token?: string; deviceId?: string } = {},
+  ) => {
+    await voipTokenService.unregister(userId, options);
+    return null;
+  },
+
+  unregisterFcmToken: async (
+    userId: string,
+    options: { fcmToken?: string; deviceId?: string } = {},
+  ) => {
+    await chatNotificationService.unregisterDeviceToken(userId, {
+      token: options.fcmToken,
+      deviceId: options.deviceId,
+    });
+    return null;
   },
 
   updateProfile: async (userId: string, data: UpdateProfileInput) => {
@@ -715,6 +800,7 @@ export const authService = {
       await tx.patientHealthProfile.deleteMany({ where: { userId } });
       await tx.slotWaitlist.deleteMany({ where: { patientId: userId } });
       await tx.notification.deleteMany({ where: { userId } });
+      await tx.deviceToken.deleteMany({ where: { userId } });
 
       const anonymizedPassword = await hashPassword(
         crypto.randomBytes(32).toString('hex'),
