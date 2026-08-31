@@ -8,10 +8,7 @@ import 'provider_error_helper.dart';
 
 /// Holds video call state, Agora channel info, and socket signaling.
 class CallProvider extends ChangeNotifier {
-  CallProvider({
-    required this.callService,
-    required this.socketService,
-  }) {
+  CallProvider({required this.callService, required this.socketService}) {
     _wireSocketHandlers();
   }
 
@@ -45,7 +42,7 @@ class CallProvider extends ChangeNotifier {
   }
 
   void disconnectSocket() {
-    socketService.disconnect();
+    socketService.disconnectCallSocket();
     _clearSignalingState();
     notifyListeners();
   }
@@ -92,8 +89,7 @@ class CallProvider extends ChangeNotifier {
 
     socketService.onCallCancelled = (data) {
       final cancelledId = data['appointmentId'] as String?;
-      if (cancelledId != null &&
-          cancelledId == incomingCall?.appointmentId) {
+      if (cancelledId != null && cancelledId == incomingCall?.appointmentId) {
         _clearIncoming();
         notifyListeners();
       }
@@ -115,7 +111,8 @@ class CallProvider extends ChangeNotifier {
     socketService.onCallError = (data) {
       final failedId = data['appointmentId'] as String?;
       if (failedId != null && failedId == outgoingAppointmentId) {
-        errorMessage = data['message'] as String? ?? 'Could not start the call.';
+        errorMessage =
+            data['message'] as String? ?? 'Could not start the call.';
         _clearOutgoing();
         notifyListeners();
       }
