@@ -1,5 +1,7 @@
 node_modules
-# Keep environment variables out of version control
+# Keep environment variables and Apple auth keys out of version control
 .env
+*.p8
+AuthKey_*.p8
 
 /src/generated/prisma
