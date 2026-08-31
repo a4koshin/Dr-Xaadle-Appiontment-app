@@ -5,7 +5,9 @@ import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/user_role.dart';
+import '../../models/chat_message_model.dart';
 import '../../state/appointment_provider.dart';
+import '../../state/audio_call_provider.dart';
 import '../../state/auth_provider.dart';
 import '../../state/chat_provider.dart';
 import '../../state/doctor_provider.dart';
@@ -13,14 +15,12 @@ import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import '../../utils/avatar_url.dart';
+import '../../utils/chat_presence_label.dart';
 import 'widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ChatConversationScreen extends StatefulWidget {
-  const ChatConversationScreen({
-    super.key,
-    required this.appointmentId,
-  });
+  const ChatConversationScreen({super.key, required this.appointmentId});
 
   final String appointmentId;
 
@@ -37,9 +37,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       context.read<DoctorProvider>().loadProfile();
-      context
-          .read<AppointmentProvider>()
-          .loadAppointmentById(widget.appointmentId);
+      context.read<AppointmentProvider>().loadAppointmentById(
+        widget.appointmentId,
+      );
       await context.read<ChatProvider>().openConversation(widget.appointmentId);
       _scrollToBottom();
     });
@@ -72,13 +72,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     required ChatProvider chatProvider,
   }) {
     if (role == UserRole.doctor) {
-      final patientName =
-          appointmentProvider.currentAppointment?.patient?.fullName.trim();
+      final patientName = appointmentProvider
+          .currentAppointment
+          ?.patient
+          ?.fullName
+          .trim();
       if (patientName != null && patientName.isNotEmpty) {
         return patientName;
       }
-      final conversation =
-          chatProvider.conversationFor(widget.appointmentId);
+      final conversation = chatProvider.conversationFor(widget.appointmentId);
       if (conversation != null && conversation.patientName.isNotEmpty) {
         return conversation.patientName;
       }
@@ -120,8 +122,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   String _formatTime(DateTime time) {
-    final hour =
-        time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+    final hour = time.hour > 12
+        ? time.hour - 12
+        : (time.hour == 0 ? 12 : time.hour);
     final minute = time.minute.toString().padLeft(2, '0');
     final period = time.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $period';
@@ -147,13 +150,45 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       chatProvider: chatProvider,
     );
 
+    final presenceLabel = chatProvider.isPeerTyping
+        ? typingLabelForRole(chatProvider.typingRole)
+        : formatChatPresence(
+            online: chatProvider.peerOnline,
+            lastSeen: chatProvider.peerLastSeen,
+          );
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: _ChatAppBar(
         title: headerName,
         avatarUrl: headerAvatarUrl,
+        presenceLabel: presenceLabel,
+        isOnline: chatProvider.peerOnline,
+        isTyping: chatProvider.isPeerTyping,
+        onAudioCall: () {
+          context.read<AudioCallProvider>().startOutgoing(
+            appointmentId: widget.appointmentId,
+            peerDisplayName: headerName,
+            peerAvatar: headerAvatarUrl,
+          );
+          AppRouter.goAudioCall(
+            context,
+            peerName: headerName,
+            peerAvatarUrl: headerAvatarUrl,
+          );
+        },
         onVideoCall: () {
-          AppRouter.goCall(context, widget.appointmentId);
+          context.read<AudioCallProvider>().startOutgoing(
+            appointmentId: widget.appointmentId,
+            peerDisplayName: headerName,
+            peerAvatar: headerAvatarUrl,
+            type: 'video',
+          );
+          AppRouter.goVideoCall(
+            context,
+            peerName: headerName,
+            peerAvatarUrl: headerAvatarUrl,
+          );
         },
       ),
       body: Builder(
@@ -166,6 +201,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
           return Column(
             children: [
+              if (!chatProvider.isSocketConnected)
+                _ConnectionBanner(reconnecting: chatProvider.isReconnecting),
               if (chatProvider.errorMessage != null)
                 Padding(
                   padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 0.h),
@@ -186,11 +223,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           const Center(child: _TodayBadge()),
                           SizedBox(height: 20.h),
                           for (final message in messages) ...[
-                            _MessageBubble(
-                              text: message.message,
-                              time: _formatTime(message.createdAt),
-                              isOutgoing: message.senderId == currentUserId,
-                            ),
+                            if (message.messageType == 'call')
+                              _CallSystemBanner(text: message.message)
+                            else
+                              _MessageBubble(
+                                text: message.message,
+                                time: _formatTime(message.createdAt),
+                                isOutgoing: message.senderId == currentUserId,
+                                status: message.deliveryStatus,
+                                onRetry:
+                                    message.deliveryStatus ==
+                                            ChatDeliveryStatus.failed &&
+                                        message.clientMessageId != null
+                                    ? () => chatProvider.retryMessage(
+                                        message.clientMessageId!,
+                                      )
+                                    : null,
+                              ),
                             SizedBox(height: 16.h),
                           ],
                         ],
@@ -198,6 +247,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               ),
               _ChatInputBar(
                 controller: _messageController,
+                onChanged: chatProvider.onComposerChanged,
                 onSend: () => _sendMessage(chatProvider, currentUserId),
               ),
             ],
@@ -212,11 +262,19 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _ChatAppBar({
     required this.title,
     this.avatarUrl,
+    required this.presenceLabel,
+    required this.isOnline,
+    required this.isTyping,
+    required this.onAudioCall,
     required this.onVideoCall,
   });
 
   final String title;
   final String? avatarUrl;
+  final String presenceLabel;
+  final bool isOnline;
+  final bool isTyping;
+  final VoidCallback onAudioCall;
   final VoidCallback onVideoCall;
 
   @override
@@ -230,10 +288,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       leading: IconButton(
         onPressed: () => Navigator.of(context).pop(),
-        icon: const Icon(
-          AppIconly.arrowBack,
-          color: AppColors.secondary,
-        ),
+        icon: const Icon(AppIconly.arrowBack, color: AppColors.secondary),
       ),
       titleSpacing: 0,
       title: Row(
@@ -242,7 +297,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             name: title,
             imageUrl: avatarUrl,
             size: 40.sp,
-            showOnline: true,
+            showOnline: isOnline,
           ),
           SizedBox(width: 10.w),
           Expanded(
@@ -262,17 +317,24 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                     Container(
                       width: 6.w,
                       height: 6.h,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                      decoration: BoxDecoration(
+                        color: isTyping || isOnline
+                            ? AppColors.primary
+                            : AppColors.textMuted,
                         shape: BoxShape.circle,
                       ),
                     ),
                     SizedBox(width: 5.w),
-                    Text(
-                      'Online',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.primary,
-                        fontSize: 12.sp,
+                    Flexible(
+                      child: Text(
+                        presenceLabel,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption.copyWith(
+                          color: isTyping || isOnline
+                              ? AppColors.primary
+                              : AppColors.textMuted,
+                          fontSize: 12.sp,
+                        ),
                       ),
                     ),
                   ],
@@ -283,6 +345,13 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        _HeaderActionButton(
+          icon: AppIconly.phone,
+          backgroundColor: AppColors.primaryLight,
+          iconColor: AppColors.primaryDark,
+          onPressed: onAudioCall,
+        ),
+        SizedBox(width: 8.w),
         _HeaderActionButton(
           icon: AppIconly.video,
           backgroundColor: AppColors.primaryLight,
@@ -348,21 +417,89 @@ class _TodayBadge extends StatelessWidget {
   }
 }
 
+class _ConnectionBanner extends StatelessWidget {
+  const _ConnectionBanner({required this.reconnecting});
+
+  final bool reconnecting;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppColors.warningLight,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      child: Text(
+        reconnecting ? 'Reconnecting to chat...' : 'Connecting to chat...',
+        textAlign: TextAlign.center,
+        style: AppTextStyles.caption.copyWith(
+          color: AppColors.warning,
+          fontSize: 12.sp,
+        ),
+      ),
+    );
+  }
+}
+
+class _CallSystemBanner extends StatelessWidget {
+  const _CallSystemBanner({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        margin: EdgeInsets.symmetric(vertical: 4.h),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: AppColors.fieldFill,
+          borderRadius: BorderRadius.circular(20.r),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              text.toLowerCase().contains('video')
+                  ? AppIconly.video
+                  : AppIconly.phone,
+              size: 14.sp,
+              color: AppColors.textSecondary,
+            ),
+            SizedBox(width: 8.w),
+            Flexible(
+              child: Text(
+                text,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.sp,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.text,
     required this.time,
     required this.isOutgoing,
+    required this.status,
+    this.onRetry,
   });
 
   final String text;
   final String time;
   final bool isOutgoing;
+  final ChatDeliveryStatus status;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final alignment =
-        isOutgoing ? Alignment.centerRight : Alignment.centerLeft;
+    final alignment = isOutgoing ? Alignment.centerRight : Alignment.centerLeft;
 
     return Align(
       alignment: alignment,
@@ -371,8 +508,9 @@ class _MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.sizeOf(context).width * 0.78,
         ),
         child: Column(
-          crossAxisAlignment:
-              isOutgoing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isOutgoing
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Container(
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
@@ -397,17 +535,52 @@ class _MessageBubble extends StatelessWidget {
               ),
             ),
             SizedBox(height: 4.h),
-            Text(
-              time,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textMuted,
-                fontSize: 11.sp,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  time,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textMuted,
+                    fontSize: 11.sp,
+                  ),
+                ),
+                if (isOutgoing) ...[
+                  SizedBox(width: 4.w),
+                  GestureDetector(
+                    onTap: onRetry,
+                    child: Icon(
+                      _statusIcon(status),
+                      size: 14.sp,
+                      color: status == ChatDeliveryStatus.failed
+                          ? AppColors.error
+                          : status == ChatDeliveryStatus.read
+                          ? AppColors.primary
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
       ),
     );
+  }
+
+  IconData _statusIcon(ChatDeliveryStatus status) {
+    switch (status) {
+      case ChatDeliveryStatus.sending:
+        return Icons.access_time;
+      case ChatDeliveryStatus.sent:
+        return Icons.check;
+      case ChatDeliveryStatus.delivered:
+        return Icons.done_all;
+      case ChatDeliveryStatus.read:
+        return Icons.done_all;
+      case ChatDeliveryStatus.failed:
+        return Icons.error_outline;
+    }
   }
 }
 
@@ -415,16 +588,22 @@ class _ChatInputBar extends StatelessWidget {
   const _ChatInputBar({
     required this.controller,
     required this.onSend,
+    required this.onChanged,
   });
 
   final TextEditingController controller;
   final VoidCallback onSend;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.surface,
-      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10 + MediaQuery.paddingOf(context).bottom,
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        10.h,
+        16.w,
+        10 + MediaQuery.paddingOf(context).bottom,
       ),
       child: Row(
         children: [
@@ -434,6 +613,7 @@ class _ChatInputBar extends StatelessWidget {
               controller: controller,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => onSend(),
+              onChanged: onChanged,
               style: AppTextStyles.body.copyWith(
                 color: AppColors.secondary,
                 fontSize: 14.sp,
