@@ -8,6 +8,9 @@ import {
   SendPhoneOtpSchema,
   VerifyPhoneOtpSchema,
   FcmTokenSchema,
+  VoipTokenSchema,
+  UnregisterVoipTokenSchema,
+  UnregisterFcmTokenSchema,
   ForgotPasswordSchema,
   ResetPasswordSchema,
   RefreshTokenSchema,
@@ -60,6 +63,19 @@ router.delete(
   authController.deleteAccount,
 );
 router.patch("/fcm-token", authMiddleware, validate(FcmTokenSchema), authController.updateFcmToken);
+router.delete(
+  "/fcm-token",
+  authMiddleware,
+  validate(UnregisterFcmTokenSchema),
+  authController.unregisterFcmToken,
+);
+router.patch("/voip-token", authMiddleware, validate(VoipTokenSchema), authController.updateVoipToken);
+router.delete(
+  "/voip-token",
+  authMiddleware,
+  validate(UnregisterVoipTokenSchema),
+  authController.unregisterVoipToken,
+);
 router.post("/forgot-password", authRateLimit, validate(ForgotPasswordSchema), authController.forgotPassword);
 router.post("/reset-password", authRateLimit, validate(ResetPasswordSchema), authController.resetPassword);
 
