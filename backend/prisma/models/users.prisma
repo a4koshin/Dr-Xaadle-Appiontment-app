@@ -9,6 +9,7 @@ model User {
   lastToken  String?
   avatarUrl  String?
   deletedAt  DateTime?
+  lastSeen   DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -23,7 +24,12 @@ model User {
   slotWaitlist   SlotWaitlist[]
   healthProfile  PatientHealthProfile?
   renewalRequests PrescriptionRenewalRequest[]
-  chatMessages    ChatMessage[]           @relation("ChatMessages")
+  chatMessages          ChatMessage[] @relation("ChatMessages")
+  receivedChatMessages  ChatMessage[] @relation("ChatMessageReceiver")
+  callsMade             Call[]          @relation("CallCaller")
+  callsReceived         Call[]          @relation("CallReceiver")
+  deviceTokens          DeviceToken[]
+  voipDeviceTokens      VoipDeviceToken[]
   notificationPreferences NotificationPreferences?
 
   @@map("users")
