@@ -3,7 +3,7 @@ allprojects {
         google()
         mavenCentral()
     }
-    // Plugins like agora_rtc_engine default to compileSdk 31; align with Flutter (36).
+    // Plugins like agora_rtc_engine / flutter_webrtc default to compileSdk 31.
     extra["compileSdkVersion"] = 36
     extra["targetSdkVersion"] = 36
 }
@@ -20,6 +20,28 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+}
+
+// flutter_webrtc hardcodes compileSdk 31. evaluationDependsOn(":app") above may
+// already have evaluated :app, so afterEvaluate is only used when needed.
+subprojects {
+    fun bumpCompileSdk() {
+        extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)?.apply {
+            if ((compileSdk ?: 0) < 36) {
+                compileSdk = 36
+            }
+        }
+        extensions.findByType(com.android.build.api.dsl.ApplicationExtension::class.java)?.apply {
+            if ((compileSdk ?: 0) < 36) {
+                compileSdk = 36
+            }
+        }
+    }
+    if (state.executed) {
+        bumpCompileSdk()
+    } else {
+        afterEvaluate { bumpCompileSdk() }
+    }
 }
 
 tasks.register<Delete>("clean") {
