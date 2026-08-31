@@ -14,10 +14,7 @@ import 'patient_profile_screen.dart';
 import 'widgets/patient_bottom_nav.dart';
 
 class PatientShell extends StatefulWidget {
-  const PatientShell({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const PatientShell({super.key, this.initialIndex = 0});
 
   final int initialIndex;
 
@@ -52,12 +49,10 @@ class _PatientShellState extends State<PatientShell> {
     return Scaffold(
       backgroundColor: AppColors.background,
       extendBody: true,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _pages),
       bottomNavigationBar: PatientBottomNav(
         currentIndex: _currentIndex,
+        messagesUnreadCount: context.watch<ChatProvider>().totalUnreadCount,
         onTabSelected: (index) {
           setState(() {
             _currentIndex = index;
