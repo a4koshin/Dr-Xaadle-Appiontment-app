@@ -44,7 +44,9 @@ import '../app/screens/patient/triage_form_screen.dart';
 import '../app/screens/patient/join_waitlist_screen.dart';
 import '../app/screens/patient/language_settings_screen.dart';
 import '../app/screens/patient/write_review_screen.dart';
+import '../app/screens/shared/audio_call_screen.dart';
 import '../app/screens/shared/call_screen.dart';
+import '../app/screens/shared/video_call_screen.dart';
 import '../app/state/auth_provider.dart';
 
 /// Route paths aligned with backend API modules (`/api/*`).
@@ -89,7 +91,8 @@ abstract final class AppRoutes {
   static const reviewsList = '/reviews/list';
   static const waitlistJoin = '/waitlist/join';
 
-  static String chatConversation(String appointmentId) => '/chat/$appointmentId';
+  static String chatConversation(String appointmentId) =>
+      '/chat/$appointmentId';
 
   static String appointment(String id) => '/appointments/$id';
   static String appointmentReschedule(String id) =>
@@ -103,42 +106,44 @@ abstract final class AppRoutes {
   static String prescriptionRenew(String prescriptionId) =>
       '/prescriptions/$prescriptionId/renew';
   static String call(String appointmentId) => '/calls/$appointmentId';
+  static const audioCall = '/audio-call';
+  static const videoCall = '/video-call';
 }
 
 /// Single entry point for all app navigation and route registration.
 abstract final class AppRouter {
   static final navigatorKey = GlobalKey<NavigatorState>();
+  static DateTime? _lastCallRoutePushAt;
 
   static Map<String, WidgetBuilder> get routes => {
-        AppRoutes.splash: (_) => const SplashScreen(),
-        AppRoutes.authLogin: (_) => const LoginScreen(),
-        AppRoutes.authRegister: (_) => const RegisterScreen(),
-        AppRoutes.authForgotPassword: (_) => const ForgotPasswordScreen(),
-        AppRoutes.homePatient: (_) => const PatientShell(),
-        AppRoutes.homeDoctor: (_) => const DoctorShell(),
-        AppRoutes.doctorProfile: (_) => const DoctorProfileScreen(),
-        AppRoutes.chooseVisitType: (_) => const ChooseVisitTypeScreen(),
-        AppRoutes.doctorSlots: (_) => const AvailabilityPickerScreen(),
-        AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
-        AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
-        AppRoutes.doctorRenewals: (_) => const RenewalRequestsScreen(),
-        AppRoutes.doctorEarnings: (_) => const DoctorEarningsScreen(),
-        AppRoutes.doctorReportedReviews: (_) =>
-            const DoctorReportedReviewsScreen(),
-        AppRoutes.appointmentsMy: (_) => const AppointmentsListScreen(),
-        AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
-        AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
-        AppRoutes.notifications: (_) => const NotificationsScreen(),
-        AppRoutes.notificationPreferences: (_) =>
-            const NotificationPreferencesScreen(),
-        AppRoutes.personalInformation: (_) => const PersonalInformationScreen(),
-        AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
-        AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
-        AppRoutes.paymentHistory: (_) => const PaymentHistoryScreen(),
-        AppRoutes.privacySecurity: (_) => const PrivacySecurityScreen(),
-        AppRoutes.reviewsList: (_) => const ReviewsListScreen(),
-        AppRoutes.languageSettings: (_) => const LanguageSettingsScreen(),
-      };
+    AppRoutes.splash: (_) => const SplashScreen(),
+    AppRoutes.authLogin: (_) => const LoginScreen(),
+    AppRoutes.authRegister: (_) => const RegisterScreen(),
+    AppRoutes.authForgotPassword: (_) => const ForgotPasswordScreen(),
+    AppRoutes.homePatient: (_) => const PatientShell(),
+    AppRoutes.homeDoctor: (_) => const DoctorShell(),
+    AppRoutes.doctorProfile: (_) => const DoctorProfileScreen(),
+    AppRoutes.chooseVisitType: (_) => const ChooseVisitTypeScreen(),
+    AppRoutes.doctorSlots: (_) => const AvailabilityPickerScreen(),
+    AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
+    AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
+    AppRoutes.doctorRenewals: (_) => const RenewalRequestsScreen(),
+    AppRoutes.doctorEarnings: (_) => const DoctorEarningsScreen(),
+    AppRoutes.doctorReportedReviews: (_) => const DoctorReportedReviewsScreen(),
+    AppRoutes.appointmentsMy: (_) => const AppointmentsListScreen(),
+    AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
+    AppRoutes.prescriptions: (_) => const PrescriptionsListScreen(),
+    AppRoutes.notifications: (_) => const NotificationsScreen(),
+    AppRoutes.notificationPreferences: (_) =>
+        const NotificationPreferencesScreen(),
+    AppRoutes.personalInformation: (_) => const PersonalInformationScreen(),
+    AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
+    AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
+    AppRoutes.paymentHistory: (_) => const PaymentHistoryScreen(),
+    AppRoutes.privacySecurity: (_) => const PrivacySecurityScreen(),
+    AppRoutes.reviewsList: (_) => const ReviewsListScreen(),
+    AppRoutes.languageSettings: (_) => const LanguageSettingsScreen(),
+  };
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final name = settings.name;
@@ -155,10 +160,7 @@ abstract final class AppRouter {
       final args = settings.arguments;
       if (args is PhoneOtpRouteArgs) {
         return _page(
-          PhoneOtpVerificationScreen(
-            phone: args.phone,
-            purpose: args.purpose,
-          ),
+          PhoneOtpVerificationScreen(phone: args.phone, purpose: args.purpose),
         );
       }
     }
@@ -232,6 +234,32 @@ abstract final class AppRouter {
       }
     }
 
+    if (name == AppRoutes.audioCall) {
+      final args = settings.arguments;
+      String? peerName;
+      String? peerAvatarUrl;
+      if (args is Map) {
+        peerName = args['peerName'] as String?;
+        peerAvatarUrl = args['peerAvatarUrl'] as String?;
+      }
+      return _page(
+        AudioCallScreen(peerName: peerName, peerAvatarUrl: peerAvatarUrl),
+      );
+    }
+
+    if (name == AppRoutes.videoCall) {
+      final args = settings.arguments;
+      String? peerName;
+      String? peerAvatarUrl;
+      if (args is Map) {
+        peerName = args['peerName'] as String?;
+        peerAvatarUrl = args['peerAvatarUrl'] as String?;
+      }
+      return _page(
+        VideoCallScreen(peerName: peerName, peerAvatarUrl: peerAvatarUrl),
+      );
+    }
+
     if (name.startsWith('/calls/')) {
       final appointmentId = name.substring('/calls/'.length);
       return _page(CallScreen(appointmentId: appointmentId));
@@ -270,10 +298,7 @@ abstract final class AppRouter {
   static void goLogin(BuildContext context, {bool replace = true}) {
     final navigator = Navigator.of(context, rootNavigator: true);
     if (replace) {
-      navigator.pushNamedAndRemoveUntil(
-        AppRoutes.authLogin,
-        (route) => false,
-      );
+      navigator.pushNamedAndRemoveUntil(AppRoutes.authLogin, (route) => false);
       return;
     }
     navigator.pushNamed(AppRoutes.authLogin);
@@ -313,10 +338,9 @@ abstract final class AppRouter {
   }
 
   static void goResetPassword(BuildContext context, {required String email}) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.authResetPassword,
-      arguments: email,
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.authResetPassword, arguments: email);
   }
 
   static void goResetPasswordAndClearStack(
@@ -331,17 +355,15 @@ abstract final class AppRouter {
   }
 
   static void goPatientHome(BuildContext context) {
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.homePatient,
-      (route) => false,
-    );
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.homePatient, (route) => false);
   }
 
   static void goDoctorHome(BuildContext context) {
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.homeDoctor,
-      (route) => false,
-    );
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.homeDoctor, (route) => false);
   }
 
   static void goHomeForRole(BuildContext context, UserRole role) {
@@ -401,8 +423,9 @@ abstract final class AppRouter {
     String appointmentId,
     UserRole role,
   ) {
-    final homeRoute =
-        role == UserRole.doctor ? AppRoutes.homeDoctor : AppRoutes.homePatient;
+    final homeRoute = role == UserRole.doctor
+        ? AppRoutes.homeDoctor
+        : AppRoutes.homePatient;
 
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.appointment(appointmentId),
@@ -414,9 +437,9 @@ abstract final class AppRouter {
     BuildContext context,
     String appointmentId,
   ) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.appointmentReschedule(appointmentId),
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.appointmentReschedule(appointmentId));
   }
 
   static void goPrescriptions(BuildContext context) {
@@ -424,23 +447,21 @@ abstract final class AppRouter {
   }
 
   static void goPaymentInitiate(BuildContext context, String appointmentId) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.paymentsInitiate,
-      arguments: appointmentId,
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.paymentsInitiate, arguments: appointmentId);
   }
 
   static void goPaymentConfirm(BuildContext context, String appointmentId) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.paymentsConfirm,
-      arguments: appointmentId,
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.paymentsConfirm, arguments: appointmentId);
   }
 
   static void goPaymentReceipt(BuildContext context, String appointmentId) {
-    Navigator.of(context).pushReplacementNamed(
-      AppRoutes.paymentReceipt(appointmentId),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacementNamed(AppRoutes.paymentReceipt(appointmentId));
   }
 
   static void goPrescription(BuildContext context, String appointmentId) {
@@ -452,22 +473,77 @@ abstract final class AppRouter {
   }
 
   static void goRequestRenewal(BuildContext context, String prescriptionId) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.prescriptionRenew(prescriptionId),
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.prescriptionRenew(prescriptionId));
   }
 
   static void goPrescriptionWriteReceipt(
     BuildContext context,
     String appointmentId,
   ) {
-    Navigator.of(context).pushReplacementNamed(
-      AppRoutes.prescription(appointmentId),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacementNamed(AppRoutes.prescription(appointmentId));
   }
 
   static void goCall(BuildContext context, String appointmentId) {
     Navigator.of(context).pushNamed(AppRoutes.call(appointmentId));
+  }
+
+  static void goAudioCall(
+    BuildContext? context, {
+    String? peerName,
+    String? peerAvatarUrl,
+  }) {
+    _pushCallRoute(
+      AppRoutes.audioCall,
+      peerName: peerName,
+      peerAvatarUrl: peerAvatarUrl,
+    );
+  }
+
+  static void goVideoCall(
+    BuildContext? context, {
+    String? peerName,
+    String? peerAvatarUrl,
+  }) {
+    _pushCallRoute(
+      AppRoutes.videoCall,
+      peerName: peerName,
+      peerAvatarUrl: peerAvatarUrl,
+    );
+  }
+
+  static void _pushCallRoute(
+    String route, {
+    String? peerName,
+    String? peerAvatarUrl,
+  }) {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) {
+      debugPrint('[WEBRTC] $route navigation failed (no navigator)');
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastCallRoutePushAt != null &&
+        now.difference(_lastCallRoutePushAt!) <
+            const Duration(milliseconds: 800)) {
+      return;
+    }
+    String? topName;
+    navigator.popUntil((current) {
+      topName ??= current.settings.name;
+      return true;
+    });
+    if (topName == AppRoutes.audioCall || topName == AppRoutes.videoCall) {
+      return;
+    }
+    navigator.pushNamed(
+      route,
+      arguments: {'peerName': peerName, 'peerAvatarUrl': peerAvatarUrl},
+    );
+    _lastCallRoutePushAt = now;
   }
 
   static void goNotifications(BuildContext context) {
@@ -502,13 +578,8 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.languageSettings);
   }
 
-  static void goChatConversation(
-    BuildContext context,
-    String appointmentId,
-  ) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.chatConversation(appointmentId),
-    );
+  static void goChatConversation(BuildContext context, String appointmentId) {
+    Navigator.of(context).pushNamed(AppRoutes.chatConversation(appointmentId));
   }
 
   static void goPatientChatTab(BuildContext context) {
@@ -529,10 +600,9 @@ abstract final class AppRouter {
   }
 
   static void goReview(BuildContext context, String appointmentId) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.reviews,
-      arguments: appointmentId,
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.reviews, arguments: appointmentId);
   }
 
   static void goReviewsList(BuildContext context) {
@@ -540,10 +610,7 @@ abstract final class AppRouter {
   }
 
   static void goJoinWaitlist(BuildContext context, String date) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.waitlistJoin,
-      arguments: date,
-    );
+    Navigator.of(context).pushNamed(AppRoutes.waitlistJoin, arguments: date);
   }
 
   static void pop(BuildContext context) {
@@ -552,10 +619,7 @@ abstract final class AppRouter {
 }
 
 class PhoneOtpRouteArgs {
-  const PhoneOtpRouteArgs({
-    required this.phone,
-    required this.purpose,
-  });
+  const PhoneOtpRouteArgs({required this.phone, required this.purpose});
 
   final String phone;
   final String purpose;
