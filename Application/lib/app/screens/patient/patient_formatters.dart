@@ -187,8 +187,7 @@ List<ChatConversationModel> mergeChatConversations({
     }
 
     final existingTime = existing.lastMessageAt ?? existing.scheduledAt;
-    final incomingTime =
-        conversation.lastMessageAt ?? conversation.scheduledAt;
+    final incomingTime = conversation.lastMessageAt ?? conversation.scheduledAt;
 
     if (incomingTime.isAfter(existingTime)) {
       merged[key] = ChatConversationModel(
@@ -206,6 +205,12 @@ List<ChatConversationModel> mergeChatConversations({
             conversation.patientAvatarUrl ?? existing.patientAvatarUrl,
         lastMessage: conversation.lastMessage ?? existing.lastMessage,
         lastMessageAt: conversation.lastMessageAt ?? existing.lastMessageAt,
+        unreadCount: conversation.unreadCount > existing.unreadCount
+            ? conversation.unreadCount
+            : existing.unreadCount,
+        peerUserId: conversation.peerUserId ?? existing.peerUserId,
+        peerOnline: conversation.peerOnline || existing.peerOnline,
+        peerLastSeen: conversation.peerLastSeen ?? existing.peerLastSeen,
       );
       return;
     }
@@ -224,6 +229,12 @@ List<ChatConversationModel> mergeChatConversations({
             conversation.patientAvatarUrl ?? existing.patientAvatarUrl,
         lastMessage: conversation.lastMessage,
         lastMessageAt: conversation.lastMessageAt,
+        unreadCount: conversation.unreadCount > existing.unreadCount
+            ? conversation.unreadCount
+            : existing.unreadCount,
+        peerUserId: conversation.peerUserId ?? existing.peerUserId,
+        peerOnline: conversation.peerOnline || existing.peerOnline,
+        peerLastSeen: conversation.peerLastSeen ?? existing.peerLastSeen,
       );
       return;
     }
@@ -240,6 +251,10 @@ List<ChatConversationModel> mergeChatConversations({
         patientAvatarUrl: conversation.patientAvatarUrl,
         lastMessage: existing.lastMessage,
         lastMessageAt: existing.lastMessageAt,
+        unreadCount: existing.unreadCount,
+        peerUserId: existing.peerUserId ?? conversation.peerUserId,
+        peerOnline: existing.peerOnline || conversation.peerOnline,
+        peerLastSeen: existing.peerLastSeen ?? conversation.peerLastSeen,
       );
     }
   }
@@ -291,14 +306,16 @@ bool isActivePatientAppointment(AppointmentModel appointment) {
 
   if (appointment.status == AppointmentStatus.pending) {
     // Pending bookings stay visible until the doctor acts, even after slot time.
-    final daysSinceSlot =
-        DateTime.now().difference(appointment.scheduledAt).inDays;
+    final daysSinceSlot = DateTime.now()
+        .difference(appointment.scheduledAt)
+        .inDays;
     return daysSinceSlot <= 30;
   }
 
   // Approved: show future slots and same-day / recent visits (24h grace).
-  final diffMinutes =
-      appointment.scheduledAt.difference(DateTime.now()).inMinutes;
+  final diffMinutes = appointment.scheduledAt
+      .difference(DateTime.now())
+      .inMinutes;
   return diffMinutes >= -(24 * 60);
 }
 
@@ -369,11 +386,12 @@ List<AppointmentModel> mergeAppointmentsForDoctorDashboard({
   List<AppointmentModel> fromHomeList = const [],
   List<AppointmentModel> fromProvider = const [],
 }) {
-  final filtered = _mergeAppointmentMaps(
-    fromHomeList: fromHomeList,
-    fromProvider: fromProvider,
-  ).values.where(isActivePatientAppointment).toList()
-    ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+  final filtered =
+      _mergeAppointmentMaps(
+          fromHomeList: fromHomeList,
+          fromProvider: fromProvider,
+        ).values.where(isActivePatientAppointment).toList()
+        ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
   final seen = <String>{};
   final unique = <AppointmentModel>[];
@@ -404,8 +422,11 @@ int? countdownMsForAppointment(AppointmentModel appointment) {
 }
 
 String initialsFromName(String name) {
-  final parts =
-      name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
+  final parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .toList();
   if (parts.isEmpty) {
     return '?';
   }
@@ -486,10 +507,7 @@ String formatPrescriptionDisplayId(String prescriptionId) {
   return 'RX-$suffix';
 }
 
-String formatProfileMetaLine({
-  int? age,
-  required String phone,
-}) {
+String formatProfileMetaLine({int? age, required String phone}) {
   final parts = <String>[];
   if (age != null) {
     parts.add('$age');
