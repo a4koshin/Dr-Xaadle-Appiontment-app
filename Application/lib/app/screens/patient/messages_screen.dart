@@ -43,8 +43,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
     if (time == null) {
       return '';
     }
-    final hour =
-        time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+    final hour = time.hour > 12
+        ? time.hour - 12
+        : (time.hour == 0 ? 12 : time.hour);
     final minute = time.minute.toString().padLeft(2, '0');
     final period = time.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $period';
@@ -79,94 +80,99 @@ class _MessagesScreenState extends State<MessagesScreen> {
         child: RefreshIndicator(
           onRefresh: _loadData,
           child: Consumer3<ChatProvider, DoctorProvider, AppointmentProvider>(
-            builder: (
-              context,
-              chatProvider,
-              doctorProvider,
-              appointmentProvider,
-              child,
-            ) {
-              final isLoading = chatProvider.isLoading &&
-                  appointmentProvider.isLoading &&
-                  chatProvider.conversations.isEmpty &&
-                  appointmentProvider.appointments.isEmpty;
+            builder:
+                (
+                  context,
+                  chatProvider,
+                  doctorProvider,
+                  appointmentProvider,
+                  child,
+                ) {
+                  final isLoading =
+                      chatProvider.isLoading &&
+                      appointmentProvider.isLoading &&
+                      chatProvider.conversations.isEmpty &&
+                      appointmentProvider.appointments.isEmpty;
 
-              if (isLoading) {
-                return ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    SizedBox(height: 120.h),
-                    AppLoadingSpinner(message: 'Loading messages...'),
-                  ],
-                );
-              }
+                  if (isLoading) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(height: 120.h),
+                        AppLoadingSpinner(message: 'Loading messages...'),
+                      ],
+                    );
+                  }
 
-              final doctorName = _doctorName(doctorProvider);
-              final doctorPhoto = doctorAvatarUrl(doctorProvider);
-              final conversations = mergeChatConversations(
-                fromApi: chatProvider.conversations,
-                appointments: appointmentProvider.appointments,
-              );
+                  final doctorName = _doctorName(doctorProvider);
+                  final doctorPhoto = doctorAvatarUrl(doctorProvider);
+                  final conversations = mergeChatConversations(
+                    fromApi: chatProvider.conversations,
+                    appointments: appointmentProvider.appointments,
+                  );
 
-              return ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
-                children: [
-                  Text(
-                    'Messages',
-                    style: AppTextStyles.heading2.copyWith(
-                      color: AppColors.secondary,
-                      fontSize: 22.sp,
-                    ),
-                  ),
-                  if (chatProvider.errorMessage != null) ...[
-                    SizedBox(height: 16.h),
-                    AppErrorBox(message: chatProvider.errorMessage!),
-                  ],
-                  SizedBox(height: 20.h),
-                  if (conversations.isEmpty)
-                    Text(
-                      'No chats yet. Book a visit to start messaging your doctor anytime — messaging is free.',
-                      style: AppTextStyles.bodySmall,
-                    )
-                  else ...[
-                    for (final conversation in conversations) ...[
-                      _ConversationTile(
-                        title: _conversationTitle(
-                          role: role,
-                          doctorName: doctorName,
-                          patientName: conversation.patientName,
-                        ),
-                        imageUrl: role == UserRole.doctor
-                            ? conversation.patientAvatarUrl
-                            : doctorPhoto,
-                        initials: chatInitialsFromName(
-                          role == UserRole.doctor
-                              ? conversation.patientName
-                              : doctorName,
-                        ),
-                        preview: conversation.lastMessage ??
-                            'Tap to message anytime — free',
-                        time: _formatTime(
-                          conversation.lastMessageAt ?? conversation.scheduledAt,
-                        ),
-                        onTap: () => AppRouter.goChatConversation(
-                          context,
-                          conversation.appointmentId,
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
+                    children: [
+                      Text(
+                        'Messages',
+                        style: AppTextStyles.heading2.copyWith(
+                          color: AppColors.secondary,
+                          fontSize: 22.sp,
                         ),
                       ),
-                      SizedBox(height: 12.h),
+                      if (chatProvider.errorMessage != null) ...[
+                        SizedBox(height: 16.h),
+                        AppErrorBox(message: chatProvider.errorMessage!),
+                      ],
+                      SizedBox(height: 20.h),
+                      if (conversations.isEmpty)
+                        Text(
+                          'No chats yet. Book a visit to start messaging your doctor anytime — messaging is free.',
+                          style: AppTextStyles.bodySmall,
+                        )
+                      else ...[
+                        for (final conversation in conversations) ...[
+                          _ConversationTile(
+                            title: _conversationTitle(
+                              role: role,
+                              doctorName: doctorName,
+                              patientName: conversation.patientName,
+                            ),
+                            imageUrl: role == UserRole.doctor
+                                ? conversation.patientAvatarUrl
+                                : doctorPhoto,
+                            initials: chatInitialsFromName(
+                              role == UserRole.doctor
+                                  ? conversation.patientName
+                                  : doctorName,
+                            ),
+                            preview:
+                                conversation.lastMessage ??
+                                'Tap to message anytime — free',
+                            time: _formatTime(
+                              conversation.lastMessageAt ??
+                                  conversation.scheduledAt,
+                            ),
+                            unreadCount: conversation.unreadCount,
+                            onTap: () => AppRouter.goChatConversation(
+                              context,
+                              conversation.appointmentId,
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                        ],
+                      ],
+                      SizedBox(height: 4.h),
+                      _PrivacyBanner(
+                        contactName: role == UserRole.doctor
+                            ? 'your patients'
+                            : doctorName,
+                      ),
                     ],
-                  ],
-                  SizedBox(height: 4.h),
-                  _PrivacyBanner(
-                    contactName: role == UserRole.doctor
-                        ? 'your patients'
-                        : doctorName,
-                  ),
-                ],
-              );
-            },
+                  );
+                },
           ),
         ),
       ),
@@ -182,6 +188,7 @@ class _ConversationTile extends StatelessWidget {
     required this.preview,
     required this.time,
     required this.onTap,
+    this.unreadCount = 0,
   });
 
   final String title;
@@ -190,6 +197,7 @@ class _ConversationTile extends StatelessWidget {
   final String preview;
   final String time;
   final VoidCallback onTap;
+  final int unreadCount;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +236,9 @@ class _ConversationTile extends StatelessWidget {
                             style: AppTextStyles.label.copyWith(
                               color: AppColors.secondary,
                               fontSize: 15.sp,
+                              fontWeight: unreadCount > 0
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                             ),
                           ),
                         ),
@@ -235,21 +246,53 @@ class _ConversationTile extends StatelessWidget {
                           Text(
                             time,
                             style: AppTextStyles.caption.copyWith(
-                              color: AppColors.textMuted,
+                              color: unreadCount > 0
+                                  ? AppColors.primary
+                                  : AppColors.textMuted,
                               fontSize: 11.sp,
                             ),
                           ),
                       ],
                     ),
                     SizedBox(height: 4.h),
-                    Text(
-                      preview,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 13.sp,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            preview,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: unreadCount > 0
+                                  ? AppColors.secondary
+                                  : AppColors.textMuted,
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                        ),
+                        if (unreadCount > 0) ...[
+                          SizedBox(width: 8.w),
+                          Container(
+                            constraints: BoxConstraints(minWidth: 20.w),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6.w,
+                              vertical: 2.h,
+                            ),
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              unreadCount > 9 ? '9+' : '$unreadCount',
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.textOnPrimary,
+                                fontSize: 10.sp,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -278,11 +321,7 @@ class _PrivacyBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            AppIconly.shield,
-            color: AppColors.primaryDark,
-            size: 20.sp,
-          ),
+          Icon(AppIconly.shield, color: AppColors.primaryDark, size: 20.sp),
           SizedBox(width: 10.w),
           Expanded(
             child: Text.rich(
