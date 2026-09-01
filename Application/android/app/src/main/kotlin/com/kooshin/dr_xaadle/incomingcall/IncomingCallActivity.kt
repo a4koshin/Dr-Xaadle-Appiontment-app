@@ -7,7 +7,8 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import com.kooshin.dr_xaadle.R
 
@@ -27,12 +28,12 @@ class IncomingCallActivity : Activity() {
             return
         }
 
-        findViewById<TextView>(R.id.incomingCallHeadline).text = current.headline
-        findViewById<TextView>(R.id.incomingCallName).text = current.callerName
-        findViewById<Button>(R.id.incomingCallDecline).setOnClickListener {
+        bindUi(current)
+
+        findViewById<ImageButton>(R.id.incomingCallDecline).setOnClickListener {
             sendAction(IncomingCallPayload.ACTION_DECLINE)
         }
-        findViewById<Button>(R.id.incomingCallAccept).setOnClickListener {
+        findViewById<ImageButton>(R.id.incomingCallAccept).setOnClickListener {
             sendAction(IncomingCallPayload.ACTION_ACCEPT)
         }
     }
@@ -41,10 +42,7 @@ class IncomingCallActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         payload = IncomingCallPayload.from(intent)
-        payload?.let {
-            findViewById<TextView>(R.id.incomingCallHeadline).text = it.headline
-            findViewById<TextView>(R.id.incomingCallName).text = it.callerName
-        }
+        payload?.let(::bindUi)
     }
 
     override fun onDestroy() {
@@ -52,6 +50,21 @@ class IncomingCallActivity : Activity() {
             showing = null
         }
         super.onDestroy()
+    }
+
+    private fun bindUi(current: IncomingCallPayload) {
+        findViewById<TextView>(R.id.incomingCallHeadline).text =
+            if (current.isVideo) "VIDEO CALL" else "AUDIO CALL"
+        findViewById<TextView>(R.id.incomingCallName).text = current.callerName
+        findViewById<TextView>(R.id.incomingCallSubtitle).text = current.headline
+        findViewById<TextView>(R.id.incomingCallInitials).text =
+            initialsFromName(current.callerName)
+        findViewById<ImageView>(R.id.incomingCallTypeIcon).setImageResource(
+            if (current.isVideo) R.drawable.ic_incoming_video else R.drawable.ic_incoming_audio,
+        )
+        findViewById<ImageButton>(R.id.incomingCallAccept).setImageResource(
+            if (current.isVideo) R.drawable.ic_call_video_accept else R.drawable.ic_call_accept,
+        )
     }
 
     private fun sendAction(action: String) {
@@ -78,6 +91,23 @@ class IncomingCallActivity : Activity() {
             val keyguard = getSystemService(KeyguardManager::class.java)
             keyguard.requestDismissKeyguard(this, null)
         }
+    }
+
+    private fun initialsFromName(name: String): String {
+        val cleaned = name.replace(Regex("^Dr\\.?\\s*", RegexOption.IGNORE_CASE), "").trim()
+        val parts = cleaned.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (parts.isEmpty()) {
+            return "?"
+        }
+        if (parts.size == 1) {
+            val token = parts.first()
+            return if (token.length >= 2) {
+                token.substring(0, 2).uppercase()
+            } else {
+                token.uppercase()
+            }
+        }
+        return "${parts.first().first()}${parts.last().first()}".uppercase()
     }
 
     companion object {
