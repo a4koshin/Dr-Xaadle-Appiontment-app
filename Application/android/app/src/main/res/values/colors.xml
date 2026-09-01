@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="incoming_call_background">#FF061A40</color>
+    <color name="incoming_call_background_mid">#FF0A2540</color>
+    <color name="incoming_call_background_deep">#FF041020</color>
     <color name="incoming_call_accent">#FF3FB489</color>
-    <color name="incoming_call_decline">#FFE53935</color>
+    <color name="incoming_call_accent_dark">#FF2E9A73</color>
+    <color name="incoming_call_decline">#FFDC2626</color>
+    <color name="incoming_call_text_muted">#FFB8C4D9</color>
+    <color name="incoming_call_badge_fill">#1F3FB489</color>
+    <color name="incoming_call_badge_stroke">#733FB489</color>
 </resources>
