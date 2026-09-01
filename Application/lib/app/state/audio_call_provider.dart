@@ -56,6 +56,7 @@ class AudioCallProvider extends ChangeNotifier {
   bool muted = false;
   bool speakerOn = true;
   bool cameraEnabled = true;
+  bool callUiMinimized = false;
   String callType = 'audio';
 
   bool get hasIncomingCall =>
@@ -306,6 +307,14 @@ class AudioCallProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setCallUiMinimized(bool value) {
+    if (callUiMinimized == value) {
+      return;
+    }
+    callUiMinimized = value;
+    notifyListeners();
+  }
+
   void reset() {
     status = AudioCallStatus.idle;
     activeCall = null;
@@ -326,6 +335,7 @@ class AudioCallProvider extends ChangeNotifier {
     speakerOn = true;
     cameraEnabled = true;
     callType = 'audio';
+    callUiMinimized = false;
     _pendingNativeAccept = null;
     notifyListeners();
   }
