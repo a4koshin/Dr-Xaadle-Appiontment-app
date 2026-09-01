@@ -7,7 +7,8 @@ plugins {
 android {
     namespace = "com.kooshin.dr_xaadle"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // NDK r28+ aligns Flutter engine libs for 16 KB page devices (Android 15+).
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -24,6 +25,18 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Physical Samsung is arm64; drop x86/armeabi libs so adb install succeeds on Android 16.
+        ndk {
+            abiFilters.clear()
+            abiFilters.add("arm64-v8a")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Prebuilt Agora/WebRTC .so are 4 KB-aligned; legacy packaging avoids Android 16 install reject.
+            useLegacyPackaging = true
+        }
     }
 
     buildTypes {
