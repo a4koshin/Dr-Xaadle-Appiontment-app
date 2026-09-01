@@ -6,12 +6,14 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../services/incoming_call_android.dart';
 import '../services/push_notification_service.dart';
+import '../services/webrtc_call_controller.dart';
 import '../state/audio_call_provider.dart';
 import '../state/audio_call_status.dart';
 import '../state/auth_provider.dart';
 import '../state/call_provider.dart';
 import '../state/chat_provider.dart';
 import '../utils/webrtc_log.dart';
+import '../widgets/active_call_bar.dart';
 import '../widgets/incoming_audio_call_overlay.dart';
 import '../widgets/incoming_call_overlay.dart';
 import '../widgets/incoming_chat_banner_overlay.dart';
@@ -264,6 +266,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
   Widget build(BuildContext context) {
     context.watch<AuthProvider>();
     final callProvider = context.watch<AudioCallProvider>();
+    final webrtcController = context.watch<WebrtcCallController>();
     _syncSocket();
     if (_lastInCall != callProvider.isInActiveCall) {
       _lastInCall = callProvider.isInActiveCall;
@@ -279,6 +282,16 @@ class _CallSocketListenerState extends State<CallSocketListener>
         _dismissedNativeCallId = callId;
         unawaited(IncomingCallAndroid.dismiss(callId: callId));
       }
+      if (callProvider.callUiMinimized &&
+          webrtcController.session.isReady &&
+          !webrtcController.ending) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted || webrtcController.ending) {
+            return;
+          }
+          unawaited(webrtcController.endCall(callProvider));
+        });
+      }
     } else if (callProvider.status == AudioCallStatus.idle) {
       _dismissedNativeCallId = null;
     }
@@ -291,6 +304,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
         const IncomingChatBannerOverlay(),
         const IncomingCallOverlay(),
         const IncomingAudioCallOverlay(),
+        const ActiveCallBar(),
       ],
     );
   }
