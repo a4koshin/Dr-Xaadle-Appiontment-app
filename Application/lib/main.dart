@@ -24,6 +24,7 @@ import 'app/services/socket_service.dart';
 import 'app/services/token_storage_service.dart';
 import 'app/services/upload_service.dart';
 import 'app/services/waitlist_service.dart';
+import 'app/services/webrtc_call_controller.dart';
 import 'app/state/appointment_provider.dart';
 import 'app/state/audio_call_provider.dart';
 import 'app/state/auth_provider.dart';
@@ -178,6 +179,9 @@ void main() async {
             socketService: socketService,
             tokenStorage: tokenStorage,
           ),
+        ),
+        ChangeNotifierProvider<WebrtcCallController>(
+          create: (_) => WebrtcCallController(),
         ),
         ChangeNotifierProvider<ChatProvider>(
           create: (_) => ChatProvider(
