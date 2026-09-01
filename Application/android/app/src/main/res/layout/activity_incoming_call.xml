@@ -2,67 +2,171 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/incoming_call_background"
+    android:background="@drawable/bg_incoming_call"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="28dp">
+    android:paddingHorizontal="28dp"
+    android:paddingTop="20dp"
+    android:paddingBottom="24dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/incoming_call_brand_dot" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:letterSpacing="0.12"
+            android:text="DR XAADLE"
+            android:textAllCaps="true"
+            android:textColor="@color/incoming_call_text_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="2" />
 
-    <TextView
-        android:id="@+id/incomingCallHeadline"
+    <LinearLayout
+        android:id="@+id/incomingCallBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Incoming audio call"
-        android:textColor="#B3FFFFFF"
-        android:textSize="16sp" />
+        android:background="@drawable/incoming_call_badge_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="7dp">
+
+        <ImageView
+            android:id="@+id/incomingCallTypeIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_incoming_audio" />
+
+        <TextView
+            android:id="@+id/incomingCallHeadline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:letterSpacing="0.08"
+            android:text="AUDIO CALL"
+            android:textAllCaps="true"
+            android:textColor="@color/incoming_call_accent"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="160dp"
+        android:layout_height="160dp"
+        android:layout_marginTop="28dp">
+
+        <TextView
+            android:id="@+id/incomingCallInitials"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_gravity="center"
+            android:background="@drawable/incoming_call_avatar_bg"
+            android:gravity="center"
+            android:text="DX"
+            android:textColor="@android:color/white"
+            android:textSize="36sp"
+            android:textStyle="bold" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/incomingCallName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="24dp"
         android:gravity="center"
+        android:maxLines="2"
         android:text="Dr Xaadle"
         android:textColor="@android:color/white"
-        android:textSize="28sp"
+        android:textSize="26sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/incomingCallSubtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="Incoming audio call"
+        android:textColor="@color/incoming_call_text_muted"
+        android:textSize="14sp" />
 
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="3" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
         android:gravity="center"
         android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/incomingCallDecline"
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="12dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:backgroundTint="@color/incoming_call_decline"
-            android:text="Decline"
-            android:textAllCaps="false"
-            android:textColor="@android:color/white" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-        <Button
-            android:id="@+id/incomingCallAccept"
+            <ImageButton
+                android:id="@+id/incomingCallDecline"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:background="@drawable/incoming_call_decline_bg"
+                android:contentDescription="Decline"
+                android:padding="20dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_call_decline" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Decline"
+                android:textColor="@android:color/white"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="12dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:backgroundTint="@color/incoming_call_accent"
-            android:text="Accept"
-            android:textAllCaps="false"
-            android:textColor="@android:color/white" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/incomingCallAccept"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:background="@drawable/incoming_call_accept_bg"
+                android:contentDescription="Accept"
+                android:padding="20dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_call_accept" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Accept"
+                android:textColor="@android:color/white"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
