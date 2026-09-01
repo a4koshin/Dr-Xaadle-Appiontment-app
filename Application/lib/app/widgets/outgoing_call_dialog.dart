@@ -7,7 +7,7 @@ import '../models/appointment_model.dart';
 import '../state/call_provider.dart';
 import '../state/call_status.dart';
 import '../../../router/app_router.dart';
-import '../screens/patient/widgets/doctor_avatar.dart';
+import 'call_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Modal shown while the doctor waits for the patient to answer.
@@ -90,52 +90,64 @@ class _OutgoingCallDialogState extends State<OutgoingCallDialog> {
           canPop: false,
           onPopInvokedWithResult: (didPop, result) {
             if (!didPop) {
-              callProvider.cancelOutgoingCall();
+              Navigator.of(context).pop();
             }
           },
-          child: AlertDialog(
-            backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DoctorAvatar(
-                  name: patientName,
-                  imageUrl: widget.appointment.patient?.avatarUrl,
-                  size: 64.sp,
-                  backgroundColor: AppColors.primary,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(gradient: CallUi.backgroundGradient),
+              child: Material(
+                color: Colors.transparent,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(24.w, 20.h, 24.w, 24.h),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          tooltip: 'Minimize',
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: IconButton.styleFrom(
+                            backgroundColor:
+                                AppColors.surface.withValues(alpha: 0.12),
+                            foregroundColor: AppColors.textOnSecondary,
+                          ),
+                          icon: Icon(Icons.keyboard_arrow_down_rounded, size: 26.sp),
+                        ),
+                      ),
+                      CallPeerHeader(
+                        name: patientName,
+                        avatarUrl: widget.appointment.patient?.avatarUrl,
+                        isVideo: true,
+                        subtitle: 'Calling…',
+                        avatarSize: 88.sp,
+                      ),
+                      SizedBox(height: 20.h),
+                      const CallingIndicator(),
+                      SizedBox(height: 24.h),
+                      TextButton(
+                        onPressed: () {
+                          callProvider.cancelOutgoingCall();
+                          Navigator.of(context).pop();
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                        ),
+                        child: Text(
+                          'Cancel call',
+                          style: AppTextStyles.label.copyWith(
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                SizedBox(height: 16.h),
-                SizedBox(
-                  width: 28.w,
-                  height: 28.h,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                ),
-                SizedBox(height: 16.h),
-                Text(
-                  'Calling $patientName',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.heading3,
-                ),
-                SizedBox(height: 8.h),
-                Text(
-                  'Waiting for the patient to join…',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodySmall,
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  callProvider.cancelOutgoingCall();
-                  Navigator.of(context).pop();
-                },
-                child: const Text('Cancel'),
               ),
-            ],
+            ),
           ),
         );
       },
