@@ -53,8 +53,8 @@ class DoctorQuickActions extends StatelessWidget {
             SizedBox(width: 8.w),
             Expanded(
               child: _ActionItem(
-                label: 'Earnings',
-                icon: AppIconly.wallet,
+                label: 'Reports',
+                icon: Icons.insights_outlined,
                 onTap: onEarnings,
               ),
             ),
