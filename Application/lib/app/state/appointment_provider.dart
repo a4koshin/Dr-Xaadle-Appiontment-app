@@ -12,6 +12,8 @@ class AppointmentProvider extends ChangeNotifier {
   final AppointmentService appointmentService;
 
   List<AppointmentModel> appointments = [];
+  List<AppointmentModel> pendingAppointments = [];
+  List<AppointmentModel> allAppointments = [];
   AppointmentModel? currentAppointment;
 
   String? bookingScheduledAt;
@@ -86,7 +88,7 @@ class AppointmentProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      appointments = await appointmentService.getPendingAppointments();
+      pendingAppointments = await appointmentService.getPendingAppointments();
       isLoading = false;
       notifyListeners();
       return true;
@@ -104,7 +106,7 @@ class AppointmentProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      appointments = await appointmentService.getAllAppointments();
+      allAppointments = await appointmentService.getAllAppointments();
       isLoading = false;
       notifyListeners();
       return true;
