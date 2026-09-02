@@ -27,6 +27,7 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
   bool _bootstrapped = false;
   bool _permissionsDenied = false;
   String? _localError;
+  bool _minimizing = false;
 
   @override
   void initState() {
@@ -36,11 +37,8 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
 
   @override
   void dispose() {
-    final provider = context.read<AudioCallProvider>();
-    final controller = context.read<WebrtcCallController>();
-    if (!controller.ending && provider.isInActiveCall) {
-      unawaited(controller.unbind(keepSession: true));
-    }
+    // Keep the WebRTC session alive when minimizing; never touch Provider here
+    // because the element may already be deactivated.
     super.dispose();
   }
 
@@ -78,6 +76,10 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
   }
 
   void _minimize() {
+    if (_minimizing) {
+      return;
+    }
+    _minimizing = true;
     context.read<AudioCallProvider>().setCallUiMinimized(true);
     Navigator.of(context).pop();
   }
@@ -101,8 +103,13 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
       backgroundColor: AppColors.secondary,
       body: Consumer2<AudioCallProvider, WebrtcCallController>(
         builder: (context, provider, controller, child) {
-          if (isAudioCallTerminal(provider.status) && !controller.ending) {
+          if (isAudioCallTerminal(provider.status) &&
+              !controller.ending &&
+              !_minimizing) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _minimizing) {
+                return;
+              }
               unawaited(_handleTerminal(provider, controller));
             });
           }
@@ -145,45 +152,50 @@ class _AudioCallScreenState extends State<AudioCallScreen> {
                       ),
                   ],
                   const Spacer(flex: 3),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      CallRoundControl(
-                        icon: provider.muted
-                            ? Icons.mic_off_rounded
-                            : Icons.mic_rounded,
-                        label: provider.muted ? 'Unmute' : 'Mute',
-                        active: provider.muted,
-                        onPressed: () async {
-                          final next = !provider.muted;
-                          await controller.session.setMuted(next);
-                          provider.setMuted(next);
-                        },
-                      ),
-                      CallRoundControl(
-                        icon: Icons.call_end_rounded,
-                        label: 'End',
-                        background: AppColors.error,
-                        onPressed: () async {
-                          await controller.endCall(provider);
-                          if (context.mounted) {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                      ),
-                      CallRoundControl(
-                        icon: provider.speakerOn
-                            ? Icons.volume_up_rounded
-                            : Icons.hearing_rounded,
-                        label: 'Speaker',
-                        active: provider.speakerOn,
-                        onPressed: () async {
-                          final next = !provider.speakerOn;
-                          await controller.session.setSpeaker(next);
-                          provider.setSpeaker(next);
-                        },
-                      ),
-                    ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CallRoundControl(
+                          icon: provider.muted
+                              ? Icons.mic_off_rounded
+                              : Icons.mic_rounded,
+                          label: provider.muted ? 'Unmute' : 'Mute',
+                          active: provider.muted,
+                          onPressed: () async {
+                            final next = !provider.muted;
+                            await controller.session.setMuted(next);
+                            provider.setMuted(next);
+                          },
+                        ),
+                        SizedBox(width: 20.w),
+                        CallRoundControl(
+                          icon: Icons.call_end_rounded,
+                          label: 'End',
+                          background: AppColors.error,
+                          onPressed: () async {
+                            await controller.endCall(provider);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                        ),
+                        SizedBox(width: 20.w),
+                        CallRoundControl(
+                          icon: provider.speakerOn
+                              ? Icons.volume_up_rounded
+                              : Icons.hearing_rounded,
+                          label: 'Speaker',
+                          active: provider.speakerOn,
+                          onPressed: () async {
+                            final next = !provider.speakerOn;
+                            await controller.session.setSpeaker(next);
+                            provider.setSpeaker(next);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                   SizedBox(height: 12.h),
                 ],
