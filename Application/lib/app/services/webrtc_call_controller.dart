@@ -42,10 +42,13 @@ class WebrtcCallController extends ChangeNotifier {
     required AudioCallProvider provider,
     required bool videoCall,
   }) async {
-    if (_provider == provider &&
-        boundCallId == provider.activeCall?.callId &&
-        session.isReady &&
-        video == videoCall) {
+    final callId = provider.activeCall?.callId;
+    final canReuseSession = callId != null &&
+        boundCallId == callId &&
+        session.isUsable &&
+        video == videoCall;
+
+    if (_provider == provider && canReuseSession) {
       if (_providerListener == null) {
         _providerListener = () => unawaited(pumpSignaling());
         provider.addListener(_providerListener!);
@@ -54,10 +57,15 @@ class WebrtcCallController extends ChangeNotifier {
       return;
     }
 
-    await unbind(keepSession: true);
+    await unbind(keepSession: false);
+    if (session.isReady) {
+      await disposeSession();
+      resetPumpState();
+    }
+
     _provider = provider;
     video = videoCall;
-    boundCallId = provider.activeCall?.callId;
+    boundCallId = callId;
     _providerListener = () => unawaited(pumpSignaling());
     provider.addListener(_providerListener!);
     notifyListeners();
@@ -95,8 +103,15 @@ class WebrtcCallController extends ChangeNotifier {
   }
 
   Future<void> startSession(AudioCallProvider provider) async {
-    if (_starting || session.isReady) {
+    if (_starting) {
       return;
+    }
+    if (session.isReady && session.isUsable) {
+      return;
+    }
+    if (session.isReady) {
+      await disposeSession();
+      resetPumpState();
     }
     _starting = true;
     try {
@@ -125,6 +140,9 @@ class WebrtcCallController extends ChangeNotifier {
               }
             : null,
         onConnectionState: (state) {
+          if (ending) {
+            return;
+          }
           if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
             _startTimer(provider);
             provider.notifyConnected();
@@ -136,7 +154,9 @@ class WebrtcCallController extends ChangeNotifier {
           } else if (state ==
               RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
             provider.notifyFailed(
-              video ? 'The video connection failed.' : 'The audio connection failed.',
+              video
+                  ? 'The video connection failed.'
+                  : 'The audio connection failed.',
             );
           }
         },
@@ -253,14 +273,13 @@ class WebrtcCallController extends ChangeNotifier {
     }
     ending = true;
     _ticker?.cancel();
-    await disposeSession();
+    await unbind(keepSession: false);
     if (provider.status == AudioCallStatus.calling) {
       provider.cancelOutgoing();
     } else if (!isAudioCallTerminal(provider.status)) {
       provider.hangUp();
     }
     provider.setCallUiMinimized(false);
-    await Future<void>.delayed(Duration.zero);
     provider.reset();
     ending = false;
     notifyListeners();
