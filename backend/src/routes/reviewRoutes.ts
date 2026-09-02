@@ -24,7 +24,7 @@ router.post(
 router.post(
   "/:reviewId/report",
   authMiddleware,
-  doctorOnly("PATIENT"),
+  doctorOnly("PATIENT", "DOCTOR"),
   validate(ReportReviewSchema),
   reviewController.report,
 );
