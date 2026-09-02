@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
-import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/user_role.dart';
 import '../../state/appointment_provider.dart';
@@ -164,12 +163,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           SizedBox(height: 12.h),
                         ],
                       ],
-                      SizedBox(height: 4.h),
-                      _PrivacyBanner(
-                        contactName: role == UserRole.doctor
-                            ? 'your patients'
-                            : doctorName,
-                      ),
                     ],
                   );
                 },
@@ -300,55 +293,6 @@ class _ConversationTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PrivacyBanner extends StatelessWidget {
-  const _PrivacyBanner({required this.contactName});
-
-  final String contactName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14.r),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(AppIconly.shield, color: AppColors.primaryDark, size: 20.sp),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.primaryDark,
-                  height: 1.45,
-                  fontSize: 13.sp,
-                ),
-                children: [
-                  TextSpan(
-                    text:
-                        'Messages with $contactName are private. For emergencies, call ',
-                  ),
-                  TextSpan(
-                    text: '999',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primary,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-                  const TextSpan(text: '.'),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
