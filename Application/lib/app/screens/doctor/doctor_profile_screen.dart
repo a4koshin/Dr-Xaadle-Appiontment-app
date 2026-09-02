@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_fonts.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
-import '../../services/upload_service.dart';
 import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
-import '../../widgets/app_button.dart';
+import '../../state/review_provider.dart';
 import '../../widgets/app_error_box.dart';
-import '../../widgets/app_text_field.dart';
 import '../../widgets/logout_button.dart';
 import '../../widgets/delete_account_helper.dart';
 import '../patient/patient_formatters.dart';
@@ -29,12 +26,6 @@ class DoctorProfileScreen extends StatefulWidget {
 }
 
 class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
-  final _bioController = TextEditingController();
-  final _specializationController = TextEditingController();
-  final _feeController = TextEditingController();
-  String? _avatarUrl;
-  bool _isUploadingAvatar = false;
-
   @override
   void initState() {
     super.initState();
@@ -43,171 +34,15 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     });
   }
 
-  @override
-  void dispose() {
-    _bioController.dispose();
-    _specializationController.dispose();
-    _feeController.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadProfile() async {
-    final doctorProvider = context.read<DoctorProvider>();
-    await doctorProvider.loadProfile();
-    if (!mounted) {
-      return;
-    }
-
-    final profile = doctorProvider.doctorUser?.doctorProfile;
-    if (profile == null) {
-      return;
-    }
-
-    _bioController.text = profile.bio ?? '';
-    _specializationController.text = profile.specialization;
-    _feeController.text = profile.consultationFee.toStringAsFixed(0);
-    setState(() {
-      _avatarUrl = doctorProvider.doctorUser?.displayAvatarUrl ??
-          profile.avatarUrl;
-    });
+    await Future.wait([
+      context.read<DoctorProvider>().loadProfile(),
+      context.read<ReviewProvider>().loadReportedReviews(),
+    ]);
   }
 
-  Future<void> _pickAvatar() async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1024,
-      imageQuality: 85,
-    );
-
-    if (image == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      _isUploadingAvatar = true;
-    });
-
-    try {
-      final uploadService = context.read<UploadService>();
-      final url = await uploadService.uploadAvatar(image.path);
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _avatarUrl = url;
-        _isUploadingAvatar = false;
-      });
-      await context.read<DoctorProvider>().updateProfile({'avatarUrl': url});
-      if (mounted) {
-        await context.read<AuthProvider>().refreshCurrentUser();
-      }
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isUploadingAvatar = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Avatar upload failed: $error')),
-      );
-    }
-  }
-
-  Future<void> _saveProfile() async {
-    final fee = double.tryParse(_feeController.text.trim());
-    if (fee == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid consultation fee.')),
-      );
-      return;
-    }
-
-    final body = <String, dynamic>{
-      'bio': _bioController.text.trim(),
-      'specialization': _specializationController.text.trim(),
-      'consultationFee': fee,
-    };
-
-    if (_avatarUrl != null && _avatarUrl!.isNotEmpty) {
-      body['avatarUrl'] = _avatarUrl;
-    }
-
-    final success = await context.read<DoctorProvider>().updateProfile(body);
-    if (success && mounted) {
-      await context.read<AuthProvider>().refreshCurrentUser();
-    }
-    if (success && mounted) {
-      Navigator.of(context).maybePop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile saved.')),
-      );
-    }
-  }
-
-  void _openEditSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20.w,
-            24.h,
-            20.w,
-            MediaQuery.viewInsetsOf(sheetContext).bottom + 24.h,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Edit profile',
-                style: AppTextStyles.heading3.copyWith(
-                  color: AppColors.secondary,
-                  fontWeight: AppFonts.light,
-                ),
-              ),
-              SizedBox(height: 20.h),
-              AppTextField(
-                controller: _specializationController,
-                label: 'Specialization',
-                hint: 'e.g. Internal Medicine',
-              ),
-              SizedBox(height: 16.h),
-              AppTextField(
-                controller: _feeController,
-                label: 'Consultation fee',
-                hint: 'e.g. 25',
-                keyboardType: TextInputType.number,
-              ),
-              SizedBox(height: 16.h),
-              AppTextField(
-                controller: _bioController,
-                label: 'Bio',
-                hint: 'Tell patients about yourself',
-                maxLines: 4,
-              ),
-              SizedBox(height: 24.h),
-              Consumer<DoctorProvider>(
-                builder: (context, doctorProvider, child) {
-                  return AppButton(
-                    label: 'Save profile',
-                    isLoading: doctorProvider.isLoading,
-                    onPressed: doctorProvider.isLoading ? null : _saveProfile,
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  void _openEditProfile() {
+    AppRouter.goDoctorEditProfile(context);
   }
 
   Future<void> _logout(BuildContext context) async {
@@ -233,6 +68,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     return parts.isEmpty ? '—' : parts.join(' • ');
   }
 
+  String _ratingLabel(double? rating) {
+    if (rating == null || rating <= 0) {
+      return '—';
+    }
+    return rating.toStringAsFixed(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
@@ -241,11 +83,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
 
     return ColoredBox(
       color: AppColors.background,
-      child: Consumer<DoctorProvider>(
-        builder: (context, doctorProvider, child) {
+      child: Consumer2<DoctorProvider, ReviewProvider>(
+        builder: (context, doctorProvider, reviewProvider, child) {
           final user = doctorProvider.doctorUser;
           final profile = user?.doctorProfile;
-          final isAccepting = profile?.isAcceptingConsultations ?? true;
+          final reportedCount = reviewProvider.reportedReviews.length;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -290,12 +132,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                         patientDisplayId: user != null
                             ? formatPatientDisplayId(user.id)
                             : '—',
-                        avatarUrl: _avatarUrl,
+                        avatarUrl: user?.displayAvatarUrl ?? profile?.avatarUrl,
                         avatarSeed: user?.id,
-                        isUploadingAvatar: _isUploadingAvatar,
-                        onAvatarTap:
-                            _isUploadingAvatar ? null : _pickAvatar,
-                        onEditTap: _openEditSheet,
+                        onEditTap: _openEditProfile,
                         stats: [
                           ProfileSummaryStat(
                             value: profile != null
@@ -304,83 +143,107 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                             label: 'Fee',
                           ),
                           ProfileSummaryStat(
-                            value: profile?.specialization ?? '—',
-                            label: 'Specialty',
+                            value: _ratingLabel(profile?.rating),
+                            label: 'Rating',
                           ),
                           ProfileSummaryStat(
-                            value: isAccepting ? 'Online' : 'Offline',
-                            label: 'Status',
+                            value: '$reportedCount',
+                            label: 'Reports',
+                          ),
+                        ],
+                      ),
+                      const _SectionHeader(label: 'ACCOUNT'),
+                      PatientProfileMenuCard(
+                        children: [
+                          _ProfileMenuRow(
+                            icon: AppIconly.person,
+                            title: 'Edit profile',
+                            subtitle: 'Photo, name, contact & practice details',
+                            onTap: _openEditProfile,
+                            showDivider: false,
                           ),
                         ],
                       ),
                       const _SectionHeader(label: 'PRACTICE'),
-                      _AcceptingStatusRow(
-                        isAccepting: isAccepting,
-                        isSaving: doctorProvider.isLoading,
-                        onChanged: (value) async {
-                          await context
-                              .read<DoctorProvider>()
-                              .toggleAcceptingStatus(value);
-                        },
+                      PatientProfileMenuCard(
+                        children: [
+                          _ProfileMenuRow(
+                            icon: AppIconly.calendar,
+                            title: 'Schedule',
+                            subtitle: 'Availability and time slots',
+                            onTap: () =>
+                                AppRouter.goDoctorAvailability(context),
+                          ),
+                          _ProfileMenuRow(
+                            icon: Icons.insights_outlined,
+                            title: 'Reports',
+                            subtitle: 'Patients, visits and revenue',
+                            onTap: () => AppRouter.goDoctorReports(context),
+                          ),
+                          _ProfileMenuRow(
+                            icon: Icons.flag_outlined,
+                            title: 'Reported reviews',
+                            subtitle: reportedCount == 0
+                                ? 'Flagged patient feedback'
+                                : '$reportedCount flagged review${reportedCount == 1 ? '' : 's'}',
+                            onTap: () =>
+                                AppRouter.goDoctorReportedReviews(context),
+                            showDivider: false,
+                          ),
+                        ],
                       ),
-                      _ProfileMenuRow(
-                        icon: AppIconly.calendar,
-                        title: 'Schedule manager',
-                        subtitle: 'Availability & time slots',
-                        onTap: () => AppRouter.goDoctorAvailability(context),
+                      const _SectionHeader(label: 'PREFERENCES'),
+                      PatientProfileMenuCard(
+                        children: [
+                          _ProfileMenuRow(
+                            icon: AppIconly.notification,
+                            title: 'Notifications',
+                            subtitle: 'Appointments and updates',
+                            onTap: () => AppRouter.goNotifications(context),
+                          ),
+                          _ProfileMenuRow(
+                            icon: Icons.language_rounded,
+                            title: l10n.languageMenuTitle,
+                            subtitle: l10n.languageMenuSubtitle,
+                            onTap: () =>
+                                AppRouter.goLanguageSettings(context),
+                            showDivider: false,
+                          ),
+                        ],
                       ),
-                      _ProfileMenuRow(
-                        icon: AppIconly.category,
-                        title: 'Services manager',
-                        subtitle: 'Consultation types & pricing',
-                        onTap: () => AppRouter.goDoctorServices(context),
+                      const _SectionHeader(label: 'SECURITY'),
+                      PatientProfileMenuCard(
+                        children: [
+                          _ProfileMenuRow(
+                            icon: AppIconly.shield,
+                            title: 'Privacy & security',
+                            subtitle: 'Password and data',
+                            onTap: () =>
+                                AppRouter.goPrivacySecurity(context),
+                          ),
+                          _ProfileMenuRow(
+                            icon: Icons.delete_outline_rounded,
+                            title: 'Delete account',
+                            subtitle: 'Permanently remove your data',
+                            destructive: true,
+                            showChevron: false,
+                            onTap: () => DeleteAccountHelper.run(context),
+                            showDivider: false,
+                          ),
+                        ],
                       ),
-                      _ProfileMenuRow(
-                        icon: AppIconly.danger,
-                        title: 'Reported reviews',
-                        subtitle: 'Flagged patient feedback',
-                        onTap: () =>
-                            AppRouter.goDoctorReportedReviews(context),
-                      ),
-                      const _SectionHeader(label: 'SETTINGS'),
-                      _ProfileMenuRow(
-                        icon: AppIconly.person,
-                        title: 'Edit profile',
-                        subtitle: 'Specialization, fee & bio',
-                        onTap: _openEditSheet,
-                      ),
-                      _ProfileMenuRow(
-                        icon: AppIconly.notification,
-                        title: 'Notifications',
-                        subtitle: 'Appointments & updates',
-                        onTap: () => AppRouter.goNotifications(context),
-                      ),
-                      _ProfileMenuRow(
-                        icon: Icons.language_rounded,
-                        title: l10n.languageMenuTitle,
-                        subtitle: l10n.languageMenuSubtitle,
-                        onTap: () => AppRouter.goLanguageSettings(context),
-                      ),
-                      _ProfileMenuRow(
-                        icon: AppIconly.shield,
-                        title: 'Privacy & security',
-                        subtitle: 'Password & data',
-                        onTap: () => AppRouter.goPrivacySecurity(context),
-                      ),
-                      _ProfileMenuRow(
-                        icon: Icons.delete_outline_rounded,
-                        title: 'Delete account',
-                        subtitle: 'Permanently remove your data',
-                        destructive: true,
-                        onTap: () => DeleteAccountHelper.run(context),
-                      ),
-                      Consumer<AuthProvider>(
-                        builder: (context, authProvider, child) {
-                          return LogoutButton(
-                            isLoading: authProvider.isLoading,
-                            onLogout: () => _logout(context),
-                          );
-                        },
+                      SizedBox(height: 16.h),
+                      PatientProfileMenuCard(
+                        children: [
+                          Consumer<AuthProvider>(
+                            builder: (context, authProvider, child) {
+                              return LogoutButton(
+                                isLoading: authProvider.isLoading,
+                                onLogout: () => _logout(context),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -402,7 +265,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(top: 28.h, bottom: 8.h),
+      padding: EdgeInsets.only(top: 24.h, bottom: 8.h),
       child: Text(
         label,
         style: AppTextStyles.overline.copyWith(
@@ -416,72 +279,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _AcceptingStatusRow extends StatelessWidget {
-  const _AcceptingStatusRow({
-    required this.isAccepting,
-    required this.isSaving,
-    required this.onChanged,
-  });
-
-  final bool isAccepting;
-  final bool isSaving;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      child: Row(
-        children: [
-          Container(
-            width: 40.w,
-            height: 40.w,
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(
-              Icons.power_settings_new_rounded,
-              color: isAccepting ? AppColors.primary : AppColors.textMuted,
-              size: 20.sp,
-            ),
-          ),
-          SizedBox(width: 14.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isAccepting ? "You're online" : "You're offline",
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.secondary,
-                    fontSize: 15.sp,
-                    fontWeight: AppFonts.light,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  isAccepting
-                      ? 'Accepting consultations'
-                      : 'Not accepting new consultations',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textMuted,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: isAccepting,
-            onChanged: isSaving ? null : onChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ProfileMenuRow extends StatelessWidget {
   const _ProfileMenuRow({
     required this.icon,
@@ -489,6 +286,8 @@ class _ProfileMenuRow extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.destructive = false,
+    this.showDivider = true,
+    this.showChevron = true,
   });
 
   final IconData icon;
@@ -496,6 +295,8 @@ class _ProfileMenuRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final bool destructive;
+  final bool showDivider;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
@@ -503,8 +304,8 @@ class _ProfileMenuRow extends StatelessWidget {
       icon: icon,
       title: title,
       subtitle: subtitle,
-      showDivider: false,
-      showChevron: !destructive,
+      showDivider: showDivider,
+      showChevron: showChevron && !destructive,
       iconBackgroundColor:
           destructive ? AppColors.errorLight : AppColors.primaryLight,
       iconColor: destructive ? AppColors.error : AppColors.primary,
