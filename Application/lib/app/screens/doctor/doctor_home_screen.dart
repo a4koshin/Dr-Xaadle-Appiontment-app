@@ -39,6 +39,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
 
   /// Set on resume so [BannerExpiryScheduler.ensure] recomputes delay vs now.
   bool _forceBannerRearm = false;
+  String? _bannerAppointmentId;
 
   @override
   void initState() {
@@ -116,58 +117,76 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
     return null;
   }
 
+  void _scheduleBannerExpiry(AppointmentModel? next) {
+    final nextId = next?.id;
+    if (!_forceBannerRearm && _bannerAppointmentId == nextId) {
+      return;
+    }
+    _bannerAppointmentId = nextId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _armBannerExpiry(next);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surfaceVariant,
-      body: Consumer4<DoctorHomeProvider, DoctorProvider, AppointmentProvider,
+      body: Consumer3<DoctorHomeProvider, AppointmentProvider,
           RenewalProvider>(
         builder: (
           context,
           homeProvider,
-          doctorProvider,
           appointmentProvider,
           renewalProvider,
           child,
         ) {
-          if (homeProvider.isLoading && homeProvider.todayAppointments.isEmpty) {
-            return const AppLoadingSpinner(message: 'Loading dashboard...');
-          }
+          return Selector<DoctorProvider, ({String name, String? avatarUrl})>(
+            selector: (_, doctorProvider) {
+              final user = doctorProvider.doctorUser;
+              final name = user?.fullName.trim().isNotEmpty == true
+                  ? user!.fullName.trim()
+                  : 'Dr. Xaadle';
+              return (name: name, avatarUrl: user?.displayAvatarUrl);
+            },
+            builder: (context, doctorInfo, child) {
+              if (homeProvider.isLoading && homeProvider.todayAppointments.isEmpty) {
+                return const AppLoadingSpinner(message: 'Loading dashboard...');
+              }
 
-          final doctorUser = doctorProvider.doctorUser;
-          final doctorName = doctorUser?.fullName.trim().isNotEmpty == true
-              ? doctorUser!.fullName.trim()
-              : 'Dr. Xaadle';
-          final avatarUrl = doctorUser?.displayAvatarUrl;
-          final stats = homeProvider.stats;
+              final stats = homeProvider.stats;
 
-          final upcoming = mergeAppointmentsForDoctorDashboard(
-            fromHomeList: homeProvider.todayAppointments,
-            fromProvider: appointmentProvider.appointments,
-          );
-          final nextAppointment =
-              upcoming.isNotEmpty ? upcoming.first : null;
-          final laterAppointments = upcoming.length > 1
-              ? upcoming.sublist(1)
-              : const <AppointmentModel>[];
-          _armBannerExpiry(nextAppointment);
+              final upcoming = mergeAppointmentsForDoctorDashboard(
+                fromHomeList: homeProvider.todayAppointments,
+                fromProvider: appointmentProvider.pendingAppointments,
+              );
+              final nextAppointment =
+                  upcoming.isNotEmpty ? upcoming.first : null;
+              final laterAppointments = upcoming.length > 1
+                  ? upcoming.sublist(1)
+                  : const <AppointmentModel>[];
+              _scheduleBannerExpiry(nextAppointment);
 
-          final pendingCount = stats.pendingCount;
-          final renewalCount = renewalProvider.pendingRequests.length;
-          final showInbox = pendingCount > 0 || renewalCount > 0;
-          final firstPending = _firstPending(appointmentProvider.appointments) ??
-              _firstPending(homeProvider.todayAppointments);
+              final pendingCount = stats.pendingCount;
+              final renewalCount = renewalProvider.pendingRequests.length;
+              final showInbox = pendingCount > 0 || renewalCount > 0;
+              final firstPending =
+                  _firstPending(appointmentProvider.pendingAppointments) ??
+                      _firstPending(homeProvider.todayAppointments);
 
-          return SafeArea(
-            bottom: false,
-            child: RefreshIndicator(
-              onRefresh: _loadData,
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
-                children: [
-                  DoctorHomeHeader(
-                    doctorName: doctorName,
-                    avatarUrl: avatarUrl,
+              return SafeArea(
+                bottom: false,
+                child: RefreshIndicator(
+                  onRefresh: _loadData,
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
+                    children: [
+                      DoctorHomeHeader(
+                        doctorName: doctorInfo.name,
+                        avatarUrl: doctorInfo.avatarUrl,
                     hasUnreadNotifications:
                         context.watch<NotificationProvider>().unreadCount > 0,
                     onAvatarTap: () => DoctorShellTabs.goTo(context, 3),
@@ -219,14 +238,14 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                     completed: '${stats.completedToday}',
                     earned: '\$${stats.dailyEarnings.toStringAsFixed(0)}',
                     patients: '${stats.totalPatients}',
-                    onEarnedTap: () => AppRouter.goDoctorEarnings(context),
+                    onEarnedTap: () => AppRouter.goDoctorReports(context),
                     onPatientsTap: () => DoctorShellTabs.goTo(context, 1),
                   ),
                   SizedBox(height: 24.h),
                   DoctorQuickActions(
                     onSchedule: () => AppRouter.goDoctorAvailability(context),
                     onPatients: () => DoctorShellTabs.goTo(context, 1),
-                    onEarnings: () => AppRouter.goDoctorEarnings(context),
+                    onEarnings: () => AppRouter.goDoctorReports(context),
                     onMessages: () => DoctorShellTabs.goTo(context, 2),
                   ),
                   if (showInbox) ...[
@@ -308,6 +327,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                 ],
               ),
             ),
+          );
+            },
           );
         },
       ),
