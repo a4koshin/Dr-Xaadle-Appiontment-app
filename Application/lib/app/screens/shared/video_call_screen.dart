@@ -30,6 +30,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   bool _bootstrapped = false;
   bool _permissionsDenied = false;
   String? _localError;
+  bool _minimizing = false;
 
   @override
   void initState() {
@@ -41,11 +42,6 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    final provider = context.read<AudioCallProvider>();
-    final controller = context.read<WebrtcCallController>();
-    if (!controller.ending && provider.isInActiveCall) {
-      unawaited(controller.unbind(keepSession: true));
-    }
     super.dispose();
   }
 
@@ -101,6 +97,10 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   }
 
   void _minimize() {
+    if (_minimizing) {
+      return;
+    }
+    _minimizing = true;
     context.read<AudioCallProvider>().setCallUiMinimized(true);
     Navigator.of(context).pop();
   }
@@ -124,8 +124,13 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       backgroundColor: Colors.black,
       body: Consumer2<AudioCallProvider, WebrtcCallController>(
         builder: (context, provider, controller, child) {
-          if (isAudioCallTerminal(provider.status) && !controller.ending) {
+          if (isAudioCallTerminal(provider.status) &&
+              !controller.ending &&
+              !_minimizing) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _minimizing) {
+                return;
+              }
               unawaited(_handleTerminal(provider, controller));
             });
           }
@@ -179,7 +184,11 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                       children: [
                         Row(
                           children: [
-                            CallMinimizeButton(onPressed: _minimize),
+                            SizedBox(
+                              width: 48.w,
+                              height: 48.w,
+                              child: CallMinimizeButton(onPressed: _minimize),
+                            ),
                             Expanded(
                               child: Column(
                                 children: [
@@ -193,6 +202,8 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                                   ),
                                   Text(
                                     subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.caption.copyWith(
                                       color: AppColors.heroMuted,
                                     ),
@@ -200,7 +211,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 48),
+                            SizedBox(width: 48.w, height: 48.w),
                           ],
                         ),
                         if (isOutgoingRing) ...[
@@ -244,76 +255,83 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                             ),
                           ),
                         SizedBox(height: 20.h),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            CallRoundControl(
-                              icon: provider.muted
-                                  ? Icons.mic_off_rounded
-                                  : Icons.mic_rounded,
-                              label: 'Mute',
-                              active: provider.muted,
-                              size: 52.w,
-                              onPressed: () async {
-                                final next = !provider.muted;
-                                await controller.session.setMuted(next);
-                                provider.setMuted(next);
-                              },
-                            ),
-                            CallRoundControl(
-                              icon: provider.cameraEnabled
-                                  ? Icons.videocam_rounded
-                                  : Icons.videocam_off_rounded,
-                              label: 'Camera',
-                              active: !provider.cameraEnabled,
-                              size: 52.w,
-                              onPressed: () async {
-                                final next = !provider.cameraEnabled;
-                                await controller.session.setCameraEnabled(next);
-                                provider.setCameraEnabled(next);
-                                setState(() {});
-                              },
-                            ),
-                            CallRoundControl(
-                              icon: Icons.call_end_rounded,
-                              label: 'End',
-                              background: AppColors.error,
-                              size: 52.w,
-                              onPressed: () async {
-                                await controller.endCall(provider);
-                                if (context.mounted) {
-                                  Navigator.of(context).pop();
-                                }
-                              },
-                            ),
-                            CallRoundControl(
-                              icon: Icons.cameraswitch_rounded,
-                              label: 'Flip',
-                              size: 52.w,
-                              onPressed: () async {
-                                await controller.session.switchCamera();
-                                if (mounted) {
-                                  setState(() {
-                                    controller.frontCamera =
-                                        !controller.frontCamera;
-                                  });
-                                }
-                              },
-                            ),
-                            CallRoundControl(
-                              icon: provider.speakerOn
-                                  ? Icons.volume_up_rounded
-                                  : Icons.hearing_rounded,
-                              label: 'Speaker',
-                              active: provider.speakerOn,
-                              size: 52.w,
-                              onPressed: () async {
-                                final next = !provider.speakerOn;
-                                await controller.session.setSpeaker(next);
-                                provider.setSpeaker(next);
-                              },
-                            ),
-                          ],
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CallRoundControl(
+                                icon: provider.muted
+                                    ? Icons.mic_off_rounded
+                                    : Icons.mic_rounded,
+                                label: 'Mute',
+                                active: provider.muted,
+                                size: 52.w,
+                                onPressed: () async {
+                                  final next = !provider.muted;
+                                  await controller.session.setMuted(next);
+                                  provider.setMuted(next);
+                                },
+                              ),
+                              SizedBox(width: 12.w),
+                              CallRoundControl(
+                                icon: provider.cameraEnabled
+                                    ? Icons.videocam_rounded
+                                    : Icons.videocam_off_rounded,
+                                label: 'Camera',
+                                active: !provider.cameraEnabled,
+                                size: 52.w,
+                                onPressed: () async {
+                                  final next = !provider.cameraEnabled;
+                                  await controller.session.setCameraEnabled(next);
+                                  provider.setCameraEnabled(next);
+                                  setState(() {});
+                                },
+                              ),
+                              SizedBox(width: 12.w),
+                              CallRoundControl(
+                                icon: Icons.call_end_rounded,
+                                label: 'End',
+                                background: AppColors.error,
+                                size: 52.w,
+                                onPressed: () async {
+                                  await controller.endCall(provider);
+                                  if (context.mounted) {
+                                    Navigator.of(context).pop();
+                                  }
+                                },
+                              ),
+                              SizedBox(width: 12.w),
+                              CallRoundControl(
+                                icon: Icons.cameraswitch_rounded,
+                                label: 'Flip',
+                                size: 52.w,
+                                onPressed: () async {
+                                  await controller.session.switchCamera();
+                                  if (mounted) {
+                                    setState(() {
+                                      controller.frontCamera =
+                                          !controller.frontCamera;
+                                    });
+                                  }
+                                },
+                              ),
+                              SizedBox(width: 12.w),
+                              CallRoundControl(
+                                icon: provider.speakerOn
+                                    ? Icons.volume_up_rounded
+                                    : Icons.hearing_rounded,
+                                label: 'Speaker',
+                                active: provider.speakerOn,
+                                size: 52.w,
+                                onPressed: () async {
+                                  final next = !provider.speakerOn;
+                                  await controller.session.setSpeaker(next);
+                                  provider.setSpeaker(next);
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
