@@ -9,14 +9,15 @@ import '../app/screens/auth/phone_otp_verification_screen.dart';
 import '../app/screens/auth/register_screen.dart';
 import '../app/screens/auth/reset_password_screen.dart';
 import '../app/screens/auth/splash_screen.dart';
+import '../app/screens/doctor/doctor_edit_profile_screen.dart';
 import '../app/screens/doctor/doctor_earnings_screen.dart';
+import '../app/screens/doctor/doctor_reports_screen.dart';
 import '../app/screens/doctor/doctor_reported_reviews_screen.dart';
 import '../app/screens/doctor/doctor_shell.dart';
 import '../app/screens/doctor/patient_detail_screen.dart';
 import '../app/screens/doctor/prescription_receipt_screen.dart';
 import '../app/screens/doctor/renewal_requests_screen.dart';
 import '../app/screens/doctor/schedule_manager_screen.dart';
-import '../app/screens/doctor/services_manager_screen.dart';
 import '../app/screens/doctor/write_prescription_screen.dart';
 import '../app/screens/patient/appointment_status_screen.dart';
 import '../app/screens/patient/appointments_list_screen.dart';
@@ -66,9 +67,9 @@ abstract final class AppRoutes {
   static const doctorSlots = '/doctor/slots';
   static const chooseVisitType = '/appointments/choose-visit-type';
   static const doctorAvailability = '/doctor/availability';
-  static const doctorServices = '/doctor/services';
   static const doctorRenewals = '/doctor/renewals';
   static const doctorEarnings = '/doctor/earnings';
+  static const doctorReports = '/doctor/reports';
   static const doctorReportedReviews = '/doctor/reported-reviews';
 
   static const appointmentsMy = '/appointments/my';
@@ -82,6 +83,7 @@ abstract final class AppRoutes {
   static const notifications = '/notifications';
   static const notificationPreferences = '/notifications/preferences';
   static const personalInformation = '/profile/personal-information';
+  static const doctorEditProfile = '/profile/doctor-edit-profile';
   static const medicalProfile = '/profile/medical-profile';
   static const paymentMethods = '/profile/payment-methods';
   static const paymentHistory = '/profile/payment-history';
@@ -126,9 +128,9 @@ abstract final class AppRouter {
     AppRoutes.chooseVisitType: (_) => const ChooseVisitTypeScreen(),
     AppRoutes.doctorSlots: (_) => const AvailabilityPickerScreen(),
     AppRoutes.doctorAvailability: (_) => const ScheduleManagerScreen(),
-    AppRoutes.doctorServices: (_) => const ServicesManagerScreen(),
     AppRoutes.doctorRenewals: (_) => const RenewalRequestsScreen(),
     AppRoutes.doctorEarnings: (_) => const DoctorEarningsScreen(),
+    AppRoutes.doctorReports: (_) => const DoctorReportsScreen(),
     AppRoutes.doctorReportedReviews: (_) => const DoctorReportedReviewsScreen(),
     AppRoutes.appointmentsMy: (_) => const AppointmentsListScreen(),
     AppRoutes.appointmentsBook: (_) => const TriageFormScreen(),
@@ -137,6 +139,7 @@ abstract final class AppRouter {
     AppRoutes.notificationPreferences: (_) =>
         const NotificationPreferencesScreen(),
     AppRoutes.personalInformation: (_) => const PersonalInformationScreen(),
+    AppRoutes.doctorEditProfile: (_) => const DoctorEditProfileScreen(),
     AppRoutes.medicalProfile: (_) => const MedicalProfileScreen(),
     AppRoutes.paymentMethods: (_) => const PaymentMethodsScreen(),
     AppRoutes.paymentHistory: (_) => const PaymentHistoryScreen(),
@@ -390,16 +393,16 @@ abstract final class AppRouter {
     Navigator.of(context).pushNamed(AppRoutes.doctorAvailability);
   }
 
-  static void goDoctorServices(BuildContext context) {
-    Navigator.of(context).pushNamed(AppRoutes.doctorServices);
-  }
-
   static void goDoctorRenewals(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.doctorRenewals);
   }
 
   static void goDoctorEarnings(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.doctorEarnings);
+  }
+
+  static void goDoctorReports(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorReports);
   }
 
   static void goDoctorReportedReviews(BuildContext context) {
@@ -556,6 +559,10 @@ abstract final class AppRouter {
 
   static void goPersonalInformation(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.personalInformation);
+  }
+
+  static void goDoctorEditProfile(BuildContext context) {
+    Navigator.of(context).pushNamed(AppRoutes.doctorEditProfile);
   }
 
   static void goMedicalProfile(BuildContext context) {
