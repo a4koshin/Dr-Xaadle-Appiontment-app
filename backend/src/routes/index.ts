@@ -1,6 +1,7 @@
 import { Router } from "express";
 import authRoutes from "./userRoutes";
 import doctorRoutes from "./doctorRoutes";
+import doctorReportRoutes from "./doctorReportRoutes";
 import appointmentRoutes from "./appointmentRoutes";
 import paymentRoutes from "./paymentRoutes";
 import prescriptionRoutes from "./prescriptionRoutes";
@@ -20,6 +21,7 @@ const router = Router();
 
 router.use("/auth", authRoutes);
 router.use("/doctor", doctorRoutes);
+router.use("/doctors", doctorReportRoutes);
 router.use("/appointments", appointmentRoutes);
 router.use("/payments", paymentRoutes);
 router.use("/prescriptions", prescriptionRoutes);
