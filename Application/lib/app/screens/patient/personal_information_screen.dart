@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_fonts.dart';
 import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../services/upload_service.dart';
@@ -15,7 +16,10 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../widgets/app_text_field.dart';
 import 'patient_formatters.dart';
 import 'widgets/doctor_avatar.dart';
+import 'widgets/patient_profile_menu_tile.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+const _genderOptions = ['Male', 'Female', 'Other'];
 
 class PersonalInformationScreen extends StatefulWidget {
   const PersonalInformationScreen({super.key});
@@ -33,8 +37,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   final _emailController = TextEditingController();
 
   String? _avatarUrl;
+  String? _gender;
+  String? _patientDisplayId;
   bool _isUploadingAvatar = false;
-
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -77,6 +82,8 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     _phoneController.text = phoneLocalPart(user.phone);
     _emailController.text = user.email ?? '';
     _avatarUrl = user.displayAvatarUrl;
+    _patientDisplayId = formatPatientDisplayId(user.id);
+    _gender = healthProvider.healthProfile?.gender;
 
     final age = healthProvider.healthProfile?.age;
     if (age != null) {
@@ -111,7 +118,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
 
       final authProvider = context.read<AuthProvider>();
       final user = authProvider.currentUser;
-      // Persist immediately so the photo shows app-wide without waiting on Save.
       if (user != null) {
         await authProvider.updateProfile(
           fullName: _fullNameController.text.trim().isNotEmpty
@@ -193,7 +199,10 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
       }
     }
 
-    final healthSuccess = await healthProvider.savePersonalDetails(age: age);
+    final healthSuccess = await healthProvider.savePersonalDetails(
+      age: age,
+      gender: _gender,
+    );
 
     if (!mounted) {
       return;
@@ -221,7 +230,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     final isLoading = authProvider.isLoading && authProvider.currentUser == null;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceVariant,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -237,170 +246,186 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Center(
-                              child: GestureDetector(
-                                onTap: _isUploadingAvatar ? null : _pickAvatar,
-                                child: Stack(
-                                  children: [
-                                    DoctorAvatar(
-                                      name: authProvider.currentUser?.fullName ??
-                                          'You',
-                                      imageUrl: _avatarUrl,
-                                      size: 96.sp,
-                                      backgroundColor: AppColors.primary,
-                                    ),
-                                    Positioned(
-                                      bottom: 0,
-                                      right: 0,
-                                      child: CircleAvatar(
-                                        radius: 16,
-                                        backgroundColor: AppColors.primary,
-                                        child: _isUploadingAvatar
-                                            ? SizedBox(
-                                                width: 14.w,
-                                                height: 14.h,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  color:
-                                                      AppColors.textOnPrimary,
-                                                ),
-                                              )
-                                            : Icon(
-                                                Icons.camera_alt_rounded,
-                                                size: 16.sp,
-                                                color: AppColors.textOnPrimary,
-                                              ),
-                                      ),
-                                    ),
-                                  ],
+                            _AvatarCard(
+                              name: authProvider.currentUser?.fullName ?? 'You',
+                              avatarUrl: _avatarUrl,
+                              patientDisplayId: _patientDisplayId,
+                              isUploading: _isUploadingAvatar,
+                              onTap: _isUploadingAvatar ? null : _pickAvatar,
+                            ),
+                            const _SectionLabel(label: 'BASIC INFORMATION'),
+                            PatientProfileMenuCard(
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16.w,
+                                    16.h,
+                                    16.w,
+                                    0.h,
+                                  ),
+                                  child: AppTextField(
+                                    controller: _fullNameController,
+                                    label: 'Full name',
+                                    hint: 'Your full name',
+                                    textInputAction: TextInputAction.next,
+                                    validator: (value) {
+                                      final name = value?.trim() ?? '';
+                                      if (name.length < 2) {
+                                        return 'Name must be at least 2 characters';
+                                      }
+                                      return null;
+                                    },
+                                  ),
                                 ),
-                              ),
-                            ),
-                            SizedBox(height: 8.h),
-                            Center(
-                              child: Text(
-                                'Tap to change photo',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.textMuted,
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16.w,
+                                    16.h,
+                                    16.w,
+                                    0.h,
+                                  ),
+                                  child: AppTextField(
+                                    controller: _ageController,
+                                    label: 'Age',
+                                    hint: 'e.g. 28',
+                                    keyboardType: TextInputType.number,
+                                    textInputAction: TextInputAction.next,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                      LengthLimitingTextInputFormatter(3),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            Text(
-                              'Update your name, age, and contact details.',
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            AppTextField(
-                              controller: _fullNameController,
-                              label: 'Full name',
-                              hint: 'Your full name',
-                              textInputAction: TextInputAction.next,
-                              validator: (value) {
-                                final name = value?.trim() ?? '';
-                                if (name.length < 2) {
-                                  return 'Name must be at least 2 characters';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: 16.h),
-                            AppTextField(
-                              controller: _ageController,
-                              label: 'Age',
-                              hint: 'e.g. 28',
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.next,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(3),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16.w,
+                                    16.h,
+                                    16.w,
+                                    16.h,
+                                  ),
+                                  child: _GenderSelector(
+                                    value: _gender,
+                                    onChanged: (value) {
+                                      setState(() => _gender = value);
+                                    },
+                                  ),
+                                ),
                               ],
                             ),
-                            SizedBox(height: 16.h),
-                            Text(
-                              'Phone number',
-                              style: AppTextStyles.label,
-                            ),
-                            SizedBox(height: 6.h),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(12.r),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    AppIconly.phone,
-                                    size: 18.sp,
-                                    color: AppColors.textMuted,
+                            const _SectionLabel(label: 'CONTACT'),
+                            PatientProfileMenuCard(
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16.w,
+                                    16.h,
+                                    16.w,
+                                    0.h,
                                   ),
-                                  SizedBox(width: 8.w),
-                                  Text(
-                                    '+252',
-                                    style: AppTextStyles.label.copyWith(
-                                      color: AppColors.textMuted,
-                                    ),
+                                  child: Text(
+                                    'Phone number',
+                                    style: AppTextStyles.label,
                                   ),
-                                  SizedBox(width: 8.w),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _phoneController,
-                                      keyboardType: TextInputType.phone,
-                                      textInputAction: TextInputAction.next,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                      style: AppTextStyles.body,
-                                      decoration: InputDecoration(
-                                        hintText: '618 555 0142',
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          vertical: 14.h,
-                                        ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16.w,
+                                    6.h,
+                                    16.w,
+                                    0.h,
+                                  ),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.fieldFill,
+                                      borderRadius: BorderRadius.circular(12.r),
+                                      border: Border.all(
+                                        color: AppColors.border,
                                       ),
-                                      validator: (value) {
-                                        final normalized = normalizePhoneNumber(
-                                          value?.trim() ?? '',
-                                        );
-                                        if (normalized.length < 11) {
-                                          return 'Enter a valid phone number';
-                                        }
-                                        return null;
-                                      },
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 12.w,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          AppIconly.phone,
+                                          size: 18.sp,
+                                          color: AppColors.textMuted,
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Text(
+                                          '+252',
+                                          style: AppTextStyles.label.copyWith(
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Expanded(
+                                          child: TextFormField(
+                                            controller: _phoneController,
+                                            keyboardType: TextInputType.phone,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            inputFormatters: [
+                                              FilteringTextInputFormatter
+                                                  .digitsOnly,
+                                            ],
+                                            style: AppTextStyles.body,
+                                            decoration: InputDecoration(
+                                              hintText: '618 555 0142',
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                vertical: 14.h,
+                                              ),
+                                            ),
+                                            validator: (value) {
+                                              final normalized =
+                                                  normalizePhoneNumber(
+                                                value?.trim() ?? '',
+                                              );
+                                              if (normalized.length < 11) {
+                                                return 'Enter a valid phone number';
+                                              }
+                                              return null;
+                                            },
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                            AppTextField(
-                              controller: _emailController,
-                              label: 'Email (optional)',
-                              hint: 'you@example.com',
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.done,
-                              validator: (value) {
-                                final email = value?.trim() ?? '';
-                                if (email.isEmpty) {
-                                  return null;
-                                }
-                                final emailPattern = RegExp(
-                                  r'^[^@]+@[^@]+\.[^@]+$',
-                                );
-                                if (!emailPattern.hasMatch(email)) {
-                                  return 'Enter a valid email address';
-                                }
-                                return null;
-                              },
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    16.w,
+                                    16.h,
+                                    16.w,
+                                    16.h,
+                                  ),
+                                  child: AppTextField(
+                                    controller: _emailController,
+                                    label: 'Email (optional)',
+                                    hint: 'you@example.com',
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.done,
+                                    validator: (value) {
+                                      final email = value?.trim() ?? '';
+                                      if (email.isEmpty) {
+                                        return null;
+                                      }
+                                      final emailPattern = RegExp(
+                                        r'^[^@]+@[^@]+\.[^@]+$',
+                                      );
+                                      if (!emailPattern.hasMatch(email)) {
+                                        return 'Enter a valid email address';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
                             if (_errorMessage != null) ...[
                               SizedBox(height: 16.h),
@@ -463,6 +488,177 @@ class _PersonalInfoHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: 24.h, bottom: 8.h),
+      child: Text(
+        label,
+        style: AppTextStyles.overline.copyWith(
+          color: AppColors.textMuted,
+          fontSize: 11.sp,
+          fontWeight: AppFonts.light,
+          letterSpacing: 0.8,
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarCard extends StatelessWidget {
+  const _AvatarCard({
+    required this.name,
+    required this.avatarUrl,
+    required this.patientDisplayId,
+    required this.isUploading,
+    this.onTap,
+  });
+
+  final String name;
+  final String? avatarUrl;
+  final String? patientDisplayId;
+  final bool isUploading;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: onTap,
+            child: Stack(
+              children: [
+                DoctorAvatar(
+                  name: name,
+                  imageUrl: avatarUrl,
+                  size: 88.sp,
+                  backgroundColor: AppColors.primary,
+                ),
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.primary,
+                    child: isUploading
+                        ? SizedBox(
+                            width: 14.w,
+                            height: 14.h,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.textOnPrimary,
+                            ),
+                          )
+                        : Icon(
+                            Icons.camera_alt_rounded,
+                            size: 16.sp,
+                            color: AppColors.textOnPrimary,
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            name,
+            style: AppTextStyles.bodyLarge.copyWith(
+              color: AppColors.secondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          if (patientDisplayId != null) ...[
+            SizedBox(height: 4.h),
+            Text(
+              'ID $patientDisplayId',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+          SizedBox(height: 8.h),
+          Text(
+            'Tap photo to update',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GenderSelector extends StatelessWidget {
+  const _GenderSelector({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String? value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Gender', style: AppTextStyles.label),
+        SizedBox(height: 8.h),
+        Row(
+          children: _genderOptions.map((option) {
+            final isSelected = value == option;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(option),
+                child: Container(
+                  margin: EdgeInsets.only(
+                    right: option == _genderOptions.last ? 0 : 8.w,
+                  ),
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.fieldFill,
+                    borderRadius: BorderRadius.circular(10.r),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.border,
+                    ),
+                  ),
+                  child: Text(
+                    option,
+                    style: AppTextStyles.label.copyWith(
+                      fontSize: 13.sp,
+                      color: isSelected
+                          ? AppColors.textOnPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 }
