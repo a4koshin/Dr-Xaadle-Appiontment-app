@@ -6,6 +6,13 @@ import { doctorOnly } from '../middlewares/roleMiddleware';
 const router = Router();
 
 router.get(
+  '/',
+  authMiddleware,
+  doctorOnly('DOCTOR'),
+  patientController.list,
+);
+
+router.get(
   '/:patientId/history',
   authMiddleware,
   doctorOnly('DOCTOR'),
