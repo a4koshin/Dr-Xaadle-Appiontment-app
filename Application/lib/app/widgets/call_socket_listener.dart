@@ -37,6 +37,8 @@ class _CallSocketListenerState extends State<CallSocketListener>
   String? _joiningCallId;
   String? _dismissedNativeCallId;
   String? _overlayRingCallId;
+  OverlayEntry? _activeCallBarEntry;
+  Offset? _activeCallBarOffset;
 
   @override
   void initState() {
@@ -56,6 +58,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _removeActiveCallBarOverlay();
     unawaited(_nativeIncomingSub?.cancel());
     unawaited(IncomingCallAndroid.setForeground(false));
     super.dispose();
@@ -289,13 +292,20 @@ class _CallSocketListenerState extends State<CallSocketListener>
           if (!context.mounted || webrtcController.ending) {
             return;
           }
-          unawaited(webrtcController.endCall(callProvider));
+          unawaited(webrtcController.disposeSession());
+          _removeActiveCallBarOverlay();
         });
       }
     } else if (callProvider.status == AudioCallStatus.idle) {
       _dismissedNativeCallId = null;
     }
     _syncIncomingRingtone(callProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _syncActiveCallBarOverlay(callProvider);
+    });
 
     return Stack(
       fit: StackFit.expand,
@@ -304,8 +314,49 @@ class _CallSocketListenerState extends State<CallSocketListener>
         const IncomingChatBannerOverlay(),
         const IncomingCallOverlay(),
         const IncomingAudioCallOverlay(),
-        const ActiveCallBar(),
       ],
     );
+  }
+
+  void _syncActiveCallBarOverlay(AudioCallProvider callProvider) {
+    final shouldShow = callProvider.isInActiveCall &&
+        callProvider.callUiMinimized &&
+        !callProvider.hasIncomingCall;
+
+    if (!shouldShow) {
+      _removeActiveCallBarOverlay();
+      return;
+    }
+
+    final overlay = AppRouter.navigatorKey.currentState?.overlay;
+    if (overlay == null) {
+      return;
+    }
+
+    if (_activeCallBarEntry == null) {
+      _activeCallBarEntry = OverlayEntry(
+        builder: (context) {
+          return DraggableActiveCallBarOverlay(
+            initialOffset: _activeCallBarOffset,
+            onOffsetChanged: (offset) => _activeCallBarOffset = offset,
+          );
+        },
+      );
+      overlay.insert(_activeCallBarEntry!);
+      return;
+    }
+
+    _activeCallBarEntry!.markNeedsBuild();
+  }
+
+  void _removeActiveCallBarOverlay() {
+    final entry = _activeCallBarEntry;
+    if (entry == null) {
+      return;
+    }
+    entry.remove();
+    entry.dispose();
+    _activeCallBarEntry = null;
+    _activeCallBarOffset = null;
   }
 }
