@@ -18,6 +18,17 @@ class WebrtcAudioSession {
   bool cameraEnabled = true;
 
   bool get isReady => _peerConnection != null;
+
+  bool get isUsable {
+    final pc = _peerConnection;
+    if (pc == null) {
+      return false;
+    }
+    final state = pc.connectionState;
+    return state != RTCPeerConnectionState.RTCPeerConnectionStateClosed &&
+        state != RTCPeerConnectionState.RTCPeerConnectionStateFailed;
+  }
+
   bool get isVideo => _video;
   MediaStream? get localStream => _localStream;
   MediaStream? get remoteStream => _remoteStream;
