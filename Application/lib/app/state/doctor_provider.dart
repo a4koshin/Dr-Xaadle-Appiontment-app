@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/doctor_service_model.dart';
+import '../models/doctor_patient_list_item.dart';
 import '../models/user_model.dart';
 import '../services/doctor_service.dart';
 import 'provider_error_helper.dart';
@@ -14,8 +15,11 @@ class DoctorProvider extends ChangeNotifier {
   UserModel? doctorUser;
   Map<String, dynamic>? availableSlots;
   List<DoctorServiceModel> services = [];
+  List<DoctorPatientListItem> patients = [];
   bool isLoading = false;
+  bool isLoadingPatients = false;
   String? errorMessage;
+  String? patientsErrorMessage;
 
   void clearError() {
     errorMessage = null;
@@ -35,6 +39,24 @@ class DoctorProvider extends ChangeNotifier {
     } catch (error) {
       isLoading = false;
       errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> loadPatients() async {
+    isLoadingPatients = true;
+    patientsErrorMessage = null;
+    notifyListeners();
+
+    try {
+      patients = await doctorService.getPatients();
+      isLoadingPatients = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoadingPatients = false;
+      patientsErrorMessage = getProviderErrorMessage(error);
       notifyListeners();
       return false;
     }
