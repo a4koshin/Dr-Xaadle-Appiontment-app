@@ -33,6 +33,7 @@ import 'app/state/chat_provider.dart';
 import 'app/state/doctor_earnings_provider.dart';
 import 'app/state/doctor_home_provider.dart';
 import 'app/state/doctor_provider.dart';
+import 'app/state/doctor_reports_provider.dart';
 import 'app/state/notification_preferences_provider.dart';
 import 'app/state/notification_provider.dart';
 import 'app/state/payment_preferences_provider.dart';
@@ -131,6 +132,9 @@ void main() async {
         ),
         ChangeNotifierProvider<DoctorEarningsProvider>(
           create: (_) => DoctorEarningsProvider(homeService: homeService),
+        ),
+        ChangeNotifierProvider<DoctorReportsProvider>(
+          create: (_) => DoctorReportsProvider(doctorService: doctorService),
         ),
         ChangeNotifierProvider<PatientHomeProvider>(
           create: (_) => PatientHomeProvider(homeService: homeService),
