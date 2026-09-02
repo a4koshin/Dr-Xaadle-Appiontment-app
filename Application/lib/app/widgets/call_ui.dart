@@ -264,18 +264,28 @@ class CallScreenShell extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  topLeading ?? const SizedBox(width: 48),
+                  SizedBox(
+                    width: 48.w,
+                    height: 48.w,
+                    child: topLeading ?? const SizedBox.shrink(),
+                  ),
                   Expanded(
                     child: Text(
                       'Dr Xaadle',
                       textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.heroMuted,
                         letterSpacing: 1,
                       ),
                     ),
                   ),
-                  topTrailing ?? const SizedBox(width: 48),
+                  SizedBox(
+                    width: 48.w,
+                    height: 48.w,
+                    child: topTrailing ?? const SizedBox.shrink(),
+                  ),
                 ],
               ),
               Expanded(child: body),
