@@ -5,6 +5,7 @@ import '../../design/app_colors.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/chat_provider.dart';
 import '../../state/doctor_home_provider.dart';
+import '../../state/doctor_provider.dart';
 import '../patient/messages_screen.dart';
 import 'doctor_home_screen.dart';
 import 'doctor_profile_screen.dart';
@@ -21,18 +22,13 @@ class DoctorShellTabs extends InheritedWidget {
 
   final ValueChanged<int> selectTab;
 
-  static DoctorShellTabs? maybeOf(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<DoctorShellTabs>();
-  }
-
   static void goTo(BuildContext context, int index) {
-    maybeOf(context)?.selectTab(index);
+    final shellState = context.findAncestorStateOfType<_DoctorShellState>();
+    shellState?._selectTab(index);
   }
 
   @override
-  bool updateShouldNotify(DoctorShellTabs oldWidget) {
-    return selectTab != oldWidget.selectTab;
-  }
+  bool updateShouldNotify(DoctorShellTabs oldWidget) => false;
 }
 
 class DoctorShell extends StatefulWidget {
@@ -58,14 +54,26 @@ class _DoctorShellState extends State<DoctorShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _refreshTab(_currentIndex);
+    });
   }
 
   void _selectTab(int index) {
+    if (_currentIndex == index) {
+      _refreshTab(index);
+      return;
+    }
     setState(() {
       _currentIndex = index;
     });
-    // Refresh home data when returning to Today so banner reflects
-    // approve / cancel / complete done on other screens.
+    _refreshTab(index);
+  }
+
+  void _refreshTab(int index) {
     if (index == 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {
@@ -73,6 +81,13 @@ class _DoctorShellState extends State<DoctorShell> {
         }
         context.read<DoctorHomeProvider>().loadHome();
         context.read<AppointmentProvider>().loadPendingAppointments();
+      });
+    } else if (index == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        context.read<DoctorProvider>().loadPatients();
       });
     }
   }
