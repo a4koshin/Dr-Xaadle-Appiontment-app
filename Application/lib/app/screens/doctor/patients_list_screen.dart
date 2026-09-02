@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_fonts.dart';
 import '../../design/app_text_styles.dart';
-import '../../models/appointment_model.dart';
-import '../../state/appointment_provider.dart';
+import '../../models/doctor_patient_list_item.dart';
+import '../../state/doctor_provider.dart';
 import '../../widgets/app_error_box.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
+import '../patient/patient_formatters.dart';
 import '../patient/widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -23,105 +25,93 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
   String _searchQuery = '';
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AppointmentProvider>().loadAllAppointments();
-    });
-  }
-
-  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<_PatientEntry> _buildPatientList(List<AppointmentModel> appointments) {
-    final map = <String, _PatientEntry>{};
-
-    for (final appointment in appointments) {
-      final patient = appointment.patient;
-      if (patient == null) {
-        continue;
-      }
-
-      final existing = map[patient.id];
-      if (existing == null) {
-        map[patient.id] = _PatientEntry(
-          patientId: patient.id,
-          fullName: patient.fullName,
-          phone: patient.phone,
-          avatarUrl: patient.avatarUrl,
-          latestAppointment: appointment,
-        );
-        continue;
-      }
-
-      if (appointment.scheduledAt.isAfter(
-        existing.latestAppointment.scheduledAt,
-      )) {
-        map[patient.id] = _PatientEntry(
-          patientId: patient.id,
-          fullName: patient.fullName,
-          phone: patient.phone,
-          avatarUrl: patient.avatarUrl ?? existing.avatarUrl,
-          latestAppointment: appointment,
-        );
-      } else if (existing.avatarUrl == null && patient.avatarUrl != null) {
-        map[patient.id] = _PatientEntry(
-          patientId: existing.patientId,
-          fullName: existing.fullName,
-          phone: existing.phone,
-          avatarUrl: patient.avatarUrl,
-          latestAppointment: existing.latestAppointment,
-        );
-      }
-    }
-
-    final result = map.values.toList();
-    result.sort(
-      (a, b) => b.latestAppointment.scheduledAt.compareTo(
-        a.latestAppointment.scheduledAt,
-      ),
-    );
-    return result;
-  }
-
-  List<_PatientEntry> _filterPatients(List<_PatientEntry> patients) {
+  List<DoctorPatientListItem> _filterPatients(List<DoctorPatientListItem> patients) {
     if (_searchQuery.isEmpty) {
       return patients;
     }
 
     final query = _searchQuery.toLowerCase();
-    final filtered = <_PatientEntry>[];
-
-    for (final patient in patients) {
+    return patients.where((patient) {
       final nameMatch = patient.fullName.toLowerCase().contains(query);
       final phoneMatch = patient.phone?.toLowerCase().contains(query) ?? false;
-      if (nameMatch || phoneMatch) {
-        filtered.add(patient);
-      }
-    }
+      final idMatch = formatPatientDisplayId(patient.id).toLowerCase().contains(query);
+      return nameMatch || phoneMatch || idMatch;
+    }).toList();
+  }
 
-    return filtered;
+  String _subtitleFor(DoctorPatientListItem patient) {
+    final parts = <String>[];
+    if (patient.age != null) {
+      parts.add('Age ${patient.age}');
+    }
+    if (patient.visitCount == 1) {
+      parts.add('1 visit');
+    } else {
+      parts.add('${patient.visitCount} visits');
+    }
+    final latest = patient.latestAppointment;
+    if (latest != null) {
+      parts.add(formatShortVisitDate(latest.scheduledAt));
+    }
+    return parts.join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Patients'),
-      ),
-      body: Column(
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return ColoredBox(
+      color: AppColors.background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          SizedBox(height: topInset),
           Padding(
-            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
+            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 0.h),
+            child: Text(
+              'Patients',
+              style: AppTextStyles.heading2.copyWith(
+                color: AppColors.secondary,
+                fontSize: 22.sp,
+                fontWeight: AppFonts.light,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 12.h),
             child: TextField(
               controller: _searchController,
-              decoration: const InputDecoration(
-                hintText: 'Search by name or phone',
-                prefixIcon: Icon(Icons.search_rounded),
+              style: AppTextStyles.body,
+              decoration: InputDecoration(
+                hintText: 'Search by name, phone or ID',
+                hintStyle: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textMuted,
+                ),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: AppColors.textMuted,
+                  size: 22.sp,
+                ),
+                filled: true,
+                fillColor: AppColors.surface,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 14.h,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: AppColors.primary),
+                ),
               ),
               onChanged: (value) {
                 setState(() {
@@ -131,103 +121,151 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () {
-                return context.read<AppointmentProvider>().loadAllAppointments();
-              },
-              child: Consumer<AppointmentProvider>(
-                builder: (context, appointmentProvider, child) {
-                  if (appointmentProvider.isLoading &&
-                      appointmentProvider.appointments.isEmpty) {
-                    return const AppLoadingSpinner(
-                      message: 'Loading patients...',
-                    );
-                  }
+            child: Consumer<DoctorProvider>(
+              builder: (context, doctorProvider, child) {
+                if (doctorProvider.isLoadingPatients &&
+                    doctorProvider.patients.isEmpty) {
+                  return const AppLoadingSpinner(message: 'Loading patients...');
+                }
 
-                  final patients = _filterPatients(
-                    _buildPatientList(appointmentProvider.appointments),
-                  );
+                final patients = _filterPatients(doctorProvider.patients);
 
-                  if (patients.isEmpty) {
-                    return ListView(
-                      children: [
-                        if (appointmentProvider.errorMessage != null)
-                          Padding(
-                            padding: EdgeInsets.all(20.w),
-                            child: AppErrorBox(
-                              message: appointmentProvider.errorMessage!,
-                            ),
-                          ),
-                        SizedBox(height: 80.h),
-                        Center(
-                          child: Text(
-                            'No patients found.',
-                            style: AppTextStyles.bodySmall,
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 120.h),
-                    itemCount: patients.length,
-                    itemBuilder: (context, index) {
-                      final patient = patients[index];
-                      return GestureDetector(
-                        onTap: () {
-                          AppRouter.goAppointment(
-                            context,
-                            patient.latestAppointment.id,
-                          );
-                        },
-                        child: Container(
-                          margin: EdgeInsets.only(bottom: 10.h),
-                          padding: EdgeInsets.all(14.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            children: [
-                              DoctorAvatar(
-                                name: patient.fullName,
-                                imageUrl: patient.avatarUrl,
-                                size: 44.sp,
-                                backgroundColor: AppColors.primary,
+                return RefreshIndicator(
+                  onRefresh: doctorProvider.loadPatients,
+                  child: patients.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 120.h),
+                          children: [
+                            if (doctorProvider.patientsErrorMessage != null)
+                              AppErrorBox(
+                                message: doctorProvider.patientsErrorMessage!,
                               ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      patient.fullName,
-                                      style: AppTextStyles.label,
+                            SizedBox(height: 80.h),
+                            Center(
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.people_outline_rounded,
+                                    size: 48.sp,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  SizedBox(height: 12.h),
+                                  Text(
+                                    _searchQuery.isEmpty
+                                        ? 'No patients yet.'
+                                        : 'No patients match your search.',
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      color: AppColors.textMuted,
                                     ),
-                                    if (patient.phone != null) ...[
-                                      SizedBox(height: 4.h),
-                                      Text(
-                                        patient.phone!,
-                                        style: AppTextStyles.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            20.w,
+                            0,
+                            20.w,
+                            100 + bottomInset,
+                          ),
+                          itemCount: patients.length,
+                          itemBuilder: (context, index) {
+                            final patient = patients[index];
+                            final appointmentId =
+                                patient.latestAppointment?.id;
+
+                            return Padding(
+                              padding: EdgeInsets.only(bottom: 10.h),
+                              child: Material(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(16.r),
+                                child: InkWell(
+                                  onTap: appointmentId == null
+                                      ? null
+                                      : () {
+                                          AppRouter.goAppointment(
+                                            context,
+                                            appointmentId,
+                                          );
+                                        },
+                                  borderRadius: BorderRadius.circular(16.r),
+                                  child: Container(
+                                    padding: EdgeInsets.all(14.w),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16.r),
+                                      border: Border.all(
+                                        color: AppColors.border,
                                       ),
-                                    ],
-                                  ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        DoctorAvatar(
+                                          name: patient.fullName,
+                                          seed: patient.id,
+                                          imageUrl: patient.avatarUrl,
+                                          size: 48.sp,
+                                          backgroundColor: AppColors.primary,
+                                        ),
+                                        SizedBox(width: 14.w),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                patient.fullName,
+                                                style: AppTextStyles.body
+                                                    .copyWith(
+                                                  color: AppColors.secondary,
+                                                  fontSize: 15.sp,
+                                                  fontWeight: AppFonts.light,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              SizedBox(height: 4.h),
+                                              Text(
+                                                _subtitleFor(patient),
+                                                style: AppTextStyles.caption
+                                                    .copyWith(
+                                                  color: AppColors.textMuted,
+                                                  fontSize: 12.sp,
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              if (patient.phone != null) ...[
+                                                SizedBox(height: 2.h),
+                                                Text(
+                                                  patient.phone!,
+                                                  style: AppTextStyles.caption
+                                                      .copyWith(
+                                                    color: AppColors.textMuted,
+                                                    fontSize: 11.sp,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.chevron_right_rounded,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppColors.textMuted,
-                              ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  );
-                },
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -236,18 +274,35 @@ class _PatientsListScreenState extends State<PatientsListScreen> {
   }
 }
 
-class _PatientEntry {
-  const _PatientEntry({
-    required this.patientId,
-    required this.fullName,
-    required this.phone,
-    required this.latestAppointment,
-    this.avatarUrl,
-  });
+String formatShortVisitDate(DateTime date) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final visitDay = DateTime(date.year, date.month, date.day);
+  final diff = today.difference(visitDay).inDays;
 
-  final String patientId;
-  final String fullName;
-  final String? phone;
-  final String? avatarUrl;
-  final AppointmentModel latestAppointment;
+  if (diff == 0) {
+    return 'Last visit today';
+  }
+  if (diff == 1) {
+    return 'Last visit yesterday';
+  }
+  if (diff < 7) {
+    return 'Last visit $diff days ago';
+  }
+
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return 'Last visit ${months[date.month - 1]} ${date.day}';
 }
