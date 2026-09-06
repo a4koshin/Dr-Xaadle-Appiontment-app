@@ -1,4 +1,8 @@
 import { Request, Response } from "express";
+import {
+  withAvCallFields,
+  withAvCallFieldsList,
+} from "../lib/avCallWindow";
 import { appointmentService } from "../services/appointmentService";
 
 export const appointmentController = {
@@ -12,7 +16,7 @@ export const appointmentController = {
       return res.status(201).json({
         success: true,
         message: "Appointment booked. Complete payment to confirm.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -29,7 +33,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointments retrieved.",
-        data: result,
+        data: withAvCallFieldsList(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -46,7 +50,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Pending appointments retrieved.",
-        data: result,
+        data: withAvCallFieldsList(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -63,7 +67,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "All appointments retrieved.",
-        data: result,
+        data: withAvCallFieldsList(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -84,7 +88,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointment retrieved.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(404).json({
@@ -103,7 +107,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointment approved.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -122,7 +126,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointment declined.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -143,7 +147,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointment cancelled.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -162,7 +166,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointment marked as completed.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(400).json({
@@ -183,7 +187,7 @@ export const appointmentController = {
       return res.status(200).json({
         success: true,
         message: "Appointment rescheduled.",
-        data: result,
+        data: withAvCallFields(result),
       });
     } catch (error: any) {
       return res.status(400).json({
