@@ -93,6 +93,12 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
     if (appointment == null) {
       return;
     }
+    if (!canJoinAvCall(appointment)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(avCallWindowEndedMessage)),
+      );
+      return;
+    }
     final doctorName =
         context.read<AuthProvider>().currentUser?.fullName ?? 'Doctor';
     showDialog<void>(
@@ -138,7 +144,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           final canPrescribe =
               appointment.status == AppointmentStatus.approved &&
                   appointment.prescription == null;
-          final canStartCall = canJoinVideoCall(appointment);
+          final canStartCall = canJoinAvCall(appointment);
           final canMessage = canChatOnAppointment(appointment);
           final isPaid =
               appointment.payment?.status == PaymentStatus.success;
