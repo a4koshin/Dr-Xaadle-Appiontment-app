@@ -55,6 +55,14 @@ class ChatProvider extends ChangeNotifier {
   String? typingRole;
   String? peerUserId;
 
+  void clearError() {
+    if (errorMessage == null) {
+      return;
+    }
+    errorMessage = null;
+    notifyListeners();
+  }
+
   String? _currentUserId;
   IncomingChatBanner? incomingBanner;
   final Map<String, Timer> _sendTimeouts = {};
@@ -135,7 +143,7 @@ class ChatProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoading = false;
-      errorMessage = getProviderErrorMessage(error);
+      errorMessage = getProviderErrorRaw(error);
       notifyListeners();
       return false;
     }
