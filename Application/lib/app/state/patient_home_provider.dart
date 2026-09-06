@@ -19,6 +19,14 @@ class PatientHomeProvider extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
+  void clearError() {
+    if (errorMessage == null) {
+      return;
+    }
+    errorMessage = null;
+    notifyListeners();
+  }
+
   Future<bool> loadHome() async {
     isLoading = true;
     errorMessage = null;
@@ -35,7 +43,7 @@ class PatientHomeProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoading = false;
-      errorMessage = getProviderErrorMessage(error);
+      errorMessage = getProviderErrorRaw(error);
       notifyListeners();
       return false;
     }
