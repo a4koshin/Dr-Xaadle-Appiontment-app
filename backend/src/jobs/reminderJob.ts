@@ -214,7 +214,7 @@ export const startReminderJobs = (): void => {
       for (const appt of stale) {
         await prisma.appointment.update({
           where: { id: appt.id },
-          data: { status: 'COMPLETED' },
+          data: { status: 'COMPLETED', completedAt: new Date() },
         });
         console.log(`[AutoComplete] Completed appointment ${appt.id}`);
       }
