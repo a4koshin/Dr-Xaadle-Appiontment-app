@@ -7,7 +7,7 @@ import '../../design/app_iconly_icons.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/doctor_earnings_model.dart';
 import '../../state/doctor_earnings_provider.dart';
-import '../../widgets/app_error_box.dart';
+import '../../widgets/app_error_dialog.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../patient/patient_formatters.dart';
 import '../patient/widgets/doctor_avatar.dart';
@@ -25,8 +25,27 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<DoctorEarningsProvider>().loadEarnings();
+      _loadData();
     });
+  }
+
+  Future<void> _loadData([DoctorEarningsPeriod? period]) async {
+    final provider = context.read<DoctorEarningsProvider>();
+    await provider.loadEarnings(period);
+    if (!mounted) {
+      return;
+    }
+    final action = await AppErrorDialog.presentLoadError(
+      context,
+      message: provider.errorMessage,
+      clearError: provider.clearError,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == AppErrorDialogAction.retry) {
+      await _loadData(period);
+    }
   }
 
   @override
@@ -48,19 +67,16 @@ class _DoctorEarningsScreenState extends State<DoctorEarningsScreen> {
           final average = count == 0 ? 0.0 : total / count;
 
           return RefreshIndicator(
-            onRefresh: () => provider.loadEarnings(),
+            onRefresh: _loadData,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 32.h),
               children: [
-                if (provider.errorMessage != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 16.h),
-                    child: AppErrorBox(message: provider.errorMessage!),
-                  ),
                 _PeriodChips(
                   selected: provider.period,
-                  onSelected: provider.loadEarnings,
+                  onSelected: (period) {
+                    _loadData(period);
+                  },
                 ),
                 SizedBox(height: 16.h),
                 _EarningsHero(
