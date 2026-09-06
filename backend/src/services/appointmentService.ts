@@ -442,7 +442,7 @@ export const appointmentService = {
 
     return prisma.appointment.update({
       where: { id },
-      data: { status: 'COMPLETED' },
+      data: { status: 'COMPLETED', completedAt: new Date() },
     });
   },
 
