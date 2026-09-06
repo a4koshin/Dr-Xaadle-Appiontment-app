@@ -170,6 +170,37 @@ bool canChatOnAppointment(AppointmentModel appointment) {
       appointment.status != AppointmentStatus.cancelled;
 }
 
+/// 24h follow-up A/V window after COMPLETED; APPROVED always allowed.
+const Duration avCallFollowUpWindow = Duration(hours: 24);
+
+const String avCallWindowEndedMessage =
+    'Call window ended. Book a new appointment to call. Chat is still available.';
+
+/// Whether audio/video may be started for this appointment (matches backend).
+bool canPlaceAvCall(
+  AppointmentModel appointment, {
+  DateTime? now,
+}) {
+  if (appointment.canPlaceAvCall != null) {
+    return appointment.canPlaceAvCall!;
+  }
+
+  final current = now ?? DateTime.now();
+  if (appointment.status == AppointmentStatus.approved) {
+    return true;
+  }
+
+  if (appointment.status == AppointmentStatus.completed) {
+    final completedAt = appointment.completedAt;
+    if (completedAt == null) {
+      return false;
+    }
+    return current.difference(completedAt) <= avCallFollowUpWindow;
+  }
+
+  return false;
+}
+
 /// Merges API conversations with chat-eligible appointments from the local list.
 /// Keeps one WhatsApp-style thread per patient (patient ↔ doctor).
 List<ChatConversationModel> mergeChatConversations({
@@ -294,6 +325,13 @@ bool canJoinVideoCall(AppointmentModel appointment) {
   }
   final payment = appointment.payment;
   return payment != null && payment.status == PaymentStatus.success;
+}
+
+/// Agora join: paid visit that is also inside the A/V call window.
+bool canJoinAvCall(AppointmentModel appointment, {DateTime? now}) {
+  final payment = appointment.payment;
+  final paid = payment != null && payment.status == PaymentStatus.success;
+  return paid && canPlaceAvCall(appointment, now: now);
 }
 
 /// Whether an appointment should appear as the patient's active home visit.
