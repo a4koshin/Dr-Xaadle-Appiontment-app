@@ -1,5 +1,6 @@
 import { Server, Socket } from "socket.io";
 import prisma from "../config/prisma";
+import { assertAvCallAllowed, AV_CALL_WINDOW_ENDED_MESSAGE } from "../lib/avCallWindow";
 import { sendIncomingCallPush } from "../lib/fcm";
 import { userRoom } from "./roomUtils";
 
@@ -56,10 +57,12 @@ export const initCallSocket = (io: Server): void => {
         return;
       }
 
-      if (appointment.status !== "APPROVED") {
+      try {
+        assertAvCallAllowed(appointment);
+      } catch {
         socket.emit("call-error", {
           appointmentId,
-          message: "Appointment is not approved for calling.",
+          message: AV_CALL_WINDOW_ENDED_MESSAGE,
         });
         return;
       }
