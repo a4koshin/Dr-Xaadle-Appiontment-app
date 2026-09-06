@@ -18,6 +18,7 @@ class AppointmentModel {
     this.notes,
     this.reminded1h,
     this.reminded15m,
+    this.completedAt,
     this.createdAt,
     this.updatedAt,
     this.patient,
@@ -25,6 +26,7 @@ class AppointmentModel {
     this.prescription,
     this.reviewId,
     this.cancellationReason,
+    this.canPlaceAvCall,
   });
 
   final String id;
@@ -39,6 +41,7 @@ class AppointmentModel {
   final String? notes;
   final DateTime? reminded1h;
   final DateTime? reminded15m;
+  final DateTime? completedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final AppointmentPatientModel? patient;
@@ -46,6 +49,7 @@ class AppointmentModel {
   final PrescriptionModel? prescription;
   final String? reviewId;
   final String? cancellationReason;
+  final bool? canPlaceAvCall;
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     AppointmentPatientModel? patient;
@@ -85,6 +89,7 @@ class AppointmentModel {
       notes: parseStringOrNull(json['notes']),
       reminded1h: parseDateTimeOrNull(json['reminded1h']),
       reminded15m: parseDateTimeOrNull(json['reminded15m']),
+      completedAt: parseDateTimeOrNull(json['completedAt']),
       createdAt: parseDateTimeOrNull(json['createdAt']),
       updatedAt: parseDateTimeOrNull(json['updatedAt']),
       patient: patient,
@@ -92,6 +97,9 @@ class AppointmentModel {
       prescription: prescription,
       reviewId: reviewId,
       cancellationReason: parseStringOrNull(json['cancellationReason']),
+      canPlaceAvCall: json['canPlaceAvCall'] is bool
+          ? json['canPlaceAvCall'] as bool
+          : null,
     );
   }
 }
