@@ -55,6 +55,8 @@ describe("audioCallService.initiate", () => {
     vi.clearAllMocks();
     vi.mocked(chatService.assertChatAccess).mockResolvedValue({
       patientId: "patient-1",
+      status: "APPROVED",
+      completedAt: null,
     } as never);
     vi.mocked(chatService.findDoctorUserId).mockResolvedValue("doctor-1");
     vi.mocked(prisma.call.findFirst).mockResolvedValue(null);
@@ -133,6 +135,37 @@ describe("audioCallService.initiate", () => {
       audioCallService.initiate("appt-1", "other-patient", "PATIENT"),
     ).rejects.toThrow("Access denied.");
     expect(prisma.call.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects calls after the 24h completed follow-up window", async () => {
+    vi.mocked(chatService.assertChatAccess).mockResolvedValue({
+      patientId: "patient-1",
+      status: "COMPLETED",
+      completedAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
+    } as never);
+
+    await expect(
+      audioCallService.initiate("appt-1", "doctor-1", "DOCTOR"),
+    ).rejects.toThrow(/Call window ended/);
+    expect(prisma.call.create).not.toHaveBeenCalled();
+  });
+
+  it("allows calls within 24h after completion while chat remains accessible", async () => {
+    vi.mocked(chatService.assertChatAccess).mockResolvedValue({
+      patientId: "patient-1",
+      status: "COMPLETED",
+      completedAt: new Date(Date.now() - 60 * 60 * 1000),
+    } as never);
+    vi.mocked(prisma.call.create).mockResolvedValue(ringingCall as never);
+
+    const result = await audioCallService.initiate(
+      "appt-1",
+      "doctor-1",
+      "DOCTOR",
+    );
+
+    expect(result.busy).toBe(false);
+    expect(chatService.assertChatAccess).toHaveBeenCalled();
   });
 });
 
