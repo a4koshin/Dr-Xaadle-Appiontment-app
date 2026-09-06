@@ -57,10 +57,13 @@ export const prescriptionService = {
       include: { medications: true },
     });
 
-    // Mark appointment as completed
+    // Mark appointment as completed (keep original completedAt if already set)
     await prisma.appointment.update({
       where: { id: appointmentId },
-      data: { status: "COMPLETED" },
+      data: {
+        status: "COMPLETED",
+        completedAt: appt.completedAt ?? new Date(),
+      },
     });
 
     // Fire and forget
