@@ -14,6 +14,14 @@ class NotificationProvider extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
+  void clearError() {
+    if (errorMessage == null) {
+      return;
+    }
+    errorMessage = null;
+    notifyListeners();
+  }
+
   int get unreadCount {
     int count = 0;
     for (final notification in notifications) {
@@ -36,7 +44,7 @@ class NotificationProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoading = false;
-      errorMessage = getProviderErrorMessage(error);
+      errorMessage = getProviderErrorRaw(error);
       notifyListeners();
       return false;
     }
