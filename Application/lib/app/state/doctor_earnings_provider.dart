@@ -14,6 +14,14 @@ class DoctorEarningsProvider extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
+  void clearError() {
+    if (errorMessage == null) {
+      return;
+    }
+    errorMessage = null;
+    notifyListeners();
+  }
+
   Future<bool> loadEarnings([DoctorEarningsPeriod? selectedPeriod]) async {
     if (selectedPeriod != null) {
       period = selectedPeriod;
@@ -30,7 +38,7 @@ class DoctorEarningsProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoading = false;
-      errorMessage = getProviderErrorMessage(error);
+      errorMessage = getProviderErrorRaw(error);
       notifyListeners();
       return false;
     }
