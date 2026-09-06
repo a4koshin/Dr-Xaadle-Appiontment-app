@@ -9,7 +9,7 @@ import '../../models/enums/appointment_status.dart';
 import '../../models/enums/payment_status.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_provider.dart';
-import '../../widgets/app_error_box.dart';
+import '../../widgets/app_error_dialog.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
@@ -41,6 +41,20 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen> {
       appointmentProvider.loadMyAppointments(),
       doctorProvider.loadProfile(),
     ]);
+    if (!mounted) {
+      return;
+    }
+    final action = await AppErrorDialog.presentLoadError(
+      context,
+      message: appointmentProvider.errorMessage,
+      clearError: appointmentProvider.clearError,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == AppErrorDialogAction.retry) {
+      await _loadData();
+    }
   }
 
   String _doctorName(DoctorProvider doctorProvider) {
@@ -109,13 +123,6 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen> {
                     },
                   ),
                   SizedBox(height: 20.h),
-                  if (appointmentProvider.errorMessage != null)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 16.h),
-                      child: AppErrorBox(
-                        message: appointmentProvider.errorMessage!,
-                      ),
-                    ),
                   if (visible.isEmpty)
                     Padding(
                       padding: EdgeInsets.symmetric(vertical: 48.h),
