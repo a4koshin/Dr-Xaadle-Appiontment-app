@@ -1,0 +1,94 @@
+# =============================================================================
+# Dr Xaadle — root .gitignore
+# Only Application/ and backend/ are versioned. Everything else at the repo
+# root stays local.
+# =============================================================================
+
+# --- Allow only app + API sources ---
+/*
+!/.gitignore
+!/Application/
+!/Application/**
+!/backend/
+!/backend/**
+
+# =============================================================================
+# Shared / OS / editors (applies inside Application & backend too)
+# =============================================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.history/
+.cursor/
+.claude/
+
+# Logs & temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+
+# Env & secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+AuthKey_*.p8
+*.key
+credentials.json
+service-account*.json
+
+# =============================================================================
+# Flutter / Dart (Application)
+# =============================================================================
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+**/build/
+**/coverage/
+app.*.symbols
+app.*.map.json
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/ios/Pods/
+**/ios/.symlinks/
+**/macos/Flutter/ephemeral/
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
+migrate_working_dir/
+
+# Generated l10n (regenerate via flutter gen-l10n)
+Application/lib/l10n/app_localizations*.dart
+
+# =============================================================================
+# Node / backend
+# =============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+coverage/
+.nyc_output/
+backend/src/generated/prisma/
