@@ -13,7 +13,7 @@ import '../../state/doctor_provider.dart';
 import '../../state/notification_provider.dart';
 import '../../state/renewal_provider.dart';
 import '../../utils/banner_expiry_scheduler.dart';
-import '../../widgets/app_error_box.dart';
+import '../../widgets/app_error_dialog.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import '../patient/patient_formatters.dart';
@@ -93,6 +93,24 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
       return;
     }
     await renewalProvider.loadPendingRequests();
+    if (!mounted) {
+      return;
+    }
+    await _presentHomeErrorIfNeeded(homeProvider);
+  }
+
+  Future<void> _presentHomeErrorIfNeeded(DoctorHomeProvider homeProvider) async {
+    final action = await AppErrorDialog.presentLoadError(
+      context,
+      message: homeProvider.errorMessage,
+      clearError: homeProvider.clearError,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == AppErrorDialogAction.retry) {
+      await _loadData();
+    }
   }
 
   void _armBannerExpiry(AppointmentModel? next) {
@@ -194,12 +212,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                       AppRouter.goNotifications(context);
                     },
                   ),
-                  if (homeProvider.errorMessage != null) ...[
-                    SizedBox(height: 16.h),
-                    AppErrorBox(
-                      message: homeProvider.errorMessage!,
-                    ),
-                  ],
                   SizedBox(height: 22.h),
                   _SectionHeader(
                     label: 'Next patient',
@@ -223,7 +235,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                           nextAppointment.id,
                         );
                       },
-                      onStart: canJoinVideoCall(nextAppointment)
+                      onStart: canJoinAvCall(nextAppointment)
                           ? () {
                               AppRouter.goCall(
                                 context,
@@ -314,7 +326,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                             appointment.id,
                           );
                         },
-                        onJoin: canJoinVideoCall(appointment)
+                        onJoin: canJoinAvCall(appointment)
                             ? () {
                                 AppRouter.goCall(
                                   context,
