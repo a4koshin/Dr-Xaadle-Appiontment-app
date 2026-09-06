@@ -12,6 +12,7 @@ model Appointment {
   reminded1h   DateTime?
   reminded15m  DateTime?
   cancellationReason String?
+  completedAt  DateTime?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
