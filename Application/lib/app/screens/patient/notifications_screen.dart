@@ -7,7 +7,7 @@ import '../../design/app_fonts.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/notification_model.dart';
 import '../../state/notification_provider.dart';
-import '../../widgets/app_error_box.dart';
+import '../../widgets/app_error_dialog.dart';
 import '../../widgets/app_loading_spinner.dart';
 import 'patient_formatters.dart';
 import '../../../router/app_router.dart';
@@ -25,8 +25,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<NotificationProvider>().loadNotifications();
+      _loadData();
     });
+  }
+
+  Future<void> _loadData() async {
+    final provider = context.read<NotificationProvider>();
+    await provider.loadNotifications();
+    if (!mounted) {
+      return;
+    }
+    final action = await AppErrorDialog.presentLoadError(
+      context,
+      message: provider.errorMessage,
+      clearError: provider.clearError,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == AppErrorDialogAction.retry) {
+      await _loadData();
+    }
   }
 
   Future<void> _openNotification(
@@ -66,9 +85,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () {
-                return context.read<NotificationProvider>().loadNotifications();
-              },
+              onRefresh: _loadData,
               child: Consumer<NotificationProvider>(
                 builder: (context, notificationProvider, child) {
                   if (notificationProvider.isLoading &&
@@ -90,13 +107,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, bottomInset),
                       children: [
-                        if (notificationProvider.errorMessage != null)
-                          Padding(
-                            padding: EdgeInsets.only(bottom: 16.h),
-                            child: AppErrorBox(
-                              message: notificationProvider.errorMessage!,
-                            ),
-                          ),
                         SizedBox(height: 80.h),
                         Center(
                           child: Text(
