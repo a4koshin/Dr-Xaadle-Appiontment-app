@@ -16,6 +16,7 @@ import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import '../../utils/avatar_url.dart';
 import '../../utils/chat_presence_label.dart';
+import 'patient_formatters.dart';
 import 'widgets/doctor_avatar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -157,6 +158,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             lastSeen: chatProvider.peerLastSeen,
           );
 
+    final appointment = appointmentProvider.currentAppointment;
+    final allowAvCall =
+        appointment != null && canPlaceAvCall(appointment);
+
+    void showCallBlockedMessage() {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(avCallWindowEndedMessage)),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: _ChatAppBar(
@@ -165,7 +176,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         presenceLabel: presenceLabel,
         isOnline: chatProvider.peerOnline,
         isTyping: chatProvider.isPeerTyping,
+        callsEnabled: allowAvCall,
         onAudioCall: () {
+          if (!allowAvCall) {
+            showCallBlockedMessage();
+            return;
+          }
           context.read<AudioCallProvider>().startOutgoing(
             appointmentId: widget.appointmentId,
             peerDisplayName: headerName,
@@ -178,6 +194,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           );
         },
         onVideoCall: () {
+          if (!allowAvCall) {
+            showCallBlockedMessage();
+            return;
+          }
           context.read<AudioCallProvider>().startOutgoing(
             appointmentId: widget.appointmentId,
             peerDisplayName: headerName,
@@ -265,6 +285,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.presenceLabel,
     required this.isOnline,
     required this.isTyping,
+    required this.callsEnabled,
     required this.onAudioCall,
     required this.onVideoCall,
   });
@@ -274,6 +295,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String presenceLabel;
   final bool isOnline;
   final bool isTyping;
+  final bool callsEnabled;
   final VoidCallback onAudioCall;
   final VoidCallback onVideoCall;
 
@@ -347,15 +369,21 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         _HeaderActionButton(
           icon: AppIconly.phone,
-          backgroundColor: AppColors.primaryLight,
-          iconColor: AppColors.primaryDark,
+          backgroundColor: callsEnabled
+              ? AppColors.primaryLight
+              : AppColors.fieldFill,
+          iconColor:
+              callsEnabled ? AppColors.primaryDark : AppColors.textMuted,
           onPressed: onAudioCall,
         ),
         SizedBox(width: 8.w),
         _HeaderActionButton(
           icon: AppIconly.video,
-          backgroundColor: AppColors.primaryLight,
-          iconColor: AppColors.primaryDark,
+          backgroundColor: callsEnabled
+              ? AppColors.primaryLight
+              : AppColors.fieldFill,
+          iconColor:
+              callsEnabled ? AppColors.primaryDark : AppColors.textMuted,
           onPressed: onVideoCall,
         ),
         SizedBox(width: 12.w),
