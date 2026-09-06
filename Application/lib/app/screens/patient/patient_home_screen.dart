@@ -12,7 +12,7 @@ import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../state/patient_home_provider.dart';
 import '../../utils/banner_expiry_scheduler.dart';
-import '../../widgets/app_error_box.dart';
+import '../../widgets/app_error_dialog.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
@@ -108,10 +108,28 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
       doctorProvider.loadProfile(),
       appointmentProvider.loadMyAppointments(),
     ]);
+    if (!mounted) {
+      return;
+    }
+    await _presentHomeErrorIfNeeded(homeProvider);
+  }
+
+  Future<void> _presentHomeErrorIfNeeded(PatientHomeProvider homeProvider) async {
+    final action = await AppErrorDialog.presentLoadError(
+      context,
+      message: homeProvider.errorMessage,
+      clearError: homeProvider.clearError,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == AppErrorDialogAction.retry) {
+      await _loadData();
+    }
   }
 
   void _joinConsultation(AppointmentModel upcoming) {
-    if (canJoinVideoCall(upcoming)) {
+    if (canJoinAvCall(upcoming)) {
       AppRouter.goCall(context, upcoming.id);
       return;
     }
@@ -175,10 +193,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                       AppRouter.goNotifications(context);
                     },
                   ),
-                  if (homeProvider.errorMessage != null) ...[
-                    SizedBox(height: 16.h),
-                    AppErrorBox(message: homeProvider.errorMessage!),
-                  ],
                   SizedBox(height: 20.h),
                   if (upcoming != null)
                     PatientHeroCard(
