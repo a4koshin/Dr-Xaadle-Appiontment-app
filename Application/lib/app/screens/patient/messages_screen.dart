@@ -8,7 +8,7 @@ import '../../state/appointment_provider.dart';
 import '../../state/auth_provider.dart';
 import '../../state/chat_provider.dart';
 import '../../state/doctor_provider.dart';
-import '../../widgets/app_error_box.dart';
+import '../../widgets/app_error_dialog.dart';
 import '../../widgets/app_loading_spinner.dart';
 import '../../../router/app_router.dart';
 import 'patient_formatters.dart';
@@ -31,11 +31,26 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 
   Future<void> _loadData() async {
+    final chatProvider = context.read<ChatProvider>();
     await Future.wait([
       context.read<DoctorProvider>().loadProfile(),
       context.read<AppointmentProvider>().loadMyAppointments(),
-      context.read<ChatProvider>().loadConversations(),
+      chatProvider.loadConversations(),
     ]);
+    if (!mounted) {
+      return;
+    }
+    final action = await AppErrorDialog.presentLoadError(
+      context,
+      message: chatProvider.errorMessage,
+      clearError: chatProvider.clearError,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == AppErrorDialogAction.retry) {
+      await _loadData();
+    }
   }
 
   String _formatTime(DateTime? time) {
@@ -121,10 +136,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           fontSize: 22.sp,
                         ),
                       ),
-                      if (chatProvider.errorMessage != null) ...[
-                        SizedBox(height: 16.h),
-                        AppErrorBox(message: chatProvider.errorMessage!),
-                      ],
                       SizedBox(height: 20.h),
                       if (conversations.isEmpty)
                         Text(
