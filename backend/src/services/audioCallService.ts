@@ -1,4 +1,5 @@
 import prisma from "../config/prisma";
+import { assertAvCallAllowed } from "../lib/avCallWindow";
 import { callSystemMessageText, normalizeCallType } from "../lib/callCopy";
 import { getIceServers } from "../lib/iceServers";
 import { chatService } from "./chatService";
@@ -154,6 +155,7 @@ export const audioCallService = {
       callerId,
       role,
     );
+    assertAvCallAllowed(appointment);
 
     const receiverId =
       role === "PATIENT"
