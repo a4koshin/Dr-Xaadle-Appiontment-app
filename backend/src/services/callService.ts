@@ -2,6 +2,7 @@ import pkg from "agora-token";
 const { RtcTokenBuilder, RtcRole } = pkg;
 import prisma from "../config/prisma";
 import { env } from "../config/env";
+import { assertAvCallAllowed } from "../lib/avCallWindow";
 
 const TOKEN_EXPIRY_SECONDS = 3600; // 1 hour
 
@@ -17,9 +18,7 @@ export const callService = {
     });
 
     if (!appt) throw new Error("Appointment not found.");
-    if (appt.status !== "APPROVED") {
-      throw new Error("Appointment is not approved for calling.");
-    }
+    assertAvCallAllowed(appt);
     if (!appt.payment || appt.payment.status !== "SUCCESS") {
       throw new Error("Payment must be completed before joining the call.");
     }
