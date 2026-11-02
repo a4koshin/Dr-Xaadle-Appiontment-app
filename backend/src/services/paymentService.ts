@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import prisma from '../config/prisma';
+import { env } from '../config/env';
 import { PaymentMethod } from '../generated/prisma/enums';
 import { sendPushNotification, FcmTitles } from '../lib/fcm';
+import {
+  sendNewAppointmentEmail,
+} from '../lib/email';
 import { createNotification } from './notificationService';
 import { getIO } from '../config/socket';
 import { userRoom } from '../socket/roomUtils';
@@ -21,13 +25,107 @@ export const WebhookSchema = z.object({
   reference: z.string().min(1),
   transactionId: z.string().min(1),
   status: z.enum(['SUCCESS', 'FAILED']),
+  amount: z.number().positive().optional(),
 });
 
 export type InitiatePaymentInput = z.infer<typeof InitiatePaymentSchema>;
 export type ConfirmPaymentInput = z.infer<typeof ConfirmPaymentSchema>;
 export type WebhookInput = z.infer<typeof WebhookSchema>;
 
-const CONSULTATION_FEE = 5.0;
+const DEFAULT_CONSULTATION_FEE = 5.0;
+
+async function resolveConsultationFee(): Promise<number> {
+  const profile = await prisma.doctorProfile.findFirst({
+    select: { consultationFee: true },
+  });
+  const fee = profile?.consultationFee;
+  return typeof fee === 'number' && fee > 0 ? fee : DEFAULT_CONSULTATION_FEE;
+}
+
+function allowMockPayment(): boolean {
+  return env.NODE_ENV !== 'production';
+}
+
+async function markAppointmentPaidAfterSuccess(appointmentId: string, amount: number) {
+  const appt = await prisma.appointment.update({
+    where: { id: appointmentId },
+    data: {
+      status: 'PENDING',
+      reservationExpiresAt: null,
+    },
+    include: {
+      patient: { select: { id: true, fullName: true, fcmToken: true } },
+    },
+  });
+
+  if (appt.patient.fcmToken) {
+    sendPushNotification({
+      token: appt.patient.fcmToken,
+      title: FcmTitles.PAYMENT_CONFIRMED,
+      body: `Payment of $${amount.toFixed(2)} confirmed! Waiting for doctor approval.`,
+      data: { appointmentId, type: 'PAYMENT_CONFIRMED' },
+    });
+  }
+
+  createNotification({
+    userId: appt.patient.id,
+    appointmentId,
+    title: FcmTitles.PAYMENT_CONFIRMED,
+    body: `Payment of $${amount.toFixed(2)} confirmed! Waiting for doctor approval.`,
+  });
+
+  try {
+    getIO().to(userRoom(appt.patient.id)).emit('payment:confirmed', {
+      appointmentId,
+    });
+  } catch (_) {}
+
+  // Notify doctor only after payment succeeds.
+  (async () => {
+    try {
+      const doctor = await prisma.user.findFirst({
+        where: { role: 'DOCTOR' },
+        select: { id: true, email: true, fcmToken: true },
+      });
+      if (!doctor) return;
+
+      const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
+      const patientName = appt.patient.fullName;
+
+      if (doctor.fcmToken) {
+        sendPushNotification({
+          token: doctor.fcmToken,
+          title: FcmTitles.NEW_APPOINTMENT,
+          body: `New paid appointment from ${patientName} on ${scheduledStr}`,
+          data: { appointmentId, type: 'NEW_APPOINTMENT' },
+        });
+      }
+
+      createNotification({
+        userId: doctor.id,
+        appointmentId,
+        title: FcmTitles.NEW_APPOINTMENT,
+        body: `New paid appointment from ${patientName} on ${scheduledStr}`,
+      });
+
+      if (doctor.email) {
+        await sendNewAppointmentEmail(doctor.email, patientName, scheduledStr);
+      }
+
+      try {
+        getIO().to(userRoom(doctor.id)).emit('appointment:new', {
+          appointmentId,
+          patientName,
+          scheduledAt: appt.scheduledAt.toISOString(),
+        });
+      } catch (_) {}
+    } catch (err) {
+      console.error('Doctor notification failed after payment:', err);
+    }
+  })();
+
+  return appt;
+}
 
 export const paymentService = {
   initiatePayment: async (patientId: string, data: InitiatePaymentInput) => {
@@ -36,8 +134,14 @@ export const paymentService = {
     });
     if (!appt) throw new Error('Appointment not found.');
     if (appt.patientId !== patientId) throw new Error('Not your appointment.');
-    if (appt.status !== 'PENDING') {
-      throw new Error('Appointment is not in pending state.');
+    if (appt.status !== 'PENDING_PAYMENT') {
+      throw new Error('Appointment is not awaiting payment.');
+    }
+    if (
+      appt.reservationExpiresAt &&
+      appt.reservationExpiresAt.getTime() <= Date.now()
+    ) {
+      throw new Error('Reservation expired. Please select a new time slot.');
     }
 
     const existing = await prisma.payment.findUnique({
@@ -47,12 +151,14 @@ export const paymentService = {
       throw new Error('Payment already completed.');
     }
 
+    const fee = await resolveConsultationFee();
+
     const payment = await prisma.payment.upsert({
       where: { appointmentId: data.appointmentId },
       create: {
         appointmentId: data.appointmentId,
         patientId,
-        amount: CONSULTATION_FEE,
+        amount: fee,
         method: data.method,
         phone: data.phone,
         status: 'PENDING',
@@ -60,35 +166,29 @@ export const paymentService = {
       update: {
         method: data.method,
         phone: data.phone,
+        amount: fee,
         status: 'PENDING',
       },
     });
 
     /**
      * ── PAYMENT GATEWAY INTEGRATION POINT ──────────────────────────────────
-     *
-     * Hormuud EVC+:
-     *   POST https://api.hormuud.com/api/EvcPlus/cashIn
-     *   Body: { phoneNumber: data.phone, amount: CONSULTATION_FEE, description: 'Dr Xaadle' }
-     *   Response: { sessionId, status }
-     *   Store sessionId to verify OTP later.
-     *
-     * Somtel E-Dahab:
-     *   POST https://api.somtel.com/edahab/payment
-     *   Body: { phone: data.phone, amount: CONSULTATION_FEE, reference: payment.reference }
-     *   Response: { transactionRef, status }
-     *
-     * Both gateways send OTP to data.phone.
-     * Patient submits OTP to POST /api/payments/confirm.
+     * Real Hormuud EVC+ / Somtel E-Dahab calls go here.
+     * Until configured, production confirm stays blocked.
      * ───────────────────────────────────────────────────────────────────────
      */
 
     return {
       reference: payment.reference,
-      amount: CONSULTATION_FEE,
+      amount: fee,
       method: data.method,
       phone: data.phone,
-      message: `OTP sent to ${data.phone}. Enter it to confirm your payment.`,
+      appointmentId: data.appointmentId,
+      reservationExpiresAt: appt.reservationExpiresAt,
+      mockAllowed: allowMockPayment(),
+      message: allowMockPayment()
+        ? `OTP sent to ${data.phone}. Enter it to confirm your payment.`
+        : 'Payment provider is not configured for production. Contact support.',
     };
   },
 
@@ -97,114 +197,135 @@ export const paymentService = {
       where: { reference: data.reference },
       include: {
         patient: { select: { id: true, fcmToken: true } },
+        appointment: true,
       },
     });
 
     if (!payment) throw new Error('Payment not found.');
     if (payment.status === 'SUCCESS') {
-      throw new Error('Payment already confirmed.');
+      return payment;
+    }
+
+    if (payment.appointment.status !== 'PENDING_PAYMENT') {
+      throw new Error('Appointment is not awaiting payment.');
+    }
+    if (
+      payment.appointment.reservationExpiresAt &&
+      payment.appointment.reservationExpiresAt.getTime() <= Date.now()
+    ) {
+      throw new Error('Reservation expired. Please select a new time slot.');
+    }
+
+    if (!allowMockPayment()) {
+      throw new Error(
+        'Payment confirmation is unavailable until a live payment provider is configured.',
+      );
     }
 
     /**
-     * ── OTP VERIFICATION INTEGRATION POINT ─────────────────────────────────
-     *
-     * Hormuud EVC+:
-     *   POST https://api.hormuud.com/api/EvcPlus/verifyOtp
-     *   Body: { sessionId: <stored sessionId>, otp: data.otp }
-     *
-     * Somtel E-Dahab:
-     *   POST https://api.somtel.com/edahab/verify
-     *   Body: { transactionRef: <stored ref>, otp: data.otp }
-     *
-     * Replace the mock below with the real gateway response.
-     * ───────────────────────────────────────────────────────────────────────
+     * Dev-only mock: any OTP length ≥ 4 succeeds.
+     * Production must never reach this path.
      */
-    const otpValid = data.otp.length >= 4; // Mock — replace with real call
-    const newStatus = otpValid ? 'SUCCESS' : 'FAILED';
+    const otpValid = data.otp.length >= 4;
+    if (!otpValid) {
+      const failed = await prisma.payment.update({
+        where: { reference: data.reference },
+        data: { status: 'FAILED' },
+      });
+      return failed;
+    }
+
+    const expectedFee = await resolveConsultationFee();
+    if (Math.abs(Number(payment.amount) - expectedFee) > 0.001) {
+      throw new Error('Payment amount does not match consultation fee.');
+    }
 
     const updated = await prisma.payment.update({
       where: { reference: data.reference },
       data: {
-        status: newStatus,
-        transactionId: otpValid ? `TXN-${Date.now()}` : undefined,
-        paidAt: otpValid ? new Date() : undefined,
+        status: 'SUCCESS',
+        transactionId: `TXN-DEV-${Date.now()}`,
+        paidAt: new Date(),
       },
     });
 
-    if (otpValid) {
-      if (payment.patient.fcmToken) {
-        sendPushNotification({
-          token: payment.patient.fcmToken,
-          title: FcmTitles.PAYMENT_CONFIRMED,
-          body: `Payment of $${CONSULTATION_FEE} confirmed! Waiting for doctor approval.`,
-          data: { appointmentId: payment.appointmentId, type: 'PAYMENT_CONFIRMED' },
-        });
-      }
-
-      createNotification({
-        userId: payment.patient.id,
-        appointmentId: payment.appointmentId,
-        title: FcmTitles.PAYMENT_CONFIRMED,
-        body: `Payment of $${CONSULTATION_FEE} confirmed! Waiting for doctor approval.`,
-      });
-
-      try {
-        getIO().to(userRoom(payment.patient.id)).emit('payment:confirmed', {
-          appointmentId: payment.appointmentId,
-        });
-      } catch (_) {}
-    }
+    await markAppointmentPaidAfterSuccess(
+      payment.appointmentId,
+      Number(payment.amount),
+    );
 
     return updated;
   },
 
   handleWebhook: async (data: WebhookInput) => {
+    // Real provider webhooks must validate signatures before this runs.
+    // Without a configured provider secret, reject SUCCESS in production.
+    if (!allowMockPayment() && data.status === 'SUCCESS') {
+      console.warn('Webhook SUCCESS rejected: payment provider not configured.');
+      return { received: true, accepted: false };
+    }
+
     const payment = await prisma.payment.findUnique({
       where: { reference: data.reference },
       include: {
-        patient: { select: { id: true, fcmToken: true } },
+        appointment: true,
       },
     });
 
     if (!payment) {
       console.warn(`Webhook: unknown reference ${data.reference}`);
-      return { received: true };
+      return { received: true, accepted: false };
+    }
+
+    // Idempotent: already SUCCESS → no-op.
+    if (payment.status === 'SUCCESS') {
+      return { received: true, accepted: true, duplicate: true };
+    }
+
+    if (data.status === 'SUCCESS') {
+      const expectedFee = await resolveConsultationFee();
+      if (
+        data.amount != null &&
+        Math.abs(Number(data.amount) - expectedFee) > 0.001
+      ) {
+        console.warn(
+          `Webhook amount mismatch for ${data.reference}: got ${data.amount}, expected ${expectedFee}`,
+        );
+        return { received: true, accepted: false };
+      }
+      if (Math.abs(Number(payment.amount) - expectedFee) > 0.001) {
+        console.warn(`Stored payment amount mismatch for ${data.reference}`);
+        return { received: true, accepted: false };
+      }
+
+      await prisma.payment.update({
+        where: { reference: data.reference },
+        data: {
+          status: 'SUCCESS',
+          transactionId: data.transactionId,
+          paidAt: new Date(),
+        },
+      });
+
+      if (payment.appointment.status === 'PENDING_PAYMENT') {
+        await markAppointmentPaidAfterSuccess(
+          payment.appointmentId,
+          Number(payment.amount),
+        );
+      }
+
+      return { received: true, accepted: true };
     }
 
     await prisma.payment.update({
       where: { reference: data.reference },
       data: {
-        status: data.status,
+        status: 'FAILED',
         transactionId: data.transactionId,
-        paidAt: data.status === 'SUCCESS' ? new Date() : undefined,
       },
     });
 
-    if (data.status === 'SUCCESS') {
-      if (payment.patient.fcmToken) {
-        sendPushNotification({
-          token: payment.patient.fcmToken,
-          title: FcmTitles.PAYMENT_CONFIRMED,
-          body: 'Payment confirmed! Waiting for doctor approval.',
-          data: { type: 'PAYMENT_CONFIRMED' },
-        });
-      }
-
-      createNotification({
-        userId: payment.patient.id,
-        appointmentId: payment.appointmentId,
-        title: FcmTitles.PAYMENT_CONFIRMED,
-        body: 'Payment confirmed! Waiting for doctor approval.',
-      });
-
-      try {
-        getIO().to(userRoom(payment.patient.id)).emit('payment:confirmed', {
-          appointmentId: payment.appointmentId,
-        });
-      } catch (_) {}
-    }
-
-    return { received: true };
+    return { received: true, accepted: true };
   },
 
   getMyPayments: async (patientId: string) => {
@@ -247,20 +368,6 @@ export const paymentService = {
     if (payment.status !== 'SUCCESS') {
       throw new Error('Only successful payments can be refunded.');
     }
-
-    /**
-     * ── REFUND GATEWAY INTEGRATION POINT ───────────────────────────────────
-     *
-     * Hormuud EVC+:
-     *   POST https://api.hormuud.com/api/EvcPlus/reversal
-     *   Body: { transactionId: payment.transactionId, amount: payment.amount }
-     *
-     * Somtel E-Dahab:
-     *   POST https://api.somtel.com/edahab/refund
-     *   Body: { transactionRef: payment.reference, amount: payment.amount }
-     *
-     * ───────────────────────────────────────────────────────────────────────
-     */
 
     const updated = await prisma.payment.update({
       where: { appointmentId },
