@@ -3,9 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_text_styles.dart';
-import '../../models/enums/user_role.dart';
 import '../../state/appointment_provider.dart';
-import '../../state/auth_provider.dart';
 import '../../state/doctor_provider.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_error_box.dart';
@@ -76,12 +74,8 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
       return;
     }
 
-    final role = context.read<AuthProvider>().userRole ?? UserRole.patient;
-    AppRouter.goAppointmentAndClearToHome(
-      context,
-      appointment.id,
-      role,
-    );
+    // Payment-gated booking: go straight to payment after reservation.
+    AppRouter.goPaymentAndClearToHome(context, appointment.id);
   }
 
   @override
@@ -197,7 +191,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                 Padding(
                   padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 16.h),
                   child: AppButton(
-                    label: 'Book appointment →',
+                    label: 'Reserve slot & pay →',
                     isLoading: appointmentProvider.isLoading,
                     onPressed: appointmentProvider.isLoading
                         ? null
