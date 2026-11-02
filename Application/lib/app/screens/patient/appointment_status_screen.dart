@@ -34,13 +34,28 @@ class AppointmentStatusScreen extends StatefulWidget {
       _AppointmentStatusScreenState();
 }
 
-class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
+class _AppointmentStatusScreenState extends State<AppointmentStatusScreen>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadAppointment();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadAppointment();
+    }
   }
 
   Future<void> _loadAppointment() async {
@@ -60,13 +75,18 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
     }
 
     if (appointment.status == AppointmentStatus.cancelled ||
-        appointment.status == AppointmentStatus.declined) {
+        appointment.status == AppointmentStatus.declined ||
+        appointment.status == AppointmentStatus.expired) {
       return false;
+    }
+
+    if (appointment.status == AppointmentStatus.pendingPayment) {
+      return true;
     }
 
     final payment = appointment.payment;
     if (payment == null) {
-      return true;
+      return appointment.status == AppointmentStatus.pending;
     }
 
     return payment.status != PaymentStatus.success;
@@ -96,7 +116,8 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
     if (appointment == null) {
       return false;
     }
-    return appointment.status == AppointmentStatus.pending ||
+    return appointment.status == AppointmentStatus.pendingPayment ||
+        appointment.status == AppointmentStatus.pending ||
         appointment.status == AppointmentStatus.approved;
   }
 
@@ -132,8 +153,12 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen> {
     required AppointmentModel appointment,
     required bool needsPayment,
   }) {
-    if (needsPayment) {
-      return 'Complete payment to send this visit to your doctor.';
+    if (appointment.status == AppointmentStatus.expired) {
+      return 'This reservation expired before payment. Please book a new slot.';
+    }
+    if (needsPayment ||
+        appointment.status == AppointmentStatus.pendingPayment) {
+      return 'Complete payment within 10 minutes to hold this slot and notify your doctor.';
     }
     if (appointment.status == AppointmentStatus.pending) {
       return 'Payment received. Your doctor will review this visit shortly.';
