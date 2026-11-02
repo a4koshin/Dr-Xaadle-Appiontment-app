@@ -382,7 +382,22 @@ abstract final class AppRouter {
   }
 
   static void goChooseVisitType(BuildContext context) {
-    Navigator.of(context).pushNamed(AppRoutes.chooseVisitType);
+    // Visit-type step removed from booking; go straight to slots.
+    Navigator.of(context).pushNamed(AppRoutes.doctorSlots);
+  }
+
+  /// After creating a PENDING_PAYMENT reservation, open payment and keep home under it.
+  static void goPaymentAndClearToHome(
+    BuildContext context,
+    String appointmentId,
+  ) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.paymentsInitiate,
+      (route) =>
+          route.settings.name == AppRoutes.homePatient ||
+          route.settings.name == AppRoutes.homeDoctor,
+      arguments: appointmentId,
+    );
   }
 
   static void goDoctorSlots(BuildContext context) {
