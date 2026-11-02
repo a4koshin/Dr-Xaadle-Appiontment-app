@@ -139,6 +139,10 @@ export const doctorService = {
         OR: [
           { status: "APPROVED" },
           { status: "PENDING", payment: { status: "SUCCESS" } },
+          {
+            status: "PENDING_PAYMENT",
+            reservationExpiresAt: { gt: new Date() },
+          },
         ],
       },
       select: { scheduledAt: true },
