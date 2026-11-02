@@ -15,6 +15,8 @@ export type ChatNotificationInput = {
   appointmentId: string;
   messageId: string;
   recipientIsViewing: boolean;
+  /** When true, the recipient has a live /chat socket — client handles alerts. */
+  recipientOnline?: boolean;
 };
 
 const PLATFORMS = new Set<DevicePlatform>(["ios", "android"]);
@@ -153,6 +155,11 @@ export const chatNotificationService = {
 
   sendChatNotification: async (input: ChatNotificationInput) => {
     if (input.recipientIsViewing || input.recipientId === input.senderId) {
+      return { sent: 0, skipped: true as const };
+    }
+    // Online recipients get the message over the socket and show an in-app
+    // banner or local notification. Push is reserved for offline / killed apps.
+    if (input.recipientOnline) {
       return { sent: 0, skipped: true as const };
     }
 
