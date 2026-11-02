@@ -156,6 +156,23 @@ describe("chatNotificationService.sendChatNotification", () => {
     expect(deliverPushNotification).not.toHaveBeenCalled();
   });
 
+  it("skips FCM when the recipient is online on the chat socket", async () => {
+    const result = await chatNotificationService.sendChatNotification({
+      recipientId: "doctor-1",
+      senderId: "patient-1",
+      senderRole: "PATIENT",
+      senderName: "Amina",
+      conversationId: "patient-1",
+      appointmentId: "appt-1",
+      messageId: "msg-1",
+      recipientIsViewing: false,
+      recipientOnline: true,
+    });
+
+    expect(result).toEqual({ sent: 0, skipped: true });
+    expect(deliverPushNotification).not.toHaveBeenCalled();
+  });
+
   it("sends a safe payload to every registered device", async () => {
     const result = await chatNotificationService.sendChatNotification({
       recipientId: "doctor-1",
