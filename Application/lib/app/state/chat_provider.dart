@@ -364,36 +364,41 @@ class ChatProvider extends ChangeNotifier {
   }
 
   void _handleNewMessage(Map<String, dynamic> data) {
-    final message = ChatMessageModel.fromJson(data);
-    final isOwn = _currentUserId != null && message.senderId == _currentUserId;
-    final inActiveThread = _belongsToActiveThread(message);
+    try {
+      final message = ChatMessageModel.fromJson(data);
+      final isOwn =
+          _currentUserId != null && message.senderId == _currentUserId;
+      final inActiveThread = _belongsToActiveThread(message);
 
-    if (!isOwn && !_markIncomingProcessed(message.id)) {
-      return;
-    }
+      if (!isOwn && !_markIncomingProcessed(message.id)) {
+        return;
+      }
 
-    if (!inActiveThread) {
-      _upsertConversationPreview(message, unreadDelta: isOwn ? 0 : 1);
+      if (!inActiveThread) {
+        _upsertConversationPreview(message, unreadDelta: isOwn ? 0 : 1);
+        notifyListeners();
+        if (!isOwn) {
+          _alertForIncomingMessage(message, inActiveThread: false);
+          socketService.ackChatDelivered([message.id]);
+        }
+        return;
+      }
+
+      _upsertIncomingMessage(message);
+      _upsertConversationPreview(message, unreadDelta: 0);
       notifyListeners();
       if (!isOwn) {
-        _alertForIncomingMessage(message, inActiveThread: false);
         socketService.ackChatDelivered([message.id]);
+        _alertForIncomingMessage(message, inActiveThread: true);
+        final appointmentId = activeAppointmentId;
+        if (appointmentId != null) {
+          socketService.markChatRead(appointmentId);
+          _clearUnreadForAppointment(appointmentId);
+          notifyListeners();
+        }
       }
-      return;
-    }
-
-    _upsertIncomingMessage(message);
-    _upsertConversationPreview(message, unreadDelta: 0);
-    notifyListeners();
-    if (!isOwn) {
-      socketService.ackChatDelivered([message.id]);
-      _alertForIncomingMessage(message, inActiveThread: true);
-      final appointmentId = activeAppointmentId;
-      if (appointmentId != null) {
-        socketService.markChatRead(appointmentId);
-        _clearUnreadForAppointment(appointmentId);
-        notifyListeners();
-      }
+    } catch (error, stack) {
+      debugPrint('Chat new-message handling failed: $error\n$stack');
     }
   }
 
@@ -584,13 +589,12 @@ class ChatProvider extends ChangeNotifier {
       return;
     }
 
-    if (!isAppResumed && pushNotificationService.firebaseReady) {
-      return;
-    }
+    final patientId = message.patientId ?? message.conversationId;
+    final fromDoctor = patientId != null && message.senderId != patientId;
 
+    // App backgrounded/locked: always surface a local notification from the
+    // realtime socket. Do not rely on FCM alone (tokens/viewing flags fail often).
     if (!isAppResumed) {
-      final patientId = message.patientId ?? message.conversationId;
-      final fromDoctor = patientId != null && message.senderId != patientId;
       unawaited(
         pushNotificationService.showChatAlert(
           title: safeChatNotificationTitle(
@@ -607,8 +611,6 @@ class ChatProvider extends ChangeNotifier {
       return;
     }
 
-    final patientId = message.patientId ?? message.conversationId;
-    final fromDoctor = patientId != null && message.senderId != patientId;
     final conversation = conversationFor(message.appointmentId);
     incomingBanner = IncomingChatBanner(
       messageId: message.id,
