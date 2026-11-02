@@ -27,6 +27,8 @@ class AppointmentModel {
     this.reviewId,
     this.cancellationReason,
     this.canPlaceAvCall,
+    this.reservationExpiresAt,
+    this.consultationFee,
   });
 
   final String id;
@@ -50,6 +52,8 @@ class AppointmentModel {
   final String? reviewId;
   final String? cancellationReason;
   final bool? canPlaceAvCall;
+  final DateTime? reservationExpiresAt;
+  final double? consultationFee;
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     AppointmentPatientModel? patient;
@@ -99,6 +103,10 @@ class AppointmentModel {
       cancellationReason: parseStringOrNull(json['cancellationReason']),
       canPlaceAvCall: json['canPlaceAvCall'] is bool
           ? json['canPlaceAvCall'] as bool
+          : null,
+      reservationExpiresAt: parseDateTimeOrNull(json['reservationExpiresAt']),
+      consultationFee: json['consultationFee'] is num
+          ? (json['consultationFee'] as num).toDouble()
           : null,
     );
   }
