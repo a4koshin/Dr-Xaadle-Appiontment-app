@@ -34,8 +34,8 @@ class _SplashScreenState extends State<SplashScreen>
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
     );
 
@@ -127,7 +127,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.secondary,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SizedBox(
           width: double.infinity,
@@ -142,18 +142,25 @@ class _SplashScreenState extends State<SplashScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 112.w,
-                      height: 112.h,
-                      alignment: Alignment.center,
-                      padding: EdgeInsets.all(18.w),
+                    DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(24.r),
+                        borderRadius: BorderRadius.circular(22.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.secondary.withValues(alpha: 0.08),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
-                      child: Image.asset(
-                        _iconAsset,
-                        fit: BoxFit.contain,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22.r),
+                        child: Image.asset(
+                          _iconAsset,
+                          width: 88.w,
+                          height: 88.h,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                     SizedBox(height: 24.h),
@@ -161,7 +168,7 @@ class _SplashScreenState extends State<SplashScreen>
                       AppConfig.appName,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.heading2.copyWith(
-                        color: AppColors.textOnSecondary,
+                        color: AppColors.secondary,
                         fontSize: 28.sp,
                         letterSpacing: -0.2,
                       ),
@@ -171,7 +178,7 @@ class _SplashScreenState extends State<SplashScreen>
                       _tagline,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.heroMuted,
+                        color: AppColors.secondary,
                         fontSize: 11.sp,
                         letterSpacing: 2.4,
                       ),
@@ -185,7 +192,7 @@ class _SplashScreenState extends State<SplashScreen>
                 height: 22.h,
                 child: CircularProgressIndicator(
                   strokeWidth: 1.5,
-                  color: AppColors.heroMuted,
+                  color: AppColors.secondary,
                 ),
               ),
               SizedBox(height: 48.h),
