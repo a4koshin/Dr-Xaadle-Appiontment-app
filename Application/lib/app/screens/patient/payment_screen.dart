@@ -31,12 +31,14 @@ class PaymentScreen extends StatefulWidget {
   State<PaymentScreen> createState() => _PaymentScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class _PaymentScreenState extends State<PaymentScreen>
+    with WidgetsBindingObserver {
   final _phoneController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final paymentProvider = context.read<PaymentProvider>();
       paymentProvider.clearPaymentFlow();
@@ -71,17 +73,29 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       setState(() {});
 
-      context.read<AppointmentProvider>().loadAppointmentById(
-            widget.appointmentId,
-          );
+      _reloadAppointment();
       context.read<DoctorProvider>().loadProfile();
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _phoneController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _reloadAppointment();
+    }
+  }
+
+  void _reloadAppointment() {
+    context.read<AppointmentProvider>().loadAppointmentById(
+          widget.appointmentId,
+        );
   }
 
   String _normalizePhone(String input) {
@@ -108,7 +122,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     paymentProvider.setPaymentPhone(normalized);
 
-    final success = await paymentProvider.initiatePayment(
+    final success = await paymentProvider.payWithoutOtpScreen(
       appointmentId: widget.appointmentId,
     );
 
@@ -116,13 +130,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
       return;
     }
 
-    AppRouter.goPaymentConfirm(context, widget.appointmentId);
+    AppRouter.goPaymentReceipt(context, widget.appointmentId);
   }
 
   double _readAmount(AppointmentProvider appointmentProvider) {
-    final payment = appointmentProvider.currentAppointment?.payment;
+    final appointment = appointmentProvider.currentAppointment;
+    final payment = appointment?.payment;
     if (payment != null) {
       return payment.amount;
+    }
+    if (appointment?.consultationFee != null) {
+      return appointment!.consultationFee!;
     }
 
     final doctor = context.read<DoctorProvider>().doctorUser?.doctorProfile;
