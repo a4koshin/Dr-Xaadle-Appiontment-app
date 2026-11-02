@@ -8,9 +8,11 @@ import { presenceService } from "./presenceService";
 const CHAT_BLOCKED_STATUSES: AppointmentStatus[] = [
   AppointmentStatus.DECLINED,
   AppointmentStatus.CANCELLED,
+  AppointmentStatus.EXPIRED,
 ];
 
 const CHAT_LIST_STATUSES: AppointmentStatus[] = [
+  AppointmentStatus.PENDING_PAYMENT,
   AppointmentStatus.PENDING,
   AppointmentStatus.APPROVED,
   AppointmentStatus.COMPLETED,
