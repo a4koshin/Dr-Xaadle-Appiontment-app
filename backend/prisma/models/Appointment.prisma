@@ -3,7 +3,7 @@ model Appointment {
   patientId    String
   scheduledAt  DateTime
   slotDuration Int               @default(30)
-  status       AppointmentStatus @default(PENDING)
+  status       AppointmentStatus @default(PENDING_PAYMENT)
   symptoms     String
   severity     Int
   duration     String
@@ -13,6 +13,8 @@ model Appointment {
   reminded15m  DateTime?
   cancellationReason String?
   completedAt  DateTime?
+  /// Soft hold deadline for unpaid reservations (PENDING_PAYMENT).
+  reservationExpiresAt DateTime?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
