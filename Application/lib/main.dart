@@ -163,8 +163,10 @@ void main() async {
           create: (_) => RenewalProvider(renewalService: renewalService),
         ),
         ChangeNotifierProvider<NotificationProvider>(
-          create: (_) =>
-              NotificationProvider(notificationService: notificationService),
+          create: (_) => NotificationProvider(
+            notificationService: notificationService,
+            socketService: socketService,
+          ),
         ),
         ChangeNotifierProvider<NotificationPreferencesProvider>(
           create: (_) => NotificationPreferencesProvider(
