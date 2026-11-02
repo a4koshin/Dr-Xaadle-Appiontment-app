@@ -9,6 +9,7 @@ import {
 import { createNotification } from './notificationService';
 import { getIO } from '../config/socket';
 import { userRoom } from '../socket/roomUtils';
+import { emitRealtimeNotification } from '../lib/realtimeNotification';
 
 export const InitiatePaymentSchema = z.object({
   appointmentId: z.string().cuid(),
@@ -67,7 +68,7 @@ async function markAppointmentPaidAfterSuccess(appointmentId: string, amount: nu
     });
   }
 
-  createNotification({
+  const patientNotification = await createNotification({
     userId: appt.patient.id,
     appointmentId,
     title: FcmTitles.PAYMENT_CONFIRMED,
@@ -79,6 +80,16 @@ async function markAppointmentPaidAfterSuccess(appointmentId: string, amount: nu
       appointmentId,
     });
   } catch (_) {}
+
+  emitRealtimeNotification({
+    id: patientNotification.id,
+    userId: appt.patient.id,
+    appointmentId,
+    title: patientNotification.title,
+    body: patientNotification.body,
+    type: 'PAYMENT_CONFIRMED',
+    createdAt: patientNotification.createdAt.toISOString(),
+  });
 
   // Notify doctor only after payment succeeds.
   (async () => {
@@ -101,7 +112,7 @@ async function markAppointmentPaidAfterSuccess(appointmentId: string, amount: nu
         });
       }
 
-      createNotification({
+      const doctorNotification = await createNotification({
         userId: doctor.id,
         appointmentId,
         title: FcmTitles.NEW_APPOINTMENT,
@@ -119,6 +130,20 @@ async function markAppointmentPaidAfterSuccess(appointmentId: string, amount: nu
           scheduledAt: appt.scheduledAt.toISOString(),
         });
       } catch (_) {}
+
+      emitRealtimeNotification({
+        id: doctorNotification.id,
+        userId: doctor.id,
+        appointmentId,
+        title: doctorNotification.title,
+        body: doctorNotification.body,
+        type: 'NEW_APPOINTMENT',
+        createdAt: doctorNotification.createdAt.toISOString(),
+        data: {
+          patientName,
+          scheduledAt: appt.scheduledAt.toISOString(),
+        },
+      });
     } catch (err) {
       console.error('Doctor notification failed after payment:', err);
     }
