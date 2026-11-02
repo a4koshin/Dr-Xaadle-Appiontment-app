@@ -3,7 +3,7 @@ import { chatNotificationService } from "../services/chatNotificationService";
 import { chatService } from "../services/chatService";
 import {
   emitRealtimeChatMessage,
-  isUserViewingConversation,
+  getRecipientChatPresence,
 } from "../socket/chatHandler";
 
 export const chatController = {
@@ -66,6 +66,11 @@ export const chatController = {
 
       emitRealtimeChatMessage(data);
 
+      const recipientPresence = await getRecipientChatPresence(
+        data.receiverId,
+        data.conversationId,
+      );
+
       void chatNotificationService
         .sendChatNotification({
           recipientId: data.receiverId,
@@ -75,10 +80,8 @@ export const chatController = {
           conversationId: data.conversationId,
           appointmentId: data.appointmentId,
           messageId: data.id,
-          recipientIsViewing: await isUserViewingConversation(
-            data.receiverId,
-            data.conversationId,
-          ),
+          recipientIsViewing: recipientPresence.viewing,
+          recipientOnline: recipientPresence.online,
         })
         .catch((error) => {
           console.error("[Chat] FCM push failed:", error);
