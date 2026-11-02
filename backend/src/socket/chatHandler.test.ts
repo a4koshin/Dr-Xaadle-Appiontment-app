@@ -265,7 +265,7 @@ describe("initChatSocket send-message", () => {
     );
   });
 
-  it("sends FCM when the doctor is in the app on another screen", async () => {
+  it("skips FCM when the doctor is online on another screen (socket alerts)", async () => {
     const ns = createNamespace();
     initChatSocket({ of: () => ns } as never);
     const socket = createSocket("patient-1", "PATIENT");
@@ -286,8 +286,34 @@ describe("initChatSocket send-message", () => {
     expect(sendChatNotification).toHaveBeenCalledWith(
       expect.objectContaining({
         recipientIsViewing: false,
+        recipientOnline: true,
         appointmentId: "appt-1",
         senderId: "patient-1",
+      }),
+    );
+  });
+
+  it("requests FCM when the doctor has no chat socket (app killed)", async () => {
+    const ns = createNamespace();
+    initChatSocket({ of: () => ns } as never);
+    const socket = createSocket("patient-1", "PATIENT");
+    ns.connectionListeners[0](socket);
+
+    createMessage.mockResolvedValue(savedMessage);
+    ns.fetchSockets.mockResolvedValue([]);
+    markDelivered.mockResolvedValue(null);
+
+    await socket.handlers["send-message"]({
+      appointmentId: "appt-1",
+      message: "Hello doctor",
+      clientMessageId: "client-1",
+    });
+
+    expect(sendChatNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientIsViewing: false,
+        recipientOnline: false,
+        appointmentId: "appt-1",
       }),
     );
   });
