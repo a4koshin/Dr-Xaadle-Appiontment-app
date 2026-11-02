@@ -221,6 +221,7 @@ class _StatusPill extends StatelessWidget {
     if (status == AppointmentStatus.completed) return 'Done';
     if (status == AppointmentStatus.cancelled) return 'Cancelled';
     if (status == AppointmentStatus.declined) return 'Declined';
+    if (status == AppointmentStatus.expired) return 'Expired';
     return 'Done';
   }
 }
