@@ -80,6 +80,36 @@ class PaymentProvider extends ChangeNotifier {
     }
   }
 
+  /// Starts payment and completes confirmation without an in-app OTP screen.
+  /// EVC Plus confirms via USSD PIN on the patient's phone; mock backends
+  /// accept any OTP of length ≥ 4 so we finalize silently after initiate.
+  Future<bool> payWithoutOtpScreen({required String appointmentId}) async {
+    final initiated = await initiatePayment(appointmentId: appointmentId);
+    if (!initiated || paymentReference.isEmpty) {
+      return false;
+    }
+
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+    try {
+      paymentOtp = '000000';
+      currentPayment = await paymentService.confirmPayment(
+        reference: paymentReference,
+        otp: paymentOtp,
+      );
+      isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      isLoading = false;
+      errorMessage = getProviderErrorMessage(error);
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> confirmPayment() async {
     if (paymentReference.isEmpty || paymentOtp.isEmpty) {
       errorMessage = 'Please enter the OTP.';
