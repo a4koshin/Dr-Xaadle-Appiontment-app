@@ -97,7 +97,7 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                           const _SuccessIcon(),
                           SizedBox(height: 28.h),
                           Text(
-                            "You're booked!",
+                            'Payment received',
                             textAlign: TextAlign.center,
                             style: AppTextStyles.heading2.copyWith(
                               color: AppColors.secondary,
@@ -106,7 +106,7 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                           ),
                           SizedBox(height: 12.h),
                           Text(
-                            'Your video consultation with $doctorName is confirmed. We\'ll remind you before it starts.',
+                            'Your visit with $doctorName is booked and awaiting doctor approval. We\'ll notify you when it\'s approved.',
                             textAlign: TextAlign.center,
                             style: AppTextStyles.body.copyWith(
                               color: AppColors.textMuted,
