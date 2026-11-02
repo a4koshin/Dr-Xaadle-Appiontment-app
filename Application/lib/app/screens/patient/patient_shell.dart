@@ -78,7 +78,7 @@ class _PatientShellState extends State<PatientShell> {
           }
         },
         onFabPressed: () {
-          AppRouter.goChooseVisitType(context);
+          AppRouter.goDoctorSlots(context);
         },
       ),
     );
