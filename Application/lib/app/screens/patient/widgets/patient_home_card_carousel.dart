@@ -7,9 +7,6 @@ import '../../../../l10n/app_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Promotional home cards shown when the patient has no upcoming appointment.
-///
-/// Replace the slide image paths once assets are added under
-/// `assets/images/home_cards/`.
 class PatientHomeCardCarousel extends StatefulWidget {
   const PatientHomeCardCarousel({
     super.key,
@@ -18,30 +15,30 @@ class PatientHomeCardCarousel extends StatefulWidget {
 
   final VoidCallback onBookNow;
 
-  /// Swap in real assets when available, e.g. `assets/images/home_cards/slide_1.png`.
+  /// Banner art from PDF exports (~2.63:1). Keep order aligned with the assets.
   static List<HomeCardSlide> slidesFor(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return [
       HomeCardSlide(
-        imageAsset: null,
+        imageAsset: 'assets/images/home_cards/slide_video.png',
         title: l10n.videoConsultationsTitle,
         subtitle: l10n.videoConsultationsSubtitle,
         icon: AppIconly.video,
-        gradient: const [Color(0xFF061A40), Color(0xFF0C2D5A)],
+        gradient: const [Color(0xFFE8F5EE), Color(0xFFE8F5EE)],
       ),
       HomeCardSlide(
-        imageAsset: null,
-        title: l10n.digitalPrescriptionsTitle,
-        subtitle: l10n.digitalPrescriptionsSubtitle,
-        icon: AppIconly.medicines,
-        gradient: const [Color(0xFF2E9A73), Color(0xFF3FB489)],
-      ),
-      HomeCardSlide(
-        imageAsset: null,
+        imageAsset: 'assets/images/home_cards/slide_messages.png',
         title: l10n.secureMessagingTitle,
         subtitle: l10n.secureMessagingSubtitle,
         icon: AppIconly.message,
-        gradient: const [Color(0xFF061A40), Color(0xFF2E9A73)],
+        gradient: const [Color(0xFFE8EAF0), Color(0xFFE8EAF0)],
+      ),
+      HomeCardSlide(
+        imageAsset: 'assets/images/home_cards/slide_prescription.png',
+        title: l10n.digitalPrescriptionsTitle,
+        subtitle: l10n.digitalPrescriptionsSubtitle,
+        icon: AppIconly.medicines,
+        gradient: const [Color(0xFFE8F5EE), Color(0xFFE8F5EE)],
       ),
     ];
   }
@@ -52,7 +49,8 @@ class PatientHomeCardCarousel extends StatefulWidget {
 }
 
 class _PatientHomeCardCarouselState extends State<PatientHomeCardCarousel> {
-  static const _cardHeight = 148.0;
+  /// Matches the banner PNG aspect ratio (1560×593 from PDF export).
+  static const _bannerAspectRatio = 1560 / 593;
 
   final PageController _pageController = PageController();
   int _currentPage = 0;
@@ -69,8 +67,8 @@ class _PatientHomeCardCarouselState extends State<PatientHomeCardCarousel> {
 
     return Column(
       children: [
-        SizedBox(
-          height: _cardHeight,
+        AspectRatio(
+          aspectRatio: _bannerAspectRatio,
           child: PageView.builder(
             controller: _pageController,
             itemCount: slides.length,
@@ -78,9 +76,12 @@ class _PatientHomeCardCarouselState extends State<PatientHomeCardCarousel> {
               setState(() => _currentPage = index);
             },
             itemBuilder: (context, index) {
-              return _CarouselCard(
-                slide: slides[index],
-                onTap: widget.onBookNow,
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: 2.w),
+                child: _CarouselCard(
+                  slide: slides[index],
+                  onTap: widget.onBookNow,
+                ),
               );
             },
           ),
@@ -120,6 +121,8 @@ class _CarouselCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = slide.imageAsset != null;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -129,100 +132,114 @@ class _CarouselCard extends StatelessWidget {
           height: double.infinity,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16.r),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: slide.gradient,
-            ),
+            gradient: hasImage
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: slide.gradient,
+                  ),
+            color: hasImage ? slide.gradient.first : null,
           ),
-          child: Stack(
-            children: [
-              if (slide.imageAsset != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16.r),
-                  child: Image.asset(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16.r),
+            child: hasImage
+                ? Image.asset(
                     slide.imageAsset!,
                     width: double.infinity,
                     height: double.infinity,
                     fit: BoxFit.cover,
-                  ),
-                ),
-              Positioned(
-                top: -20,
-                right: -20,
-                child: Container(
-                  width: 90.w,
-                  height: 90.h,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(16.w),
-                child: Row(
+                    alignment: Alignment.center,
+                  )
+                : _PlaceholderContent(slide: slide),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceholderContent extends StatelessWidget {
+  const _PlaceholderContent({required this.slide});
+
+  final HomeCardSlide slide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned(
+          top: -20,
+          right: -20,
+          child: Container(
+            width: 90.w,
+            height: 90.h,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.08),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.all(16.w),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            slide.title,
-                            style: AppTextStyles.heading4.copyWith(
-                              color: AppColors.textOnSecondary,
-                              fontSize: 16.sp,
-                              height: 1.2,
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            slide.subtitle,
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.heroMuted,
-                              fontSize: 12.sp,
-                              height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                    Text(
+                      slide.title,
+                      style: AppTextStyles.heading4.copyWith(
+                        color: AppColors.textOnSecondary,
+                        fontSize: 16.sp,
+                        height: 1.2,
                       ),
                     ),
-                    SizedBox(width: 12.w),
-                    Container(
-                      width: 52.w,
-                      height: 52.h,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(14.r),
+                    SizedBox(height: 6.h),
+                    Text(
+                      slide.subtitle,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.heroMuted,
+                        fontSize: 12.sp,
+                        height: 1.3,
                       ),
-                      child: Icon(
-                        slide.icon,
-                        color: AppColors.textOnSecondary,
-                        size: 26.sp,
-                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              if (slide.imageAsset == null)
-                Positioned(
-                  right: 12,
-                  bottom: 8,
-                  child: Text(
-                    AppLocalizations.of(context).placeholderLabel,
-                    style: AppTextStyles.caption.copyWith(
-                      color: Colors.white.withValues(alpha: 0.35),
-                      fontSize: 10.sp,
-                    ),
-                  ),
+              SizedBox(width: 12.w),
+              Container(
+                width: 52.w,
+                height: 52.h,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14.r),
                 ),
+                child: Icon(
+                  slide.icon,
+                  color: AppColors.textOnSecondary,
+                  size: 26.sp,
+                ),
+              ),
             ],
           ),
         ),
-      ),
+        Positioned(
+          right: 12,
+          bottom: 8,
+          child: Text(
+            AppLocalizations.of(context).placeholderLabel,
+            style: AppTextStyles.caption.copyWith(
+              color: Colors.white.withValues(alpha: 0.35),
+              fontSize: 10.sp,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
