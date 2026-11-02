@@ -61,15 +61,33 @@ export async function isUserViewingConversation(
   userId: string,
   conversationId: string,
 ): Promise<boolean> {
+  const presence = await getRecipientChatPresence(userId, conversationId);
+  return presence.viewing;
+}
+
+export async function isUserOnlineOnChat(userId: string): Promise<boolean> {
+  const presence = await getRecipientChatPresence(userId);
+  return presence.online;
+}
+
+export async function getRecipientChatPresence(
+  userId: string,
+  conversationId?: string,
+): Promise<{ online: boolean; viewing: boolean }> {
   if (!chatNamespace) {
-    return false;
+    return { online: false, viewing: false };
   }
   const sockets = await chatNamespace
     .in(chatService.userRoom(userId))
     .fetchSockets();
-  return sockets.some(
-    (socket) => socket.data?.activeConversationId === conversationId,
-  );
+  return {
+    online: sockets.length > 0,
+    viewing:
+      conversationId != null &&
+      sockets.some(
+        (socket) => socket.data?.activeConversationId === conversationId,
+      ),
+  };
 }
 
 export const initChatSocket = (io: Server): void => {
@@ -260,14 +278,11 @@ export const initChatSocket = (io: Server): void => {
             .except(socket.id)
             .emit("new-message", saved);
 
-          const recipientSockets = await chat
-            .in(chatService.userRoom(saved.receiverId))
-            .fetchSockets();
-          const recipientIsViewing = recipientSockets.some(
-            (recipient) =>
-              recipient.data?.activeConversationId === saved.conversationId,
+          const recipientPresence = await getRecipientChatPresence(
+            saved.receiverId,
+            saved.conversationId,
           );
-          if (recipientSockets.length > 0) {
+          if (recipientPresence.online) {
             const delivered = await chatService.markDelivered(
               saved.id,
               saved.receiverId,
@@ -292,7 +307,8 @@ export const initChatSocket = (io: Server): void => {
               conversationId: saved.conversationId,
               appointmentId: saved.appointmentId,
               messageId: saved.id,
-              recipientIsViewing,
+              recipientIsViewing: recipientPresence.viewing,
+              recipientOnline: recipientPresence.online,
             })
             .catch((error) => {
               console.error("[Chat] FCM push failed:", error);
@@ -459,6 +475,9 @@ export const initChatSocket = (io: Server): void => {
             typing: false,
           });
       }
+      // Always clear viewing state so FCM is not suppressed after a bad leave.
+      socket.data.activeConversationId = undefined;
+      socket.data.activeAppointmentId = undefined;
 
       const result = await presenceService.disconnect(userId, socket.id);
       if (result.becameOffline) {
