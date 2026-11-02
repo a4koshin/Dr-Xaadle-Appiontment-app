@@ -339,6 +339,10 @@ class _PaymentTile extends StatelessWidget {
         return AppColors.success;
       case PaymentStatus.failed:
         return AppColors.error;
+      case PaymentStatus.cancelled:
+        return AppColors.textMuted;
+      case PaymentStatus.expired:
+        return AppColors.error;
       case PaymentStatus.refunded:
         return AppColors.textMuted;
       case PaymentStatus.pending:
@@ -352,6 +356,10 @@ class _PaymentTile extends StatelessWidget {
         return 'Paid';
       case PaymentStatus.failed:
         return 'Failed';
+      case PaymentStatus.cancelled:
+        return 'Cancelled';
+      case PaymentStatus.expired:
+        return 'Expired';
       case PaymentStatus.refunded:
         return 'Refunded';
       case PaymentStatus.pending:
