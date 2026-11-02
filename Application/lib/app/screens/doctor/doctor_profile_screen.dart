@@ -88,13 +88,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     return rating.toStringAsFixed(1);
   }
 
-  String _doctorDisplayId(String userId) {
-    final suffix = userId.length > 5
-        ? userId.substring(userId.length - 5).toUpperCase()
-        : userId.toUpperCase();
-    return 'DR-$suffix';
-  }
-
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
@@ -163,7 +156,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           specialization: profile?.specialization,
                           phone: user.phone,
                         ),
-                        patientDisplayId: _doctorDisplayId(user.id),
                         avatarUrl:
                             user.displayAvatarUrl ?? profile?.avatarUrl,
                         avatarSeed: user.id,
