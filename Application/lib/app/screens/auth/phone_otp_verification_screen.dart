@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -126,16 +125,6 @@ class _PhoneOtpVerificationScreenState extends State<PhoneOtpVerificationScreen>
                 return null;
               },
             ),
-            if (kDebugMode) ...[
-              SizedBox(height: 12.h),
-              Text(
-                'Development: use code 000000',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
             SizedBox(height: 6.h),
             Align(
               alignment: Alignment.centerRight,
