@@ -140,7 +140,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                           age: health?.age,
                           phone: user.phone,
                         ),
-                        patientDisplayId: formatPatientDisplayId(user.id),
                         avatarUrl: user.displayAvatarUrl,
                         avatarSeed: user.id,
                         bloodType: health?.bloodType,
