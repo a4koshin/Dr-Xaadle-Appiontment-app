@@ -38,7 +38,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
 
   String? _avatarUrl;
   String? _gender;
-  String? _patientDisplayId;
   bool _isUploadingAvatar = false;
   bool _isSaving = false;
   String? _errorMessage;
@@ -82,7 +81,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     _phoneController.text = phoneLocalPart(user.phone);
     _emailController.text = user.email ?? '';
     _avatarUrl = user.displayAvatarUrl;
-    _patientDisplayId = formatPatientDisplayId(user.id);
     _gender = healthProvider.healthProfile?.gender;
 
     final age = healthProvider.healthProfile?.age;
@@ -249,7 +247,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                             _AvatarCard(
                               name: authProvider.currentUser?.fullName ?? 'You',
                               avatarUrl: _avatarUrl,
-                              patientDisplayId: _patientDisplayId,
                               isUploading: _isUploadingAvatar,
                               onTap: _isUploadingAvatar ? null : _pickAvatar,
                             ),
@@ -518,14 +515,12 @@ class _AvatarCard extends StatelessWidget {
   const _AvatarCard({
     required this.name,
     required this.avatarUrl,
-    required this.patientDisplayId,
     required this.isUploading,
     this.onTap,
   });
 
   final String name;
   final String? avatarUrl;
-  final String? patientDisplayId;
   final bool isUploading;
   final VoidCallback? onTap;
 
@@ -583,15 +578,6 @@ class _AvatarCard extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          if (patientDisplayId != null) ...[
-            SizedBox(height: 4.h),
-            Text(
-              'ID $patientDisplayId',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-          ],
           SizedBox(height: 8.h),
           Text(
             'Tap photo to update',
