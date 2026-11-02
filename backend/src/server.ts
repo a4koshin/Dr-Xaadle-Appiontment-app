@@ -10,6 +10,7 @@ import { initChatSocket } from "./socket/chatHandler";
 import { initAudioCallSocket } from "./socket/audioCallHandler";
 import { startReminderJobs } from "./jobs/reminderJob";
 import { startWaitlistExpiryJob } from "./jobs/waitlistExpiryJob";
+import { startReservationExpiryJob } from "./jobs/reservationExpiryJob";
 
 dotenv.config();
 assertProductionSecrets();
@@ -35,5 +36,6 @@ server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startReminderJobs();
   startWaitlistExpiryJob();
-  console.log("Reminder jobs started.");
+  startReservationExpiryJob();
+  console.log("Reminder and reservation expiry jobs started.");
 });
