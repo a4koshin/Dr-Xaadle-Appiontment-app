@@ -32,23 +32,36 @@ class ChatConversationScreen extends StatefulWidget {
 class _ChatConversationScreenState extends State<ChatConversationScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+  ChatProvider? _chatProvider;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _chatProvider ??= context.read<ChatProvider>();
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        return;
+      }
+      _chatProvider ??= context.read<ChatProvider>();
       context.read<DoctorProvider>().loadProfile();
       context.read<AppointmentProvider>().loadAppointmentById(
         widget.appointmentId,
       );
-      await context.read<ChatProvider>().openConversation(widget.appointmentId);
+      await _chatProvider!.openConversation(widget.appointmentId);
       _scrollToBottom();
     });
   }
 
   @override
   void dispose() {
-    context.read<ChatProvider>().closeConversation();
+    // Do not use context.read in dispose — it can fail and leave the server
+    // thinking this user is still viewing the thread (which suppresses FCM).
+    _chatProvider?.closeConversation();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
