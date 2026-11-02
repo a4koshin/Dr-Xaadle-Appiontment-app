@@ -10,6 +10,7 @@ import { getIO } from '../config/socket';
 import { userRoom } from '../socket/roomUtils';
 import { paymentService } from './paymentService';
 import { notifyWaitlistForFreedSlot } from '../lib/waitlistNotify';
+import { emitRealtimeNotification } from '../lib/realtimeNotification';
 
 export const CreateAppointmentSchema = z.object({
   scheduledAt: z.string().datetime({ local: true }),
@@ -331,7 +332,7 @@ export const appointmentService = {
       });
     }
 
-    createNotification({
+    const notification = await createNotification({
       userId: appt.patientId,
       appointmentId: id,
       title: FcmTitles.APPOINTMENT_APPROVED,
@@ -344,6 +345,17 @@ export const appointmentService = {
         scheduledAt: appt.scheduledAt.toISOString(),
       });
     } catch (_) {}
+
+    emitRealtimeNotification({
+      id: notification.id,
+      userId: appt.patientId,
+      appointmentId: id,
+      title: notification.title,
+      body: notification.body,
+      type: 'APPOINTMENT_APPROVED',
+      createdAt: notification.createdAt.toISOString(),
+      data: { scheduledAt: appt.scheduledAt.toISOString() },
+    });
 
     return updated;
   },
@@ -384,7 +396,7 @@ export const appointmentService = {
       });
     }
 
-    createNotification({
+    const notification = await createNotification({
       userId: appt.patientId,
       appointmentId: id,
       title: FcmTitles.APPOINTMENT_DECLINED,
@@ -397,6 +409,16 @@ export const appointmentService = {
         message: declineMessage,
       });
     } catch (_) {}
+
+    emitRealtimeNotification({
+      id: notification.id,
+      userId: appt.patientId,
+      appointmentId: id,
+      title: notification.title,
+      body: notification.body,
+      type: 'APPOINTMENT_DECLINED',
+      createdAt: notification.createdAt.toISOString(),
+    });
 
     if (appt.payment?.status === 'SUCCESS') {
       paymentService
