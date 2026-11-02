@@ -22,7 +22,6 @@ class PatientProfileSummaryCard extends StatelessWidget {
     super.key,
     required this.fullName,
     required this.metaLine,
-    required this.patientDisplayId,
     this.avatarUrl,
     this.avatarSeed,
     this.bloodType,
@@ -36,7 +35,6 @@ class PatientProfileSummaryCard extends StatelessWidget {
 
   final String fullName;
   final String metaLine;
-  final String patientDisplayId;
   final String? avatarUrl;
   final String? avatarSeed;
   final String? bloodType;
@@ -108,14 +106,6 @@ class PatientProfileSummaryCard extends StatelessWidget {
                   SizedBox(height: 4.h),
                   Text(
                     metaLine,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    'ID $patientDisplayId',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.textMuted,
                       fontSize: 13.sp,
