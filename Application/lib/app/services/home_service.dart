@@ -116,15 +116,16 @@ class DoctorHomeStats {
   final int totalPatients;
 
   factory DoctorHomeStats.fromJson(Map<String, dynamic> json) {
-    double dailyEarnings = 0;
-    final earningsValue = json['dailyEarnings'];
-    if (earningsValue is num) {
-      dailyEarnings = earningsValue.toDouble();
+    double readMoney(dynamic value) {
+      if (value is num) return value.toDouble();
+      if (value is String) return double.tryParse(value) ?? 0;
+      return 0;
     }
 
     int readInt(dynamic value) {
       if (value is int) return value;
       if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value) ?? 0;
       return 0;
     }
 
@@ -132,7 +133,7 @@ class DoctorHomeStats {
       pendingCount: readInt(json['pendingCount']),
       confirmedToday: readInt(json['confirmedToday']),
       completedToday: readInt(json['completedToday']),
-      dailyEarnings: dailyEarnings,
+      dailyEarnings: readMoney(json['dailyEarnings']),
       totalPatients: readInt(json['totalPatients']),
     );
   }
