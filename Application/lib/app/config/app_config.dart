@@ -3,22 +3,34 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AppConfig {
-  /// Set this when testing on a **physical device** on the same Wi‑Fi (your Mac's LAN IP).
-  /// Leave `null` for emulator/simulator auto-detection.
-  static const String? physicalDeviceBaseUrl = 'http://172.20.10.5:4000/api';
+  // / Flip this manually:
+  // / - `true`  → VPS / production
+  // / - `false` → local backend
+  // / Then hot restart (R), not hot reload.
+  static const bool useVpsApi = true;
 
-  /// Backend base URL — Android emulator uses 10.0.2.2 to reach the host machine.
+  static const String vpsBaseUrl = 'https://api.drxaadle.com/api';
+  static const String localBaseUrl = 'http://localhost:4000/api';
+
+  /// Set this when testing on a **physical device** on the same Wi‑Fi (your Mac's LAN IP).
+  /// Only used when [useVpsApi] is false. Leave `null` for simulator auto-detection.
+  static const String? physicalDeviceBaseUrl = null;
+
+  /// Backend REST base URL including `/api`.
   static String get baseUrl {
+    if (useVpsApi) {
+      return vpsBaseUrl;
+    }
     if (physicalDeviceBaseUrl != null) {
       return physicalDeviceBaseUrl!;
     }
     if (kIsWeb) {
-      return 'http://localhost:4000/api';
+      return localBaseUrl;
     }
     if (Platform.isAndroid) {
       return 'http://10.0.2.2:4000/api';
     }
-    return 'http://localhost:4000/api';
+    return localBaseUrl;
   }
 
   /// Socket.IO server URL (same host as [baseUrl], without `/api`).
