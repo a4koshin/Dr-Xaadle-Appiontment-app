@@ -523,11 +523,13 @@ String formatScheduleDayLabel(DateTime dateTime) {
 }
 
 String formatStatusLabel(String status) {
+  if (status == 'PENDING_PAYMENT') return 'Awaiting payment';
   if (status == 'APPROVED') return 'Approved';
-  if (status == 'PENDING') return 'Pending';
+  if (status == 'PENDING') return 'Pending approval';
   if (status == 'COMPLETED') return 'Completed';
   if (status == 'DECLINED') return 'Declined';
   if (status == 'CANCELLED') return 'Cancelled';
+  if (status == 'EXPIRED') return 'Expired';
   return status;
 }
 
