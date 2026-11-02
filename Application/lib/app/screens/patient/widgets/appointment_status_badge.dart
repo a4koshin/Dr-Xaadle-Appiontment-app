@@ -31,26 +31,34 @@ class AppointmentStatusBadge extends StatelessWidget {
   }
 
   String get _label {
-    if (status == AppointmentStatus.pending) return 'Pending';
+    if (status == AppointmentStatus.pendingPayment) return 'Awaiting payment';
+    if (status == AppointmentStatus.pending) return 'Pending approval';
     if (status == AppointmentStatus.approved) return 'Approved';
     if (status == AppointmentStatus.declined) return 'Declined';
     if (status == AppointmentStatus.completed) return 'Completed';
+    if (status == AppointmentStatus.expired) return 'Expired';
     return 'Cancelled';
   }
 
   Color get _backgroundColor {
+    if (status == AppointmentStatus.pendingPayment) {
+      return AppColors.warningLight;
+    }
     if (status == AppointmentStatus.pending) return AppColors.warningLight;
     if (status == AppointmentStatus.approved) return AppColors.infoLight;
     if (status == AppointmentStatus.declined) return AppColors.errorLight;
     if (status == AppointmentStatus.completed) return AppColors.successLight;
+    if (status == AppointmentStatus.expired) return AppColors.errorLight;
     return AppColors.fieldFill;
   }
 
   Color get _textColor {
+    if (status == AppointmentStatus.pendingPayment) return AppColors.warning;
     if (status == AppointmentStatus.pending) return AppColors.warning;
     if (status == AppointmentStatus.approved) return AppColors.info;
     if (status == AppointmentStatus.declined) return AppColors.error;
     if (status == AppointmentStatus.completed) return AppColors.success;
+    if (status == AppointmentStatus.expired) return AppColors.error;
     return AppColors.textMuted;
   }
 }
