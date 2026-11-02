@@ -203,7 +203,7 @@ void main() {
       expect(alertSound.playCount, 1);
     });
 
-    test('background with firebase skips in-app banner and local alert', () {
+    test('background shows a local notification from the realtime socket', () {
       provider.isAppResumed = false;
       push.firebaseReady = true;
       provider.conversations = [
@@ -225,7 +225,8 @@ void main() {
 
       expect(provider.incomingBanner, isNull);
       expect(alertSound.playCount, 0);
-      expect(push.alerts, isEmpty);
+      expect(push.alerts, hasLength(1));
+      expect(push.alerts.single, 'msg-bg');
       expect(provider.conversationFor('appt-1')?.unreadCount, 1);
     });
 
