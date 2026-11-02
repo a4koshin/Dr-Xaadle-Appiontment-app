@@ -9,7 +9,7 @@ export const homeService = {
     const upcomingAppointment = await prisma.appointment.findFirst({
       where: {
         patientId,
-        status: { in: ["PENDING", "APPROVED"] },
+        status: { in: ["PENDING_PAYMENT", "PENDING", "APPROVED"] },
         scheduledAt: { gt: now },
       },
       orderBy: { scheduledAt: "asc" },
@@ -79,7 +79,14 @@ export const homeService = {
         _sum: { amount: true },
         where: {
           status: "SUCCESS",
-          paidAt: { gte: startOfDay, lte: endOfDay },
+          OR: [
+            { paidAt: { gte: startOfDay, lte: endOfDay } },
+            // Older rows may lack paidAt; count when the payment succeeded today.
+            {
+              paidAt: null,
+              updatedAt: { gte: startOfDay, lte: endOfDay },
+            },
+          ],
         },
       }),
       prisma.appointment.findMany({
@@ -115,7 +122,8 @@ export const homeService = {
         pendingCount,
         confirmedToday,
         completedToday,
-        dailyEarnings: dailyEarnings._sum.amount ?? 0,
+        // Prisma Decimal must be coerced — JSON often sends it as a string.
+        dailyEarnings: Number(dailyEarnings._sum.amount ?? 0),
         totalPatients: distinctPatients.length,
       },
       todayAppointments,
@@ -137,26 +145,33 @@ export const homeService = {
     const payments = await prisma.payment.findMany({
       where: {
         status: "SUCCESS",
-        paidAt: {
-          not: null,
-          ...(paidAtGte ? { gte: paidAtGte } : {}),
-        },
+        OR: [
+          {
+            paidAt: {
+              not: null,
+              ...(paidAtGte ? { gte: paidAtGte } : {}),
+            },
+          },
+          ...(paidAtGte
+            ? [{ paidAt: null, updatedAt: { gte: paidAtGte } }]
+            : [{ paidAt: null }]),
+        ],
       },
       include: {
         patient: { select: { fullName: true, avatarUrl: true } },
       },
-      orderBy: { paidAt: "desc" },
+      orderBy: [{ paidAt: "desc" }, { updatedAt: "desc" }],
     });
 
     const breakdown = payments.map((p) => ({
-      date: p.paidAt!,
-      amount: p.amount,
+      date: p.paidAt ?? p.updatedAt,
+      amount: Number(p.amount),
       patientName: p.patient.fullName,
       patientAvatarUrl: p.patient.avatarUrl,
     }));
 
     return {
-      totalEarnings: payments.reduce((sum, p) => sum + p.amount, 0),
+      totalEarnings: payments.reduce((sum, p) => sum + Number(p.amount), 0),
       appointmentCount: payments.length,
       breakdown,
     };
