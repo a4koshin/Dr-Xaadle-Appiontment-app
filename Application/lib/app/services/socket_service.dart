@@ -19,6 +19,16 @@ class SocketService {
   SocketEventHandler? onCallEnded;
   SocketEventHandler? onCallError;
 
+  SocketEventHandler? onNotificationNew;
+  SocketEventHandler? onAppointmentApproved;
+  SocketEventHandler? onAppointmentDeclined;
+  SocketEventHandler? onAppointmentCancelled;
+  SocketEventHandler? onAppointmentRescheduled;
+  SocketEventHandler? onAppointmentNew;
+  SocketEventHandler? onPrescriptionReady;
+  SocketEventHandler? onPaymentConfirmed;
+  SocketEventHandler? onPaymentRefunded;
+
   SocketEventHandler? onNewChatMessage;
   SocketEventHandler? onChatError;
   SocketEventHandler? onChatMessageAck;
@@ -112,6 +122,34 @@ class SocketService {
 
     socket.on('call-error', (data) {
       onCallError?.call(_asMap(data));
+    });
+
+    socket.on('notification:new', (data) {
+      onNotificationNew?.call(_asMap(data));
+    });
+    socket.on('appointment:approved', (data) {
+      onAppointmentApproved?.call(_asMap(data));
+    });
+    socket.on('appointment:declined', (data) {
+      onAppointmentDeclined?.call(_asMap(data));
+    });
+    socket.on('appointment:cancelled', (data) {
+      onAppointmentCancelled?.call(_asMap(data));
+    });
+    socket.on('appointment:rescheduled', (data) {
+      onAppointmentRescheduled?.call(_asMap(data));
+    });
+    socket.on('appointment:new', (data) {
+      onAppointmentNew?.call(_asMap(data));
+    });
+    socket.on('prescription:ready', (data) {
+      onPrescriptionReady?.call(_asMap(data));
+    });
+    socket.on('payment:confirmed', (data) {
+      onPaymentConfirmed?.call(_asMap(data));
+    });
+    socket.on('payment:refunded', (data) {
+      onPaymentRefunded?.call(_asMap(data));
     });
 
     _socket = socket;
