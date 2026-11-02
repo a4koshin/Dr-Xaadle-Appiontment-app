@@ -4,6 +4,7 @@ import { sendPushNotification, FcmTitles } from "../lib/fcm";
 import { createNotification } from "./notificationService";
 import { getIO } from "../config/socket";
 import { userRoom } from "../socket/roomUtils";
+import { emitRealtimeNotification } from "../lib/realtimeNotification";
 
 export const MedicationSchema = z.object({
   name: z.string().min(1).max(200),
@@ -76,7 +77,7 @@ export const prescriptionService = {
       });
     }
 
-    createNotification({
+    const notification = await createNotification({
       userId: appt.patient.id,
       appointmentId,
       title: FcmTitles.PRESCRIPTION_READY,
@@ -89,6 +90,17 @@ export const prescriptionService = {
         prescriptionId: prescription.id,
       });
     } catch (_) {}
+
+    emitRealtimeNotification({
+      id: notification.id,
+      userId: appt.patient.id,
+      appointmentId,
+      title: notification.title,
+      body: notification.body,
+      type: "PRESCRIPTION_READY",
+      createdAt: notification.createdAt.toISOString(),
+      data: { prescriptionId: prescription.id },
+    });
 
     return prescription;
   },
