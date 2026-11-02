@@ -14,11 +14,15 @@ DateTime? parseDateTimeOrNull(dynamic value) {
 }
 
 double parseDouble(dynamic value) {
-  return (value as num).toDouble();
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? 0;
+  return 0;
 }
 
 int parseInt(dynamic value) {
-  return (value as num).toInt();
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? 0;
+  return 0;
 }
 
 String? parseStringOrNull(dynamic value) {
