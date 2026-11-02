@@ -13,11 +13,13 @@ enum Role {
 }
 
 enum AppointmentStatus {
+  PENDING_PAYMENT
   PENDING
   APPROVED
   DECLINED
   COMPLETED
   CANCELLED
+  EXPIRED
 }
 
 enum PaymentMethod {
@@ -29,6 +31,8 @@ enum PaymentStatus {
   PENDING
   SUCCESS
   FAILED
+  CANCELLED
+  EXPIRED
   REFUNDED
 }
 
