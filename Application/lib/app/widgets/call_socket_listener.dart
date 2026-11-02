@@ -7,13 +7,19 @@ import '../services/auth_service.dart';
 import '../services/incoming_call_android.dart';
 import '../services/push_notification_service.dart';
 import '../services/webrtc_call_controller.dart';
+import '../models/incoming_app_notification.dart';
+import '../state/appointment_provider.dart';
 import '../state/audio_call_provider.dart';
 import '../state/audio_call_status.dart';
 import '../state/auth_provider.dart';
 import '../state/call_provider.dart';
 import '../state/chat_provider.dart';
+import '../state/doctor_home_provider.dart';
+import '../state/notification_provider.dart';
+import '../state/patient_home_provider.dart';
 import '../utils/webrtc_log.dart';
 import '../widgets/active_call_bar.dart';
+import '../widgets/incoming_app_notification_overlay.dart';
 import '../widgets/incoming_audio_call_overlay.dart';
 import '../widgets/incoming_call_overlay.dart';
 import '../widgets/incoming_chat_banner_overlay.dart';
@@ -71,6 +77,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
     }
     final resumed = state == AppLifecycleState.resumed;
     context.read<ChatProvider>().setAppResumed(resumed);
+    context.read<NotificationProvider>().setAppResumed(resumed);
     unawaited(IncomingCallAndroid.setForeground(resumed));
     if (resumed) {
       // Android: the Flutter overlay takes over when the app is visible.
@@ -124,12 +131,37 @@ class _CallSocketListenerState extends State<CallSocketListener>
         context.read<CallProvider>().connectSocket(userId);
         context.read<ChatProvider>().connectSocket(userId, role);
         context.read<AudioCallProvider>().connect(userId);
+        final notificationProvider = context.read<NotificationProvider>();
+        notificationProvider.onLiveNotification = _onLiveAppNotification;
+        unawaited(notificationProvider.loadNotifications());
         unawaited(pushService.registerToken());
         unawaited(_registerVoipToken());
         unawaited(_consumePendingAccept());
         context.read<PushNotificationService>().consumePendingNavigation();
       });
       return;
+    }
+  }
+
+  void _onLiveAppNotification(IncomingAppNotification notification) {
+    if (!mounted) {
+      return;
+    }
+    final role = context.read<AuthProvider>().userRole?.value;
+    unawaited(context.read<AppointmentProvider>().loadMyAppointments());
+    if (role == 'DOCTOR') {
+      unawaited(context.read<DoctorHomeProvider>().loadHome());
+      if (notification.type == 'NEW_APPOINTMENT') {
+        unawaited(context.read<AppointmentProvider>().loadPendingAppointments());
+      }
+      return;
+    }
+    unawaited(context.read<PatientHomeProvider>().loadHome());
+    final appointmentId = notification.appointmentId;
+    if (appointmentId != null && appointmentId.isNotEmpty) {
+      unawaited(
+        context.read<AppointmentProvider>().loadAppointmentById(appointmentId),
+      );
     }
   }
 
@@ -312,6 +344,7 @@ class _CallSocketListenerState extends State<CallSocketListener>
       children: [
         widget.child,
         const IncomingChatBannerOverlay(),
+        const IncomingAppNotificationOverlay(),
         const IncomingCallOverlay(),
         const IncomingAudioCallOverlay(),
       ],
