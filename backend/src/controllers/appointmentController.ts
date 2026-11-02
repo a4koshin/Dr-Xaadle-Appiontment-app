@@ -15,7 +15,7 @@ export const appointmentController = {
 
       return res.status(201).json({
         success: true,
-        message: "Appointment booked. Complete payment to confirm.",
+        message: "Slot reserved. Complete payment within 10 minutes to confirm.",
         data: withAvCallFields(result),
       });
     } catch (error: any) {
