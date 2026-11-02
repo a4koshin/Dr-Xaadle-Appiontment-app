@@ -2,7 +2,6 @@ import { z } from 'zod';
 import prisma from '../config/prisma';
 import { sendPushNotification, FcmTitles } from '../lib/fcm';
 import {
-  sendNewAppointmentEmail,
   sendAppointmentConfirmationEmail,
   sendAppointmentReminderEmail,
 } from '../lib/email';
@@ -43,8 +42,28 @@ const patientPublicSelect = {
   healthProfile: { select: { age: true } },
 } as const;
 
-/** Appointments that block a patient from booking again or hold a time slot. */
-const holdsSlotWhere = {
+/** Soft hold window for unpaid slot reservations. */
+export const RESERVATION_TTL_MS = 10 * 60 * 1000;
+
+/** Appointments that hold a time slot (paid / approved / active unpaid reservation). */
+export function holdsSlotWhere(now: Date = new Date()) {
+  return {
+    OR: [
+      { status: 'APPROVED' as const },
+      {
+        status: 'PENDING' as const,
+        payment: { status: 'SUCCESS' as const },
+      },
+      {
+        status: 'PENDING_PAYMENT' as const,
+        reservationExpiresAt: { gt: now },
+      },
+    ],
+  };
+}
+
+/** Active paid booking that blocks another patient booking. */
+const activePaidBookingWhere = {
   OR: [
     { status: 'APPROVED' as const },
     {
@@ -54,18 +73,31 @@ const holdsSlotWhere = {
   ],
 };
 
-async function cancelUnpaidPendingAppointments(patientId: string) {
+async function cancelUnpaidReservations(patientId: string) {
   await prisma.appointment.updateMany({
     where: {
       patientId,
-      status: 'PENDING',
       OR: [
-        { payment: { is: null } },
-        { payment: { status: { not: 'SUCCESS' } } },
+        { status: 'PENDING_PAYMENT' },
+        {
+          status: 'PENDING',
+          OR: [
+            { payment: { is: null } },
+            { payment: { status: { not: 'SUCCESS' } } },
+          ],
+        },
       ],
     },
-    data: { status: 'CANCELLED' },
+    data: { status: 'CANCELLED', reservationExpiresAt: null },
   });
+}
+
+async function getConsultationFee(): Promise<number> {
+  const profile = await prisma.doctorProfile.findFirst({
+    select: { consultationFee: true },
+  });
+  const fee = profile?.consultationFee;
+  return typeof fee === 'number' && fee > 0 ? fee : 5;
 }
 
 function buildDeclineMessage(
@@ -83,24 +115,32 @@ function buildDeclineMessage(
 export const appointmentService = {
   createAppointment: async (patientId: string, data: CreateAppointmentInput) => {
     const scheduledAt = new Date(data.scheduledAt);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+      throw new Error('Please choose a future time slot.');
+    }
 
-    await cancelUnpaidPendingAppointments(patientId);
+    await cancelUnpaidReservations(patientId);
 
     const conflict = await prisma.appointment.findFirst({
       where: {
         scheduledAt,
-        ...holdsSlotWhere,
+        ...holdsSlotWhere(),
       },
     });
     if (conflict) throw new Error('This time slot is already booked.');
 
-    const existing = await prisma.appointment.findFirst({
+    const existingPaid = await prisma.appointment.findFirst({
       where: {
         patientId,
-        ...holdsSlotWhere,
+        ...activePaidBookingWhere,
       },
     });
-    if (existing) throw new Error('You already have an active appointment.');
+    if (existingPaid) {
+      throw new Error('You already have an active appointment.');
+    }
+
+    const reservationExpiresAt = new Date(Date.now() + RESERVATION_TTL_MS);
+    const consultationFee = await getConsultationFee();
 
     const appointment = await prisma.appointment.create({
       data: {
@@ -110,57 +150,59 @@ export const appointmentService = {
         severity: data.severity,
         duration: data.duration,
         notes: data.notes,
+        status: 'PENDING_PAYMENT',
+        reservationExpiresAt,
       },
       include: {
         patient: { select: { id: true, fullName: true, phone: true, avatarUrl: true } },
+        payment: true,
       },
     });
 
-    // Notify doctor (fire and forget)
-    (async () => {
-      try {
-        const doctor = await prisma.user.findFirst({
-          where: { role: 'DOCTOR' },
-          select: { id: true, email: true, fcmToken: true },
-        });
-        if (!doctor) return;
+    // Doctor is notified only after payment succeeds (see paymentService).
+    return {
+      ...appointment,
+      consultationFee,
+      reservationExpiresAt,
+    };
+  },
 
-        const scheduledStr = new Date(scheduledAt).toLocaleString();
-        const patientName = appointment.patient.fullName;
+  /**
+   * Expire unpaid reservations whose hold window has elapsed.
+   * Returns the number of appointments expired.
+   */
+  expireUnpaidReservations: async (): Promise<number> => {
+    const now = new Date();
+    const expired = await prisma.appointment.findMany({
+      where: {
+        status: 'PENDING_PAYMENT',
+        OR: [
+          { reservationExpiresAt: { lte: now } },
+          { reservationExpiresAt: null, createdAt: { lte: new Date(now.getTime() - RESERVATION_TTL_MS) } },
+        ],
+      },
+      select: { id: true },
+    });
 
-        if (doctor.fcmToken) {
-          sendPushNotification({
-            token: doctor.fcmToken,
-            title: FcmTitles.NEW_APPOINTMENT,
-            body: `New appointment from ${patientName} on ${scheduledStr}`,
-            data: { appointmentId: appointment.id, type: 'NEW_APPOINTMENT' },
-          });
-        }
+    if (expired.length === 0) return 0;
 
-        createNotification({
-          userId: doctor.id,
-          appointmentId: appointment.id,
-          title: FcmTitles.NEW_APPOINTMENT,
-          body: `New appointment from ${patientName} on ${scheduledStr}`,
-        });
+    const ids = expired.map((a) => a.id);
 
-        if (doctor.email) {
-          await sendNewAppointmentEmail(doctor.email, patientName, scheduledStr);
-        }
+    await prisma.$transaction([
+      prisma.appointment.updateMany({
+        where: { id: { in: ids } },
+        data: { status: 'EXPIRED', reservationExpiresAt: null },
+      }),
+      prisma.payment.updateMany({
+        where: {
+          appointmentId: { in: ids },
+          status: 'PENDING',
+        },
+        data: { status: 'EXPIRED' },
+      }),
+    ]);
 
-        try {
-          getIO().to(userRoom(doctor.id)).emit('appointment:new', {
-            appointmentId: appointment.id,
-            patientName,
-            scheduledAt: scheduledAt.toISOString(),
-          });
-        } catch (_) {}
-      } catch (err) {
-        console.error('Doctor notification failed after booking:', err);
-      }
-    })();
-
-    return appointment;
+    return ids.length;
   },
 
   getMyAppointments: async (patientId: string) => {
@@ -228,12 +270,16 @@ export const appointmentService = {
       where: { id },
       include: {
         patient: { select: { fullName: true, fcmToken: true, email: true } },
+        payment: { select: { status: true } },
       },
     });
 
     if (!appt) throw new Error('Appointment not found.');
     if (appt.status !== 'PENDING') {
       throw new Error('Only pending appointments can be approved.');
+    }
+    if (appt.payment?.status !== 'SUCCESS') {
+      throw new Error('Payment must be completed before approval.');
     }
 
     const doctor = await prisma.user.findFirst({
@@ -381,14 +427,25 @@ export const appointmentService = {
 
     if (!appt) throw new Error('Appointment not found.');
     if (appt.patientId !== patientId) throw new Error('Access denied.');
-    if (!['PENDING', 'APPROVED'].includes(appt.status)) {
+    if (!['PENDING_PAYMENT', 'PENDING', 'APPROVED'].includes(appt.status)) {
       throw new Error('Only pending or approved appointments can be cancelled.');
     }
 
     const updated = await prisma.appointment.update({
       where: { id },
-      data: { status: 'CANCELLED', cancellationReason: data.reason },
+      data: {
+        status: 'CANCELLED',
+        cancellationReason: data.reason,
+        reservationExpiresAt: null,
+      },
     });
+
+    if (appt.status === 'PENDING_PAYMENT') {
+      await prisma.payment.updateMany({
+        where: { appointmentId: id, status: 'PENDING' },
+        data: { status: 'CANCELLED' },
+      });
+    }
 
     const scheduledStr = new Date(appt.scheduledAt).toLocaleString();
     const reasonSuffix = data.reason ? ` Reason: ${data.reason}` : '';
@@ -464,7 +521,7 @@ export const appointmentService = {
     const conflict = await prisma.appointment.findFirst({
       where: {
         scheduledAt: newScheduledAt,
-        ...holdsSlotWhere,
+        ...holdsSlotWhere(),
         NOT: { id },
       },
     });
