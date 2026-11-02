@@ -30,6 +30,11 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  bool _isNoAccountError(String? message) {
+    final text = (message ?? '').toLowerCase();
+    return text.contains('no account found');
+  }
+
   Future<void> _handleSignIn() async {
     final authProvider = context.read<AuthProvider>();
     authProvider.clearError();
@@ -44,7 +49,29 @@ class _LoginScreenState extends State<LoginScreen> {
       purpose: 'login',
     );
 
-    if (!success || !mounted) {
+    if (!mounted) {
+      return;
+    }
+
+    // Unregistered number → start registration OTP instead of showing an error.
+    if (!success && _isNoAccountError(authProvider.errorMessage)) {
+      authProvider.clearError();
+      final registerStarted = await authProvider.sendPhoneOtp(
+        phone: phone,
+        purpose: 'register',
+      );
+      if (!registerStarted || !mounted) {
+        return;
+      }
+      AppRouter.goPhoneOtpVerification(
+        context,
+        phone: phone,
+        purpose: 'register',
+      );
+      return;
+    }
+
+    if (!success) {
       return;
     }
 
