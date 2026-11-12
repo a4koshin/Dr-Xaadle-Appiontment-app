@@ -50,6 +50,14 @@ AppUserError resolveAppUserError(String? raw) {
     );
   }
 
+  if (_looksLikeValidation(lower)) {
+    return const AppUserError(
+      title: 'Check your details',
+      message:
+          'Please describe your symptoms in at least 5 characters, then try again.',
+    );
+  }
+
   if (_looksLikeTechnical(lower)) {
     return const AppUserError(
       title: 'Couldn’t load your data',
@@ -103,6 +111,15 @@ bool _looksLikeAuth(String lower) {
       lower.contains('token expired') ||
       lower.contains('please log in') ||
       lower.contains('please sign in');
+}
+
+bool _looksLikeValidation(String lower) {
+  return lower.contains('too small') ||
+      lower.contains('too big') ||
+      lower.contains('expected string to have') ||
+      lower.contains('invalid_type') ||
+      lower.contains('invalid input') ||
+      (lower.contains('expected') && lower.contains('characters'));
 }
 
 bool _looksLikeTechnical(String lower) {
