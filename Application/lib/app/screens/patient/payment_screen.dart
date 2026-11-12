@@ -20,10 +20,7 @@ import 'widgets/booking_flow_header.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PaymentScreen extends StatefulWidget {
-  const PaymentScreen({
-    super.key,
-    required this.appointmentId,
-  });
+  const PaymentScreen({super.key, required this.appointmentId});
 
   final String appointmentId;
 
@@ -34,6 +31,13 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen>
     with WidgetsBindingObserver {
   final _phoneController = TextEditingController();
+  PaymentProvider? _paymentProvider;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _paymentProvider ??= context.read<PaymentProvider>();
+  }
 
   @override
   void initState() {
@@ -41,6 +45,7 @@ class _PaymentScreenState extends State<PaymentScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final paymentProvider = context.read<PaymentProvider>();
+      _paymentProvider = paymentProvider;
       paymentProvider.clearPaymentFlow();
       paymentProvider.setSelectedMethod(PaymentMethod.evcPlus.value);
 
@@ -81,6 +86,8 @@ class _PaymentScreenState extends State<PaymentScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // Leaving this screen must not auto-start another charge.
+    _paymentProvider?.abandonWaitingWithoutRetry();
     _phoneController.dispose();
     super.dispose();
   }
@@ -94,8 +101,8 @@ class _PaymentScreenState extends State<PaymentScreen>
 
   void _reloadAppointment() {
     context.read<AppointmentProvider>().loadAppointmentById(
-          widget.appointmentId,
-        );
+      widget.appointmentId,
+    );
   }
 
   String _normalizePhone(String input) {
@@ -111,6 +118,17 @@ class _PaymentScreenState extends State<PaymentScreen>
 
   Future<void> _handlePay() async {
     final paymentProvider = context.read<PaymentProvider>();
+    if (!paymentProvider.canStartNewPayment) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'A payment is already in progress. Approve USSD on your phone.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final normalized = _normalizePhone(_phoneController.text.trim());
 
     if (normalized.length < 11) {
@@ -122,7 +140,7 @@ class _PaymentScreenState extends State<PaymentScreen>
 
     paymentProvider.setPaymentPhone(normalized);
 
-    final success = await paymentProvider.payWithoutOtpScreen(
+    final success = await paymentProvider.payWithEvcUssd(
       appointmentId: widget.appointmentId,
     );
 
@@ -161,162 +179,206 @@ class _PaymentScreenState extends State<PaymentScreen>
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Consumer3<PaymentProvider, AppointmentProvider, DoctorProvider>(
-          builder: (
-            context,
-            paymentProvider,
-            appointmentProvider,
-            doctorProvider,
-            child,
-          ) {
-            final appointment = appointmentProvider.currentAppointment;
-            final amount = _readAmount(appointmentProvider);
-            final doctorName = _doctorName(doctorProvider);
+          builder:
+              (
+                context,
+                paymentProvider,
+                appointmentProvider,
+                doctorProvider,
+                child,
+              ) {
+                final appointment = appointmentProvider.currentAppointment;
+                final amount = _readAmount(appointmentProvider);
+                final doctorName = _doctorName(doctorProvider);
 
-            if (appointmentProvider.isLoading && appointment == null) {
-              return const AppLoadingSpinner(message: 'Loading payment...');
-            }
+                if (appointmentProvider.isLoading && appointment == null) {
+                  return const AppLoadingSpinner(message: 'Loading payment...');
+                }
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        BookingFlowHeader(
-                          doctorName: doctorName,
-                          subtitle: 'Payment',
-                          activeStep: 5,
-                          totalSteps: 6,
-                        ),
-                        SizedBox(height: 20.h),
-                        _EvcSummaryCard(
-                          amount: amount,
-                          doctorName: doctorName,
-                        ),
-                        SizedBox(height: 24.h),
-                        Text(
-                          'EVC Plus number',
-                          style: AppTextStyles.label.copyWith(
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                        SizedBox(height: 10.h),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 14.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                AppIconly.phone,
-                                size: 18.sp,
-                                color: AppColors.textMuted,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BookingFlowHeader(
+                              doctorName: doctorName,
+                              subtitle: 'Payment',
+                              activeStep: 5,
+                              totalSteps: 6,
+                            ),
+                            SizedBox(height: 20.h),
+                            _EvcSummaryCard(
+                              amount: amount,
+                              doctorName: doctorName,
+                            ),
+                            SizedBox(height: 24.h),
+                            Text(
+                              'EVC Plus number',
+                              style: AppTextStyles.label.copyWith(
+                                color: AppColors.secondary,
                               ),
-                              SizedBox(width: 10.w),
-                              Text(
-                                '+252',
-                                style: AppTextStyles.label.copyWith(
-                                  color: AppColors.textMuted,
-                                ),
+                            ),
+                            SizedBox(height: 10.h),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 14.w,
+                                vertical: 4.h,
                               ),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: TextField(
-                                  controller: _phoneController,
-                                  keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.done,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  style: AppTextStyles.label.copyWith(
-                                    color: AppColors.secondary,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    AppIconly.phone,
+                                    size: 18.sp,
+                                    color: AppColors.textMuted,
                                   ),
-                                  decoration: InputDecoration(
-                                    hintText: '618 555 0142',
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: EdgeInsets.symmetric(
-                                      vertical: 14.h,
+                                  SizedBox(width: 10.w),
+                                  Text(
+                                    '+252',
+                                    style: AppTextStyles.label.copyWith(
+                                      color: AppColors.textMuted,
                                     ),
                                   ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 16.h),
-                        Container(
-                          padding: EdgeInsets.all(14.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                AppIconly.info,
-                                color: AppColors.primary,
-                                size: 18.sp,
-                              ),
-                              SizedBox(width: 10.w),
-                              Expanded(
-                                child: Text(
-                                  "You'll receive a USSD prompt on your phone to confirm with your EVC Plus PIN.",
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: AppColors.primaryDark,
-                                    height: 1.4,
+                                  SizedBox(width: 10.w),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _phoneController,
+                                      keyboardType: TextInputType.phone,
+                                      textInputAction: TextInputAction.done,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      style: AppTextStyles.label.copyWith(
+                                        color: AppColors.secondary,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: '618 555 0142',
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 14.h,
+                                        ),
+                                      ),
+                                    ),
                                   ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Container(
+                              padding: EdgeInsets.all(14.w),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    AppIconly.info,
+                                    color: AppColors.primary,
+                                    size: 18.sp,
+                                  ),
+                                  SizedBox(width: 10.w),
+                                  Expanded(
+                                    child: Text(
+                                      'You will get a Hormuud USSD prompt on this number. Enter your EVC Plus PIN on your phone — never in this app.',
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: AppColors.primaryDark,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (paymentProvider.isAwaitingUssd) ...[
+                              SizedBox(height: 16.h),
+                              Container(
+                                padding: EdgeInsets.all(14.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.warningLight,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(color: AppColors.warning),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Waiting for USSD approval',
+                                      style: AppTextStyles.label.copyWith(
+                                        color: AppColors.secondary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 6.h),
+                                    Text(
+                                      paymentProvider.statusMessage ??
+                                          'Approve the Hormuud prompt and enter your EVC Plus PIN on your phone.',
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: AppColors.textMuted,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                    SizedBox(height: 12.h),
+                                    const LinearProgressIndicator(),
+                                  ],
                                 ),
                               ),
                             ],
-                          ),
+                            if (paymentProvider.errorMessage != null) ...[
+                              SizedBox(height: 16.h),
+                              AppErrorBox(
+                                message: paymentProvider.errorMessage!,
+                              ),
+                            ],
+                          ],
                         ),
-                        if (paymentProvider.errorMessage != null) ...[
-                          SizedBox(height: 16.h),
-                          AppErrorBox(message: paymentProvider.errorMessage!),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 8.h),
-                  child: AppButton(
-                    label: 'Send payment request',
-                    icon: AppIconly.wallet,
-                    isLoading: paymentProvider.isLoading,
-                    onPressed:
-                        paymentProvider.isLoading ? null : _handlePay,
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(bottom: 12.h),
-                  child: TextButton(
-                    onPressed: paymentProvider.isLoading
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Cancel',
-                      style: AppTextStyles.label.copyWith(
-                        color: AppColors.textMuted,
                       ),
                     ),
-                  ),
-                ),
-              ],
-            );
-          },
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20.w, 0.h, 20.w, 8.h),
+                      child: AppButton(
+                        label: paymentProvider.isAwaitingUssd
+                            ? 'Waiting for phone approval…'
+                            : 'Send payment request',
+                        icon: AppIconly.wallet,
+                        isLoading: paymentProvider.isLoading,
+                        onPressed:
+                            paymentProvider.canStartNewPayment &&
+                                !paymentProvider.isLoading
+                            ? _handlePay
+                            : null,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 12.h),
+                      child: TextButton(
+                        onPressed: () {
+                          paymentProvider.abandonWaitingWithoutRetry();
+                          Navigator.of(context).pop();
+                        },
+                        child: Text(
+                          paymentProvider.isAwaitingUssd
+                              ? 'Leave without retrying'
+                              : 'Cancel',
+                          style: AppTextStyles.label.copyWith(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
         ),
       ),
     );
@@ -324,10 +386,7 @@ class _PaymentScreenState extends State<PaymentScreen>
 }
 
 class _EvcSummaryCard extends StatelessWidget {
-  const _EvcSummaryCard({
-    required this.amount,
-    required this.doctorName,
-  });
+  const _EvcSummaryCard({required this.amount, required this.doctorName});
 
   final double amount;
   final String doctorName;
@@ -385,9 +444,7 @@ class _EvcSummaryCard extends StatelessWidget {
           SizedBox(height: 20.h),
           Text(
             'Amount to pay',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.heroMuted,
-            ),
+            style: AppTextStyles.caption.copyWith(color: AppColors.heroMuted),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -400,9 +457,7 @@ class _EvcSummaryCard extends StatelessWidget {
           SizedBox(height: 16.h),
           Text(
             'Video consultation • $doctorName',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.heroMuted,
-            ),
+            style: AppTextStyles.caption.copyWith(color: AppColors.heroMuted),
           ),
         ],
       ),
