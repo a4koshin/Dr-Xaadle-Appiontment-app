@@ -49,6 +49,15 @@ void main() {
       expect(error.title, 'Something went wrong');
       expect(error.message, 'Diagnosis is required.');
     });
+
+    test('maps raw Zod length errors to booking-friendly copy', () {
+      final error = resolveAppUserError(
+        'Too small: expected string to have >=5 characters',
+      );
+      expect(error.title, 'Check your details');
+      expect(error.message.toLowerCase(), contains('5 characters'));
+      expect(error.message.toLowerCase(), isNot(contains('too small')));
+    });
   });
 
   group('friendlyErrorMessage', () {
