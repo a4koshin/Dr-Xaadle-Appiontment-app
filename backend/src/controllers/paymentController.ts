@@ -28,7 +28,9 @@ export const paymentController = {
 
       return res.status(201).json({
         success: true,
-        message: "Payment initiated. OTP sent to your phone.",
+        message:
+          result.message ??
+          "Payment initiated. Approve the Hormuud USSD prompt on your phone.",
         data: result,
       });
     } catch (error: any) {
@@ -39,6 +41,34 @@ export const paymentController = {
     }
   },
 
+  getStatus: async (req: Request, res: Response) => {
+    try {
+      const result = await paymentService.getPaymentStatus(
+        req.params.reference as string,
+        req.user!.id,
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Payment status retrieved.",
+        data: result,
+      });
+    } catch (error: any) {
+      const message = error.message as string;
+      const status =
+        message === "Access denied."
+          ? 403
+          : message === "Payment not found."
+            ? 404
+            : 400;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+  },
+
+  /** @deprecated Legacy OTP confirm for older app builds. */
   confirm: async (req: Request, res: Response) => {
     try {
       const result = await paymentService.confirmPayment(req.body);
@@ -58,7 +88,43 @@ export const paymentController = {
 
   webhook: async (req: Request, res: Response) => {
     try {
-      const result = await paymentService.handleWebhook(req.body);
+      const rawBody = req.rawBody;
+      if (!rawBody || rawBody.length === 0) {
+        return res.status(400).json({
+          received: true,
+          accepted: false,
+          reason: "missing_raw_body",
+        });
+      }
+
+      const result = await paymentService.handleWaafiWebhook({
+        headers: {
+          timestamp: req.header("X-Webhook-Timestamp") || undefined,
+          eventId: req.header("X-Webhook-Event-Id") || undefined,
+          signature: req.header("X-Webhook-Signature") || undefined,
+          signatureAlg: req.header("X-Webhook-Signature-Alg") || undefined,
+        },
+        rawBody,
+        body: (req.body || {}) as Record<string, unknown>,
+      });
+
+      // Waafi expects 2xx quickly. Reject unauthenticated with 401 so retries
+      // are not treated as successful delivery of a forged event.
+      const reason =
+        "reason" in result && typeof result.reason === "string"
+          ? result.reason
+          : undefined;
+      const authFailReasons = new Set([
+        "Invalid webhook signature.",
+        "Missing webhook signature headers or secret.",
+        "Webhook timestamp outside allowed window.",
+        "Invalid webhook timestamp.",
+        "unsupported_signature_alg",
+        "webhook_not_configured",
+      ]);
+      if (result.accepted === false && reason && authFailReasons.has(reason)) {
+        return res.status(401).json(result);
+      }
 
       return res.status(200).json(result);
     } catch (error: any) {
