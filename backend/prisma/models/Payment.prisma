@@ -1,19 +1,35 @@
 model Payment {
-  id            String        @id @default(cuid())
-  appointmentId String        @unique
-  patientId     String
-  amount        Float
-  method        PaymentMethod
-  status        PaymentStatus @default(PENDING)
-  phone         String
-  transactionId String?
-  reference     String        @unique @default(cuid())
-  paidAt        DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                    String        @id @default(cuid())
+  appointmentId         String        @unique
+  patientId             String
+  amount                Float
+  currency              String        @default("USD")
+  method                PaymentMethod
+  status                PaymentStatus @default(PENDING)
+  phone                 String
+  transactionId         String?
+  issuerTransactionId   String?
+  providerRequestId     String?
+  providerState         String?
+  providerPurchaseSentAt DateTime?
+  reference             String        @unique @default(cuid())
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   appointment Appointment @relation(fields: [appointmentId], references: [id])
   patient     User        @relation(fields: [patientId], references: [id])
 
   @@map("payments")
+}
+
+/// Idempotency store for Waafi X-Webhook-Event-Id (retries reuse the same id).
+model ProcessedWebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String?
+  reference   String?
+  processedAt DateTime @default(now())
+
+  @@map("processed_webhook_events")
 }
