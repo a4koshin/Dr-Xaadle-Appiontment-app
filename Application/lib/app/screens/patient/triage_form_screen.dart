@@ -111,8 +111,8 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                             maxLines: 4,
                             textInputAction: TextInputAction.next,
                             validator: (value) {
-                              if (value == null || value.trim().length < 3) {
-                                return 'Please describe your symptoms';
+                              if (value == null || value.trim().length < 5) {
+                                return 'Please describe your symptoms (at least 5 characters)';
                               }
                               return null;
                             },
