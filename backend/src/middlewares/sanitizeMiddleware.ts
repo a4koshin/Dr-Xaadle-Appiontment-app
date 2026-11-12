@@ -23,6 +23,10 @@ export const sanitizeMiddleware = (
   _res: Response,
   next: NextFunction
 ) => {
+  // Waafi HMAC is over raw bytes — do not mutate webhook JSON.
+  if (req.path.includes('/payments/webhook') || req.originalUrl.includes('/payments/webhook')) {
+    return next();
+  }
   if (req.body) {
     req.body = sanitizeValue(req.body);
   }
