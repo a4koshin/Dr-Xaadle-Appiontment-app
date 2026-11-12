@@ -1,32 +1,59 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../models/enums/payment_status.dart';
 import '../models/payment_model.dart';
 import '../services/payment_service.dart';
 import 'provider_error_helper.dart';
 
-/// Holds payment status, method, OTP flow, and history state.
+enum EvcPaymentPhase {
+  idle,
+  initiating,
+  awaitingUssd,
+  success,
+  failed,
+  timedOut,
+}
+
+/// Holds payment status, EVC USSD wait state, and history.
 class PaymentProvider extends ChangeNotifier {
-  PaymentProvider({required this.paymentService});
+  PaymentProvider({
+    required this.paymentService,
+    this.pollInterval = const Duration(seconds: 2),
+    this.pollTimeout = const Duration(seconds: 90),
+  });
 
   final PaymentService paymentService;
+  final Duration pollInterval;
+  final Duration pollTimeout;
 
   PaymentModel? currentPayment;
   Map<String, dynamic>? initiateResult;
+  PaymentStatusSnapshot? latestStatus;
 
   String selectedMethod = 'EVC_PLUS';
   String paymentPhone = '';
   String paymentReference = '';
-  String paymentOtp = '';
 
+  EvcPaymentPhase phase = EvcPaymentPhase.idle;
   bool isLoading = false;
   String? errorMessage;
+  String? statusMessage;
 
   List<PaymentModel> payments = [];
   bool isLoadingPayments = false;
   Uint8List? receiptPdfBytes;
   bool isDownloadingReceipt = false;
+
+  bool _pollCancelled = false;
+
+  bool get isAwaitingUssd => phase == EvcPaymentPhase.awaitingUssd;
+  bool get canStartNewPayment =>
+      phase == EvcPaymentPhase.idle ||
+      phase == EvcPaymentPhase.failed ||
+      phase == EvcPaymentPhase.timedOut;
 
   void setSelectedMethod(String method) {
     selectedMethod = method;
@@ -38,23 +65,39 @@ class PaymentProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setPaymentOtp(String otp) {
-    paymentOtp = otp;
+  void clearPaymentFlow() {
+    _pollCancelled = true;
+    currentPayment = null;
+    initiateResult = null;
+    latestStatus = null;
+    paymentReference = '';
+    errorMessage = null;
+    statusMessage = null;
+    phase = EvcPaymentPhase.idle;
+    isLoading = false;
     notifyListeners();
   }
 
-  void clearPaymentFlow() {
-    currentPayment = null;
-    initiateResult = null;
-    paymentReference = '';
-    paymentOtp = '';
-    errorMessage = null;
-    notifyListeners();
+  /// Patient leaves the waiting screen without starting another charge.
+  void abandonWaitingWithoutRetry() {
+    _pollCancelled = true;
+    if (phase == EvcPaymentPhase.awaitingUssd ||
+        phase == EvcPaymentPhase.initiating) {
+      phase = EvcPaymentPhase.idle;
+      isLoading = false;
+      statusMessage =
+          'Payment may still be processing. Check your appointment before paying again.';
+      notifyListeners();
+    }
   }
 
   Future<bool> initiatePayment({required String appointmentId}) async {
     isLoading = true;
     errorMessage = null;
+    statusMessage =
+        'Approve the Hormuud USSD prompt on your phone with your EVC Plus PIN.';
+    // Show USSD instructions while the backend waits on Waafi API_PURCHASE.
+    phase = EvcPaymentPhase.awaitingUssd;
     notifyListeners();
 
     try {
@@ -65,8 +108,14 @@ class PaymentProvider extends ChangeNotifier {
       );
 
       final reference = initiateResult!['reference'];
-      if (reference is String) {
-        paymentReference = reference;
+      if (reference is! String || reference.isEmpty) {
+        throw StateError('Payment reference missing from server response.');
+      }
+      paymentReference = reference;
+
+      final serverMessage = initiateResult!['message'];
+      if (serverMessage is String && serverMessage.isNotEmpty) {
+        statusMessage = serverMessage;
       }
 
       isLoading = false;
@@ -74,67 +123,114 @@ class PaymentProvider extends ChangeNotifier {
       return true;
     } catch (error) {
       isLoading = false;
+      phase = EvcPaymentPhase.failed;
       errorMessage = getProviderErrorMessage(error);
       notifyListeners();
       return false;
     }
   }
 
-  /// Starts payment and completes confirmation without an in-app OTP screen.
-  /// EVC Plus confirms via USSD PIN on the patient's phone; mock backends
-  /// accept any OTP of length ≥ 4 so we finalize silently after initiate.
-  Future<bool> payWithoutOtpScreen({required String appointmentId}) async {
+  /// Starts EVC Plus payment and polls until SUCCESS, FAILED, or timeout.
+  /// Never submits an OTP. Does not auto-retry after uncertain outcomes.
+  Future<bool> payWithEvcUssd({required String appointmentId}) async {
+    if (phase == EvcPaymentPhase.initiating ||
+        phase == EvcPaymentPhase.awaitingUssd) {
+      errorMessage =
+          'A payment is already in progress. Approve the USSD prompt on your phone.';
+      notifyListeners();
+      return false;
+    }
+
+    _pollCancelled = false;
     final initiated = await initiatePayment(appointmentId: appointmentId);
     if (!initiated || paymentReference.isEmpty) {
       return false;
     }
 
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    try {
-      paymentOtp = '000000';
-      currentPayment = await paymentService.confirmPayment(
-        reference: paymentReference,
-        otp: paymentOtp,
-      );
+    // Sync Waafi APPROVED may already be SUCCESS when initiate returns.
+    final statusRaw = initiateResult?['status'];
+    if (statusRaw is String &&
+        statusRaw.toUpperCase() == 'SUCCESS') {
+      phase = EvcPaymentPhase.success;
       isLoading = false;
+      statusMessage = 'Payment confirmed.';
       notifyListeners();
       return true;
-    } catch (error) {
-      isLoading = false;
-      errorMessage = getProviderErrorMessage(error);
-      notifyListeners();
-      return false;
     }
+
+    return _pollUntilTerminal(paymentReference);
   }
 
-  Future<bool> confirmPayment() async {
-    if (paymentReference.isEmpty || paymentOtp.isEmpty) {
-      errorMessage = 'Please enter the OTP.';
-      notifyListeners();
-      return false;
-    }
-
+  Future<bool> _pollUntilTerminal(String reference) async {
+    phase = EvcPaymentPhase.awaitingUssd;
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
-    try {
-      currentPayment = await paymentService.confirmPayment(
-        reference: paymentReference,
-        otp: paymentOtp,
-      );
+    final deadline = DateTime.now().add(pollTimeout);
+    var networkFailures = 0;
+
+    while (!_pollCancelled && DateTime.now().isBefore(deadline)) {
+      try {
+        final snapshot = await paymentService.getPaymentStatus(reference);
+        latestStatus = snapshot;
+        networkFailures = 0;
+
+        if (snapshot.status == PaymentStatus.success) {
+          phase = EvcPaymentPhase.success;
+          isLoading = false;
+          statusMessage = 'Payment confirmed.';
+          notifyListeners();
+          return true;
+        }
+
+        if (snapshot.status == PaymentStatus.failed ||
+            snapshot.status == PaymentStatus.cancelled ||
+            snapshot.status == PaymentStatus.expired) {
+          phase = EvcPaymentPhase.failed;
+          isLoading = false;
+          errorMessage =
+              'Payment was not approved. You can try again with a new request.';
+          notifyListeners();
+          return false;
+        }
+
+        // PENDING / unknown terminal — keep waiting; do not mark FAILED.
+        statusMessage =
+            'Waiting for Hormuud USSD approval… Enter your EVC Plus PIN on your phone.';
+        notifyListeners();
+      } catch (error) {
+        networkFailures += 1;
+        // Network blips are not definitive failure — keep polling.
+        statusMessage =
+            'Checking payment status… (${getProviderErrorMessage(error)})';
+        notifyListeners();
+        if (networkFailures >= 8) {
+          phase = EvcPaymentPhase.timedOut;
+          isLoading = false;
+          errorMessage =
+              'Could not confirm payment status. Do not pay again until you check your appointment or Hormuud SMS.';
+          notifyListeners();
+          return false;
+        }
+      }
+
+      await Future<void>.delayed(pollInterval);
+    }
+
+    if (_pollCancelled) {
       isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (error) {
-      isLoading = false;
-      errorMessage = getProviderErrorMessage(error);
       notifyListeners();
       return false;
     }
+
+    // Timeout: outcome unknown — do NOT mark FAILED or auto-retry.
+    phase = EvcPaymentPhase.timedOut;
+    isLoading = false;
+    errorMessage =
+        'Still waiting for Hormuud confirmation. Do not send another payment until you verify the first one.';
+    notifyListeners();
+    return false;
   }
 
   Future<bool> loadReceipt(String appointmentId) async {
