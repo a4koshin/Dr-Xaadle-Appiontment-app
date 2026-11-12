@@ -19,15 +19,31 @@ app.use(
   cors({
     origin: ["http://localhost:3000", "http://localhost:4000"],
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Webhook-Timestamp",
+      "X-Webhook-Event-Id",
+      "X-Webhook-Signature",
+      "X-Webhook-Signature-Alg",
+      "X-Trace-ID",
+    ],
   }),
 );
 
-// Body parsing
-app.use(express.json());
+// Capture raw body for Waafi HMAC verification (must use raw bytes, not re-serialized JSON).
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      if (req.url?.includes("/payments/webhook")) {
+        (req as express.Request).rawBody = Buffer.from(buf);
+      }
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true }));
 
-// Sanitize
+// Sanitize (webhook path skipped — signature depends on exact payload)
 app.use(sanitizeMiddleware);
 
 // Rate limit
