@@ -6,13 +6,12 @@ import { validate } from "../middlewares/validateMiddleware";
 import {
   InitiatePaymentSchema,
   ConfirmPaymentSchema,
-  WebhookSchema,
 } from "../services/paymentService";
 
 const router = Router();
 
-// Public — called by Hormuud/Somtel gateway, no auth
-router.post("/webhook", validate(WebhookSchema), paymentController.webhook);
+// Public — Waafi HMAC verified inside the controller/service (not JWT).
+router.post("/webhook", paymentController.webhook);
 
 router.post(
   "/initiate",
@@ -21,6 +20,7 @@ router.post(
   validate(InitiatePaymentSchema),
   paymentController.initiate,
 );
+/** @deprecated Legacy OTP confirm for older app builds. New clients poll status. */
 router.post(
   "/confirm",
   authMiddleware,
@@ -33,6 +33,12 @@ router.get(
   authMiddleware,
   doctorOnly("PATIENT"),
   paymentController.getMyPayments,
+);
+router.get(
+  "/:reference/status",
+  authMiddleware,
+  doctorOnly("PATIENT"),
+  paymentController.getStatus,
 );
 router.get(
   "/:appointmentId/receipt",
