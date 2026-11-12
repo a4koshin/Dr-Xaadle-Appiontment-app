@@ -30,7 +30,6 @@ import '../app/screens/patient/notifications_screen.dart';
 import '../app/screens/patient/patient_shell.dart';
 import '../app/screens/patient/payment_history_screen.dart';
 import '../app/screens/patient/payment_methods_screen.dart';
-import '../app/screens/patient/payment_otp_screen.dart';
 import '../app/screens/patient/payment_receipt_screen.dart';
 import '../app/screens/patient/payment_screen.dart';
 import '../app/screens/patient/medical_profile_screen.dart';
@@ -78,7 +77,6 @@ abstract final class AppRoutes {
 
   static const prescriptions = '/prescriptions';
   static const paymentsInitiate = '/payments/initiate';
-  static const paymentsConfirm = '/payments/confirm';
 
   static const notifications = '/notifications';
   static const notificationPreferences = '/notifications/preferences';
@@ -183,11 +181,6 @@ abstract final class AppRouter {
     if (name == AppRoutes.paymentsInitiate) {
       final appointmentId = _readStringArgument(settings.arguments);
       return _page(PaymentScreen(appointmentId: appointmentId));
-    }
-
-    if (name == AppRoutes.paymentsConfirm) {
-      final appointmentId = _readStringArgument(settings.arguments);
-      return _page(PaymentOtpScreen(appointmentId: appointmentId));
     }
 
     if (name == AppRoutes.reviews) {
@@ -468,12 +461,6 @@ abstract final class AppRouter {
     Navigator.of(
       context,
     ).pushNamed(AppRoutes.paymentsInitiate, arguments: appointmentId);
-  }
-
-  static void goPaymentConfirm(BuildContext context, String appointmentId) {
-    Navigator.of(
-      context,
-    ).pushNamed(AppRoutes.paymentsConfirm, arguments: appointmentId);
   }
 
   static void goPaymentReceipt(BuildContext context, String appointmentId) {
