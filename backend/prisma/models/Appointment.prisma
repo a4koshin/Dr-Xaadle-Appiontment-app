@@ -15,6 +15,8 @@ model Appointment {
   completedAt  DateTime?
   /// Soft hold deadline for unpaid reservations (PENDING_PAYMENT).
   reservationExpiresAt DateTime?
+  /// Daily clinic queue number for the visit day (East Africa time).
+  queueNumber  Int?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
@@ -27,5 +29,6 @@ model Appointment {
   chatMessages  ChatMessage[]
   calls         Call[]
 
+  @@index([scheduledAt, queueNumber])
   @@map("appointments")
 }
