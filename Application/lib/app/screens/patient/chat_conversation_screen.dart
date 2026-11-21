@@ -49,10 +49,33 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       }
       _chatProvider ??= context.read<ChatProvider>();
       context.read<DoctorProvider>().loadProfile();
-      context.read<AppointmentProvider>().loadAppointmentById(
+      final appointmentOk = await context
+          .read<AppointmentProvider>()
+          .loadAppointmentById(widget.appointmentId);
+      if (!mounted) {
+        return;
+      }
+      final chatOk = await _chatProvider!.openConversation(
         widget.appointmentId,
       );
-      await _chatProvider!.openConversation(widget.appointmentId);
+      if (!mounted) {
+        return;
+      }
+      if (!appointmentOk || !chatOk) {
+        final message =
+            _chatProvider!.errorMessage ??
+            context.read<AppointmentProvider>().errorMessage ??
+            'This conversation is no longer available.';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          AppRouter.goPatientChatTab(context);
+        }
+        return;
+      }
       _scrollToBottom();
     });
   }
