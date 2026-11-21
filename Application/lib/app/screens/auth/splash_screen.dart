@@ -77,6 +77,7 @@ class _SplashScreenState extends State<SplashScreen>
     if (destination == SplashDestination.patientHome ||
         destination == SplashDestination.doctorHome) {
       final authProvider = context.read<AuthProvider>();
+      // Splash already validated /auth/me; hydrate AuthProvider (or clear if stale).
       final loaded = await authProvider.loadCurrentUser();
 
       if (!mounted) {
@@ -93,6 +94,9 @@ class _SplashScreenState extends State<SplashScreen>
         AppRouter.goHomeForRole(context, role);
         return;
       }
+
+      AppRouter.goLogin(context);
+      return;
     }
 
     _openNextScreen(destination);
