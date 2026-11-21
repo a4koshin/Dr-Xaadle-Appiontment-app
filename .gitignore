@@ -4,13 +4,15 @@
 # root stays local.
 # =============================================================================
 
-# --- Allow only app + API sources ---
+# --- Allow app, API, and landing site sources ---
 /*
 !/.gitignore
 !/Application/
 !/Application/**
 !/backend/
 !/backend/**
+!/client/
+!/client/**
 
 # =============================================================================
 # Shared / OS / editors (applies inside Application & backend too)
