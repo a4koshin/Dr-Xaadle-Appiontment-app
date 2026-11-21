@@ -194,6 +194,8 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (error) {
+      // DB wipe / deleted user: drop local tokens so screens stop showing ghosts.
+      await authService.clearSession();
       isLoading = false;
       currentUser = null;
       errorMessage = getProviderErrorMessage(error);
@@ -207,7 +209,12 @@ class AuthProvider extends ChangeNotifier {
       currentUser = await authService.getMe();
       notifyListeners();
     } catch (_) {
-      // Keep the last known user if a background refresh fails.
+      // Auth is gone (e.g. wiped DB) — clear session instead of keeping a ghost user.
+      await authService.clearSession();
+      if (currentUser != null) {
+        currentUser = null;
+        notifyListeners();
+      }
     }
   }
 
