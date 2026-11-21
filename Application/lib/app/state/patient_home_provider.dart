@@ -27,6 +27,16 @@ class PatientHomeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void clearLocalState() {
+    upcomingAppointment = null;
+    countdownMs = null;
+    lastPrescription = null;
+    unreadNotificationCount = 0;
+    errorMessage = null;
+    isLoading = false;
+    notifyListeners();
+  }
+
   Future<bool> loadHome() async {
     isLoading = true;
     errorMessage = null;
