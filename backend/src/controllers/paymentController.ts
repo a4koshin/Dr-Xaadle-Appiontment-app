@@ -210,6 +210,9 @@ export const paymentController = {
       };
 
       row("Reference:", payment.reference);
+      if (payment.appointment.queueNumber != null) {
+        row("Queue number:", String(payment.appointment.queueNumber));
+      }
       row("Consultation date:", new Date(payment.appointment.scheduledAt).toLocaleString());
       row("Payment method:", payment.method === "EVC_PLUS" ? "EVC Plus" : "E-Dahab");
       row("Phone:", payment.phone);
