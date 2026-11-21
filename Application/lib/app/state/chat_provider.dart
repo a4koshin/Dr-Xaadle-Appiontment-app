@@ -95,6 +95,15 @@ class ChatProvider extends ChangeNotifier {
     _cancelSendTimeouts();
     _stopTyping(force: true);
     socketService.disconnectChat();
+    clearLocalState(notify: false);
+    _currentUserId = null;
+    isSocketConnected = false;
+    isReconnecting = false;
+    notifyListeners();
+  }
+
+  /// Clears conversation/message caches without touching the socket connection.
+  void clearLocalState({bool notify = true}) {
     activeAppointmentId = null;
     activePatientId = null;
     peerUserId = null;
@@ -102,16 +111,34 @@ class ChatProvider extends ChangeNotifier {
     peerLastSeen = null;
     isPeerTyping = false;
     typingRole = null;
-    _currentUserId = null;
-    isSocketConnected = false;
-    isReconnecting = false;
     messages = [];
     conversations = [];
     incomingBanner = null;
+    errorMessage = null;
+    isLoading = false;
     _bannerTimer?.cancel();
     _bannerTimer = null;
     _processedIncomingIds.clear();
-    notifyListeners();
+    _cancelSendTimeouts();
+    if (notify) {
+      notifyListeners();
+    }
+  }
+
+  void removeConversation(String appointmentId, {bool notify = true}) {
+    conversations = [
+      for (final conversation in conversations)
+        if (conversation.appointmentId != appointmentId) conversation,
+    ];
+    if (activeAppointmentId == appointmentId) {
+      activeAppointmentId = null;
+      activePatientId = null;
+      peerUserId = null;
+      messages = [];
+    }
+    if (notify) {
+      notifyListeners();
+    }
   }
 
   void dismissIncomingBanner() {
@@ -188,8 +215,17 @@ class ChatProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (error) {
+      final raw = getProviderErrorRaw(error).toLowerCase();
+      final missing =
+          raw.contains('not found') ||
+          raw.contains('not available') ||
+          raw.contains('access denied');
       isLoading = false;
       errorMessage = getProviderErrorMessage(error);
+      messages = [];
+      if (missing) {
+        removeConversation(appointmentId, notify: false);
+      }
       notifyListeners();
       return false;
     }
