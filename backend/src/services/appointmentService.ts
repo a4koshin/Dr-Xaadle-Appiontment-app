@@ -46,6 +46,35 @@ const patientPublicSelect = {
 /** Soft hold window for unpaid slot reservations. */
 export const RESERVATION_TTL_MS = 10 * 60 * 1000;
 
+/** Clinic day bounds in East Africa Time (UTC+3) for daily queue numbering. */
+export function queueDayBounds(scheduledAt: Date): { start: Date; end: Date } {
+  const offsetMs = 3 * 60 * 60 * 1000;
+  const local = new Date(scheduledAt.getTime() + offsetMs);
+  const y = local.getUTCFullYear();
+  const m = local.getUTCMonth();
+  const d = local.getUTCDate();
+  const start = new Date(Date.UTC(y, m, d) - offsetMs);
+  const end = new Date(Date.UTC(y, m, d + 1) - offsetMs);
+  return { start, end };
+}
+
+async function nextQueueNumberForDay(
+  scheduledAt: Date,
+  // Interactive transaction client (same appointment API surface as prisma).
+  tx: { appointment: typeof prisma.appointment },
+): Promise<number> {
+  const { start, end } = queueDayBounds(scheduledAt);
+  const result = await tx.appointment.aggregate({
+    where: {
+      scheduledAt: { gte: start, lt: end },
+      queueNumber: { not: null },
+      status: { notIn: ['CANCELLED', 'EXPIRED'] },
+    },
+    _max: { queueNumber: true },
+  });
+  return (result._max.queueNumber ?? 0) + 1;
+}
+
 /** Appointments that hold a time slot (paid / approved / active unpaid reservation). */
 export function holdsSlotWhere(now: Date = new Date()) {
   return {
@@ -143,21 +172,27 @@ export const appointmentService = {
     const reservationExpiresAt = new Date(Date.now() + RESERVATION_TTL_MS);
     const consultationFee = await getConsultationFee();
 
-    const appointment = await prisma.appointment.create({
-      data: {
-        patientId,
-        scheduledAt,
-        symptoms: data.symptoms,
-        severity: data.severity,
-        duration: data.duration,
-        notes: data.notes,
-        status: 'PENDING_PAYMENT',
-        reservationExpiresAt,
-      },
-      include: {
-        patient: { select: { id: true, fullName: true, phone: true, avatarUrl: true } },
-        payment: true,
-      },
+    const appointment = await prisma.$transaction(async (tx) => {
+      const queueNumber = await nextQueueNumberForDay(scheduledAt, tx);
+      return tx.appointment.create({
+        data: {
+          patientId,
+          scheduledAt,
+          symptoms: data.symptoms,
+          severity: data.severity,
+          duration: data.duration,
+          notes: data.notes,
+          status: 'PENDING_PAYMENT',
+          reservationExpiresAt,
+          queueNumber,
+        },
+        include: {
+          patient: {
+            select: { id: true, fullName: true, phone: true, avatarUrl: true },
+          },
+          payment: true,
+        },
+      });
     });
 
     // Doctor is notified only after payment succeeds (see paymentService).
