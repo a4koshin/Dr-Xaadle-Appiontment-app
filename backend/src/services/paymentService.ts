@@ -950,7 +950,9 @@ export const paymentService = {
     const payment = await prisma.payment.findUnique({
       where: { appointmentId },
       include: {
-        appointment: { select: { scheduledAt: true, status: true } },
+        appointment: {
+          select: { scheduledAt: true, status: true, queueNumber: true },
+        },
         patient: { select: { fullName: true, phone: true } },
       },
     });
