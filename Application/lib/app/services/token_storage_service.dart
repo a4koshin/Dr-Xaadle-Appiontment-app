@@ -117,6 +117,13 @@ class TokenStorageService {
     await _storage.delete(key: AppConfig.userRoleKey);
     await _storage.delete(key: AppConfig.lastFcmTokenKey);
     await _storage.delete(key: AppConfig.lastVoipTokenKey);
+    // Belt-and-suspenders: wipe any leftover FlutterSecureStorage entries
+    // so a DB reset cannot leave a "ghost" logged-in session on device.
+    try {
+      await _storage.deleteAll();
+    } catch (_) {
+      // Some platforms restrict deleteAll; keyed deletes above still apply.
+    }
     await IncomingCallAndroid.clearSession();
   }
 
