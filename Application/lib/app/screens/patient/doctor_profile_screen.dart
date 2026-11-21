@@ -78,7 +78,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     fit: StackFit.expand,
                     children: [
                       _DoctorProfileHero(
-                        imageUrl: doctor.avatarUrl,
+                        imageUrl: doctorAvatarUrl(doctorProvider),
                         width: heroWidth,
                         height: heroHeight,
                       ),
@@ -221,12 +221,13 @@ class _DoctorProfileHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
+    final photoUrl = hasUploadedAvatar(imageUrl) ? imageUrl!.trim() : null;
+    if (photoUrl != null) {
       return SizedBox(
         width: width,
         height: height,
         child: CachedNetworkImage(
-          imageUrl: imageUrl!,
+          imageUrl: photoUrl,
           width: width,
           height: height,
           fit: BoxFit.cover,
