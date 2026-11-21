@@ -29,6 +29,7 @@ class AppointmentModel {
     this.canPlaceAvCall,
     this.reservationExpiresAt,
     this.consultationFee,
+    this.queueNumber,
   });
 
   final String id;
@@ -54,6 +55,8 @@ class AppointmentModel {
   final bool? canPlaceAvCall;
   final DateTime? reservationExpiresAt;
   final double? consultationFee;
+  /// Daily clinic queue number for the visit day.
+  final int? queueNumber;
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     AppointmentPatientModel? patient;
@@ -107,6 +110,9 @@ class AppointmentModel {
       reservationExpiresAt: parseDateTimeOrNull(json['reservationExpiresAt']),
       consultationFee: json['consultationFee'] is num
           ? (json['consultationFee'] as num).toDouble()
+          : null,
+      queueNumber: json['queueNumber'] is num
+          ? (json['queueNumber'] as num).toInt()
           : null,
     );
   }
