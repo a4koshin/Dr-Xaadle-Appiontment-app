@@ -30,6 +30,7 @@ import '../app/screens/patient/notifications_screen.dart';
 import '../app/screens/patient/patient_shell.dart';
 import '../app/screens/patient/payment_history_screen.dart';
 import '../app/screens/patient/payment_methods_screen.dart';
+import '../app/screens/patient/payment_invoice_screen.dart';
 import '../app/screens/patient/payment_receipt_screen.dart';
 import '../app/screens/patient/payment_screen.dart';
 import '../app/screens/patient/medical_profile_screen.dart';
@@ -99,6 +100,8 @@ abstract final class AppRoutes {
       '/appointments/$id/reschedule';
   static String paymentReceipt(String appointmentId) =>
       '/payments/$appointmentId/receipt';
+  static String paymentInvoice(String appointmentId) =>
+      '/payments/$appointmentId/invoice';
   static String prescription(String appointmentId) =>
       '/prescriptions/$appointmentId';
   static String prescriptionWrite(String appointmentId) =>
@@ -212,6 +215,13 @@ abstract final class AppRouter {
       final parts = name.split('/');
       if (parts.length == 4) {
         return _page(PaymentReceiptScreen(appointmentId: parts[2]));
+      }
+    }
+
+    if (name.startsWith('/payments/') && name.endsWith('/invoice')) {
+      final parts = name.split('/');
+      if (parts.length == 4) {
+        return _page(PaymentInvoiceScreen(appointmentId: parts[2]));
       }
     }
 
@@ -467,6 +477,12 @@ abstract final class AppRouter {
     Navigator.of(
       context,
     ).pushReplacementNamed(AppRoutes.paymentReceipt(appointmentId));
+  }
+
+  static void goPaymentInvoice(BuildContext context, String appointmentId) {
+    Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.paymentInvoice(appointmentId));
   }
 
   static void goPrescription(BuildContext context, String appointmentId) {
