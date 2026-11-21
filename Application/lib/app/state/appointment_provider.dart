@@ -33,6 +33,35 @@ class AppointmentProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops in-memory appointment lists (e.g. after a DB wipe / re-login).
+  void clearLocalState() {
+    appointments = [];
+    pendingAppointments = [];
+    allAppointments = [];
+    currentAppointment = null;
+    errorMessage = null;
+    isLoading = false;
+    notifyListeners();
+  }
+
+  void _removeFromLists(String appointmentId) {
+    appointments = [
+      for (final appointment in appointments)
+        if (appointment.id != appointmentId) appointment,
+    ];
+    pendingAppointments = [
+      for (final appointment in pendingAppointments)
+        if (appointment.id != appointmentId) appointment,
+    ];
+    allAppointments = [
+      for (final appointment in allAppointments)
+        if (appointment.id != appointmentId) appointment,
+    ];
+    if (currentAppointment?.id == appointmentId) {
+      currentAppointment = null;
+    }
+  }
+
   void setBookingDraft({
     String? scheduledAt,
     String? symptoms,
@@ -154,10 +183,19 @@ class AppointmentProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (error) {
-      if (currentAppointment != null) {
+      final raw = getProviderErrorRaw(error).toLowerCase();
+      final missing =
+          raw.contains('not found') ||
+          raw.contains('access denied') ||
+          raw.contains('no longer');
+
+      // Never keep a wiped/missing appointment as a successful cache hit.
+      if (missing) {
+        _removeFromLists(appointmentId);
         isLoading = false;
+        errorMessage = getProviderErrorMessage(error);
         notifyListeners();
-        return true;
+        return false;
       }
 
       try {
@@ -168,6 +206,9 @@ class AppointmentProvider extends ChangeNotifier {
           isLoading = false;
           notifyListeners();
           return true;
+        }
+        if (currentAppointment?.id == appointmentId) {
+          currentAppointment = null;
         }
       } catch (_) {
         // Fall through to the original error message.
