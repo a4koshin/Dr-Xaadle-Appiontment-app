@@ -105,19 +105,32 @@ class _CallSocketListenerState extends State<CallSocketListener>
 
   void _syncSocket() {
     final authProvider = context.read<AuthProvider>();
-    final callProvider = context.read<CallProvider>();
-    final audioCallProvider = context.read<AudioCallProvider>();
-    final chatProvider = context.read<ChatProvider>();
     final pushService = context.read<PushNotificationService>();
     final userId = authProvider.currentUser?.id;
     final role = authProvider.userRole?.value ?? 'PATIENT';
 
+    // Never notifyProviders during didChangeDependencies/build — defer.
     if (userId == null) {
       if (_connectedUserId != null) {
-        callProvider.disconnectSocket();
-        audioCallProvider.disconnect();
-        chatProvider.disconnectSocket();
+        final previousUserId = _connectedUserId;
         _connectedUserId = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _connectedUserId != null) {
+            return;
+          }
+          // Only disconnect if we still have no logged-in user.
+          if (context.read<AuthProvider>().currentUser?.id != null) {
+            return;
+          }
+          if (previousUserId == null) {
+            return;
+          }
+          context.read<CallProvider>().disconnectSocket();
+          context.read<AudioCallProvider>().disconnect();
+          context.read<ChatProvider>().disconnectSocket();
+          context.read<AppointmentProvider>().clearLocalState();
+          context.read<PatientHomeProvider>().clearLocalState();
+        });
       }
       return;
     }
@@ -126,6 +139,9 @@ class _CallSocketListenerState extends State<CallSocketListener>
       _connectedUserId = userId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {
+          return;
+        }
+        if (context.read<AuthProvider>().currentUser?.id != userId) {
           return;
         }
         context.read<CallProvider>().connectSocket(userId);
