@@ -301,39 +301,6 @@ class _PaymentScreenState extends State<PaymentScreen>
                                 ],
                               ),
                             ),
-                            if (paymentProvider.isAwaitingUssd) ...[
-                              SizedBox(height: 16.h),
-                              Container(
-                                padding: EdgeInsets.all(14.w),
-                                decoration: BoxDecoration(
-                                  color: AppColors.warningLight,
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  border: Border.all(color: AppColors.warning),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Waiting for USSD approval',
-                                      style: AppTextStyles.label.copyWith(
-                                        color: AppColors.secondary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 6.h),
-                                    Text(
-                                      paymentProvider.statusMessage ??
-                                          'Approve the Hormuud prompt and enter your EVC Plus PIN on your phone.',
-                                      style: AppTextStyles.bodySmall.copyWith(
-                                        color: AppColors.textMuted,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                    SizedBox(height: 12.h),
-                                    const LinearProgressIndicator(),
-                                  ],
-                                ),
-                              ),
-                            ],
                             if (paymentProvider.errorMessage != null) ...[
                               SizedBox(height: 16.h),
                               AppErrorBox(
