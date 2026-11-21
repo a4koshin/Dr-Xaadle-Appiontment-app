@@ -8,7 +8,7 @@ import '../../../utils/avatar_url.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Local fallback image for doctor marketing/hero surfaces when no photo is uploaded.
-const String kDefaultDoctorAvatarAsset = 'assets/images/dr_xaadle_avatar.jpeg';
+const String kDefaultDoctorAvatarAsset = 'assets/images/dr_xaadle_avatar.png';
 
 String? doctorAvatarUrl(DoctorProvider provider) {
   return firstUploadedAvatar([
@@ -106,6 +106,13 @@ class _AvatarImage extends StatelessWidget {
     return ClipOval(child: child);
   }
 
+  Widget _fallback() => _InitialsAvatar(
+        size: size,
+        initials: initials,
+        backgroundColor: backgroundColor,
+        borderRadius: borderRadius,
+      );
+
   @override
   Widget build(BuildContext context) {
     if (imageUrl != null) {
@@ -115,28 +122,13 @@ class _AvatarImage extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          placeholder: (_, _) => _InitialsAvatar(
-            size: size,
-            initials: initials,
-            backgroundColor: backgroundColor,
-            borderRadius: borderRadius,
-          ),
-          errorWidget: (_, _, _) => _InitialsAvatar(
-            size: size,
-            initials: initials,
-            backgroundColor: backgroundColor,
-            borderRadius: borderRadius,
-          ),
+          placeholder: (_, _) => _fallback(),
+          errorWidget: (_, _, _) => _fallback(),
         ),
       );
     }
 
-    return _InitialsAvatar(
-      size: size,
-      initials: initials,
-      backgroundColor: backgroundColor,
-      borderRadius: borderRadius,
-    );
+    return _fallback();
   }
 }
 
