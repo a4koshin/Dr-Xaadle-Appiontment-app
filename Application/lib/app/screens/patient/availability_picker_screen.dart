@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_provider.dart';
@@ -152,7 +153,8 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
               _selectedDate ?? DateTime.now(),
             );
 
-            return Column(
+            return AppResponsive.constrainContent(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
@@ -252,6 +254,7 @@ class _AvailabilityPickerScreenState extends State<AvailabilityPickerScreen> {
                   ),
                 ),
               ],
+            ),
             );
           },
         ),
@@ -562,7 +565,7 @@ class _TimeSlotChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: (MediaQuery.sizeOf(context).width - 60) / 3,
+        width: AppResponsive.slotChipWidth(context),
         padding: EdgeInsets.symmetric(vertical: 12.h),
         alignment: Alignment.center,
         decoration: BoxDecoration(
