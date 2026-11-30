@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../design/app_colors.dart';
+import '../../../design/app_responsive.dart';
 
 /// Pill-shaped auth input container with active green focus border.
 class AuthFieldShell extends StatefulWidget {
@@ -54,7 +55,8 @@ class _AuthFieldShellState extends State<AuthFieldShell> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48.h,
+      height: AppResponsive.controlHeight,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10.r),
         border: _resolveBorder(),
