@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_fonts.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/appointment_model.dart';
 import '../../models/enums/appointment_status.dart';
@@ -238,7 +239,8 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen>
           appBar: AppBar(
             title: Text('Book with $doctorName'),
           ),
-          body: Column(
+          body: AppResponsive.constrainContent(
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
@@ -385,6 +387,7 @@ class _AppointmentStatusScreenState extends State<AppointmentStatusScreen>
                 ),
               ),
             ],
+          ),
           ),
         );
       },
