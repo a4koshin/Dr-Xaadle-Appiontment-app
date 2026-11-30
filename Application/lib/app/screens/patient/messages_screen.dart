@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/user_role.dart';
 import '../../state/appointment_provider.dart';
@@ -109,12 +110,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       appointmentProvider.appointments.isEmpty;
 
                   if (isLoading) {
-                    return ListView(
+                    return AppResponsive.constrainContent(
+                      child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         SizedBox(height: 120.h),
                         AppLoadingSpinner(message: 'Loading messages...'),
                       ],
+                    ),
                     );
                   }
 
@@ -125,7 +128,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     appointments: appointmentProvider.appointments,
                   );
 
-                  return ListView(
+                  return AppResponsive.constrainContent(
+                    child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                     children: [
@@ -175,6 +179,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         ],
                       ],
                     ],
+                  ),
                   );
                 },
           ),
