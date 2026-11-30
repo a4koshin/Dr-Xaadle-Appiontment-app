@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
+import '../../../design/app_responsive.dart';
 import '../../../design/app_text_styles.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -22,11 +23,12 @@ class AuthPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
     final borderRadius = BorderRadius.circular(10.r);
+    final height = AppResponsive.controlHeight;
 
     final child = isLoading
         ? SizedBox(
-            height: 20.h,
-            width: 20.w,
+            height: 20,
+            width: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: variant == AuthPillButtonVariant.primary
@@ -36,8 +38,12 @@ class AuthPillButton extends StatelessWidget {
           )
         : Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: AppTextStyles.button.copyWith(
               fontSize: 15.sp,
+              height: 1.2,
               color: variant == AuthPillButtonVariant.primary
                   ? AppColors.textOnPrimary
                   : AppColors.textPrimary,
@@ -46,7 +52,7 @@ class AuthPillButton extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      height: 48.h,
+      height: height,
       child: switch (variant) {
         AuthPillButtonVariant.primary => ElevatedButton(
             onPressed: enabled ? onPressed : null,
@@ -57,6 +63,7 @@ class AuthPillButton extends StatelessWidget {
                   AppColors.primary.withValues(alpha: 0.45),
               elevation: 0,
               shadowColor: Colors.transparent,
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               shape: RoundedRectangleBorder(borderRadius: borderRadius),
             ),
             child: child,
@@ -67,6 +74,7 @@ class AuthPillButton extends StatelessWidget {
               backgroundColor: AppColors.fieldFill,
               foregroundColor: AppColors.textPrimary,
               side: BorderSide.none,
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               shape: RoundedRectangleBorder(borderRadius: borderRadius),
             ),
             child: child,
