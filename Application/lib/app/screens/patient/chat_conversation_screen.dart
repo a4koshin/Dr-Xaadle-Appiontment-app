@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/user_role.dart';
 import '../../models/chat_message_model.dart';
@@ -255,7 +256,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
           final messages = chatProvider.messages;
 
-          return Column(
+          return AppResponsive.constrainContent(
+            child: Column(
             children: [
               if (!chatProvider.isSocketConnected)
                 _ConnectionBanner(reconnecting: chatProvider.isReconnecting),
@@ -307,6 +309,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 onSend: () => _sendMessage(chatProvider, currentUserId),
               ),
             ],
+          ),
           );
         },
       ),
@@ -569,7 +572,7 @@ class _MessageBubble extends StatelessWidget {
       alignment: alignment,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+          maxWidth: AppResponsive.bubbleMaxWidth(context),
         ),
         child: Column(
           crossAxisAlignment: isOutgoing
