@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/enums/payment_method.dart';
 import '../../state/appointment_provider.dart';
@@ -195,7 +196,8 @@ class _PaymentScreenState extends State<PaymentScreen>
                   return const AppLoadingSpinner(message: 'Loading payment...');
                 }
 
-                return Column(
+                return AppResponsive.constrainContent(
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
@@ -344,6 +346,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                       ),
                     ),
                   ],
+                ),
                 );
               },
         ),
