@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
+import '../../../design/app_responsive.dart';
 import '../../../design/app_text_styles.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -58,7 +59,7 @@ class GoogleAuthButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 48.h,
+      height: AppResponsive.controlHeight,
       child: OutlinedButton(
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
@@ -66,14 +67,15 @@ class GoogleAuthButton extends StatelessWidget {
           side: BorderSide.none,
           elevation: 0,
           shadowColor: Colors.transparent,
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10.r),
           ),
         ),
         child: isLoading
-            ? SizedBox(
-                height: 20.h,
-                width: 20.w,
+            ? const SizedBox(
+                height: 20,
+                width: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: AppColors.primary,
