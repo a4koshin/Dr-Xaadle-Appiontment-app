@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/appointment_model.dart';
 import '../../models/prescription_model.dart';
@@ -180,7 +181,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
               final fullName = user?.fullName ?? 'Patient';
               final doctorName = _doctorName(doctorProvider);
 
-              return ListView(
+              return AppResponsive.constrainContent(
+                child: ListView(
                 padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                 children: [
                   PatientHomeHeader(
@@ -296,6 +298,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                       },
                     ),
                 ],
+              ),
               );
             },
           ),
