@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design/app_colors.dart';
+import '../design/app_responsive.dart';
 import '../design/app_text_styles.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -28,32 +29,59 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
-    final child = isLoading
-        ? SizedBox(
-            height: 22.h,
-            width: 22.w,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: AppColors.textOnPrimary,
+    final minHeight = AppResponsive.controlHeight;
+
+    Widget labelRow({required Color? iconColor, required TextStyle style}) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20.sp, color: iconColor),
+            SizedBox(width: 8.w),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: style.copyWith(height: 1.2),
             ),
-          )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20.sp),
-                SizedBox(width: 8.w),
-              ],
-              Text(label, style: _textStyle),
-            ],
+          ),
+        ],
+      );
+    }
+
+    final loading = SizedBox(
+      height: 20,
+      width: 20,
+      child: CircularProgressIndicator(
+        strokeWidth: 2.5,
+        color: variant == AppButtonVariant.secondary
+            ? AppColors.textOnSecondary
+            : AppColors.textOnPrimary,
+      ),
+    );
+
+    final child = isLoading
+        ? loading
+        : labelRow(
+            iconColor: switch (variant) {
+              AppButtonVariant.primary => AppColors.textOnPrimary,
+              AppButtonVariant.secondary => AppColors.textOnSecondary,
+              AppButtonVariant.outline => AppColors.primary,
+              AppButtonVariant.text => AppColors.primary,
+            },
+            style: _textStyle,
           );
 
     final button = switch (variant) {
       AppButtonVariant.primary => ElevatedButton(
           onPressed: enabled ? onPressed : null,
           style: ElevatedButton.styleFrom(
-            minimumSize: const Size(0, 48),
+            minimumSize: Size(0, minHeight),
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
             disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
           ),
           child: child,
@@ -63,39 +91,20 @@ class AppButton extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.secondary,
             foregroundColor: AppColors.textOnSecondary,
-            minimumSize: const Size(0, 48),
+            minimumSize: Size(0, minHeight),
             elevation: 0,
-            disabledBackgroundColor: AppColors.secondary.withValues(alpha: 0.5),
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            disabledBackgroundColor:
+                AppColors.secondary.withValues(alpha: 0.5),
           ),
-          child: isLoading
-              ? SizedBox(
-                  height: 22.h,
-                  width: 22.w,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: AppColors.textOnSecondary,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 20.sp, color: AppColors.textOnSecondary),
-                      SizedBox(width: 8.w),
-                    ],
-                    Text(
-                      label,
-                      style: AppTextStyles.button.copyWith(
-                        color: AppColors.textOnSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+          child: child,
         ),
       AppButtonVariant.outline => OutlinedButton(
           onPressed: enabled ? onPressed : null,
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+          style: OutlinedButton.styleFrom(
+            minimumSize: Size(0, minHeight),
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+          ),
           child: child,
         ),
       AppButtonVariant.text => TextButton(
