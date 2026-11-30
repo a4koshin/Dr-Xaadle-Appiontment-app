@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../design/app_fonts.dart';
 import '../../design/app_colors.dart';
 import '../../design/app_iconly_icons.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../models/appointment_model.dart';
 import '../../models/enums/appointment_status.dart';
@@ -199,7 +200,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                 bottom: false,
                 child: RefreshIndicator(
                   onRefresh: _loadData,
-                  child: ListView(
+                  child: AppResponsive.constrainContent(
+                    child: ListView(
                     padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
                     children: [
                       DoctorHomeHeader(
@@ -338,6 +340,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                     }),
                 ],
               ),
+                  ),
             ),
           );
             },
