@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../design/app_colors.dart';
 import '../../../design/app_iconly_icons.dart';
 import '../../../design/app_fonts.dart';
+import '../../../design/app_responsive.dart';
 import '../../../design/app_text_styles.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -42,39 +45,50 @@ class PatientBottomNav extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 6.h),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: _NavItem(
-                        label: 'Home',
-                        icon: AppIconly.home,
-                        isSelected: currentIndex == 0,
-                        onTap: () => onTabSelected(0),
+                    SizedBox(
+                      width: math.min(
+                        MediaQuery.sizeOf(context).width - 16.w,
+                        AppResponsive.navContentMaxWidth,
                       ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        label: 'Visits',
-                        icon: AppIconly.visits,
-                        isSelected: currentIndex == 1,
-                        onTap: () => onTabSelected(1),
-                      ),
-                    ),
-                    SizedBox(width: _fabSize + 12),
-                    Expanded(
-                      child: _NavItem(
-                        label: 'Chat',
-                        icon: AppIconly.chat,
-                        isSelected: currentIndex == 2,
-                        badgeCount: messagesUnreadCount,
-                        onTap: () => onTabSelected(2),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        label: 'Profile',
-                        icon: AppIconly.profile,
-                        isSelected: currentIndex == 3,
-                        onTap: () => onTabSelected(3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _NavItem(
+                              label: 'Home',
+                              icon: AppIconly.home,
+                              isSelected: currentIndex == 0,
+                              onTap: () => onTabSelected(0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _NavItem(
+                              label: 'Visits',
+                              icon: AppIconly.visits,
+                              isSelected: currentIndex == 1,
+                              onTap: () => onTabSelected(1),
+                            ),
+                          ),
+                          SizedBox(width: _fabSize + 12),
+                          Expanded(
+                            child: _NavItem(
+                              label: 'Chat',
+                              icon: AppIconly.chat,
+                              isSelected: currentIndex == 2,
+                              badgeCount: messagesUnreadCount,
+                              onTap: () => onTabSelected(2),
+                            ),
+                          ),
+                          Expanded(
+                            child: _NavItem(
+                              label: 'Profile',
+                              icon: AppIconly.profile,
+                              isSelected: currentIndex == 3,
+                              onTap: () => onTabSelected(3),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
