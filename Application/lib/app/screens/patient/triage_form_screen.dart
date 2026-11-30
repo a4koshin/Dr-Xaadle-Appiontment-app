@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design/app_colors.dart';
+import '../../design/app_responsive.dart';
 import '../../design/app_text_styles.dart';
 import '../../state/appointment_provider.dart';
 import '../../state/doctor_provider.dart';
@@ -87,7 +88,8 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
           builder: (context, appointmentProvider, doctorProvider, child) {
             final doctorName = _doctorName(doctorProvider);
 
-            return Column(
+            return AppResponsive.constrainContent(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
@@ -199,6 +201,7 @@ class _TriageFormScreenState extends State<TriageFormScreen> {
                   ),
                 ),
               ],
+            ),
             );
           },
         ),
