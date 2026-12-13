@@ -100,7 +100,9 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
     await _presentHomeErrorIfNeeded(homeProvider);
   }
 
-  Future<void> _presentHomeErrorIfNeeded(DoctorHomeProvider homeProvider) async {
+  Future<void> _presentHomeErrorIfNeeded(
+    DoctorHomeProvider homeProvider,
+  ) async {
     final action = await AppErrorDialog.presentLoadError(
       context,
       message: homeProvider.errorMessage,
@@ -154,198 +156,221 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surfaceVariant,
-      body: Consumer3<DoctorHomeProvider, AppointmentProvider,
-          RenewalProvider>(
-        builder: (
-          context,
-          homeProvider,
-          appointmentProvider,
-          renewalProvider,
-          child,
-        ) {
-          return Selector<DoctorProvider, ({String name, String? avatarUrl})>(
-            selector: (_, doctorProvider) {
-              final user = doctorProvider.doctorUser;
-              final name = user?.fullName.trim().isNotEmpty == true
-                  ? user!.fullName.trim()
-                  : 'Dr. Xaadle';
-              return (name: name, avatarUrl: user?.displayAvatarUrl);
-            },
-            builder: (context, doctorInfo, child) {
-              if (homeProvider.isLoading && homeProvider.todayAppointments.isEmpty) {
-                return const AppLoadingSpinner(message: 'Loading dashboard...');
-              }
+      body: Consumer3<DoctorHomeProvider, AppointmentProvider, RenewalProvider>(
+        builder:
+            (
+              context,
+              homeProvider,
+              appointmentProvider,
+              renewalProvider,
+              child,
+            ) {
+              return Selector<
+                DoctorProvider,
+                ({String name, String? avatarUrl})
+              >(
+                selector: (_, doctorProvider) {
+                  final user = doctorProvider.doctorUser;
+                  final name = user?.fullName.trim().isNotEmpty == true
+                      ? user!.fullName.trim()
+                      : 'Dr. Xaadle';
+                  return (name: name, avatarUrl: user?.displayAvatarUrl);
+                },
+                builder: (context, doctorInfo, child) {
+                  if (homeProvider.isLoading &&
+                      homeProvider.todayAppointments.isEmpty) {
+                    return const AppLoadingSpinner(
+                      message: 'Loading dashboard...',
+                    );
+                  }
 
-              final stats = homeProvider.stats;
+                  final stats = homeProvider.stats;
 
-              final upcoming = mergeAppointmentsForDoctorDashboard(
-                fromHomeList: homeProvider.todayAppointments,
-                fromProvider: appointmentProvider.pendingAppointments,
-              );
-              final nextAppointment =
-                  upcoming.isNotEmpty ? upcoming.first : null;
-              final laterAppointments = upcoming.length > 1
-                  ? upcoming.sublist(1)
-                  : const <AppointmentModel>[];
-              _scheduleBannerExpiry(nextAppointment);
+                  final upcoming = mergeAppointmentsForDoctorDashboard(
+                    fromHomeList: homeProvider.todayAppointments,
+                    fromProvider: appointmentProvider.pendingAppointments,
+                  );
+                  final nextAppointment = upcoming.isNotEmpty
+                      ? upcoming.first
+                      : null;
+                  final laterAppointments = upcoming.length > 1
+                      ? upcoming.sublist(1)
+                      : const <AppointmentModel>[];
+                  _scheduleBannerExpiry(nextAppointment);
 
-              final pendingCount = stats.pendingCount;
-              final renewalCount = renewalProvider.pendingRequests.length;
-              final showInbox = pendingCount > 0 || renewalCount > 0;
-              final firstPending =
-                  _firstPending(appointmentProvider.pendingAppointments) ??
+                  final pendingCount = stats.pendingCount;
+                  final renewalCount = renewalProvider.pendingRequests.length;
+                  final showInbox = pendingCount > 0 || renewalCount > 0;
+                  final firstPending =
+                      _firstPending(appointmentProvider.pendingAppointments) ??
                       _firstPending(homeProvider.todayAppointments);
 
-              return SafeArea(
-                bottom: false,
-                child: RefreshIndicator(
-                  onRefresh: _loadData,
-                  child: AppResponsive.constrainContent(
-                    child: ListView(
-                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
-                    children: [
-                      DoctorHomeHeader(
-                        doctorName: doctorInfo.name,
-                        avatarUrl: doctorInfo.avatarUrl,
-                    hasUnreadNotifications:
-                        context.watch<NotificationProvider>().unreadCount > 0,
-                    onAvatarTap: () => DoctorShellTabs.goTo(context, 3),
-                    onNotificationTap: () {
-                      AppRouter.goNotifications(context);
-                    },
-                  ),
-                  SizedBox(height: 22.h),
-                  _SectionHeader(
-                    label: 'Next patient',
-                    trailing: nextAppointment != null
-                        ? formatHeroTime(nextAppointment.scheduledAt)
-                        : null,
-                  ),
-                  SizedBox(height: 12.h),
-                  if (nextAppointment == null)
-                    DoctorClearScheduleCard(
-                      onManageSchedule: () {
-                        AppRouter.goDoctorAvailability(context);
-                      },
-                    )
-                  else
-                    DoctorUpNextCard(
-                      appointment: nextAppointment,
-                      onChart: () {
-                        AppRouter.goAppointment(
-                          context,
-                          nextAppointment.id,
-                        );
-                      },
-                      onStart: canJoinAvCall(nextAppointment)
-                          ? () {
-                              AppRouter.goCall(
-                                context,
-                                nextAppointment.id,
-                              );
-                            }
-                          : null,
-                    ),
-                  SizedBox(height: 24.h),
-                  DoctorTodayStats(
-                    upcomingCount: upcoming.length,
-                    completed: '${stats.completedToday}',
-                    earned: '\$${stats.dailyEarnings.toStringAsFixed(0)}',
-                    patients: '${stats.totalPatients}',
-                    onEarnedTap: () => AppRouter.goDoctorReports(context),
-                    onPatientsTap: () => DoctorShellTabs.goTo(context, 1),
-                  ),
-                  SizedBox(height: 24.h),
-                  DoctorQuickActions(
-                    onSchedule: () => AppRouter.goDoctorAvailability(context),
-                    onPatients: () => DoctorShellTabs.goTo(context, 1),
-                    onEarnings: () => AppRouter.goDoctorReports(context),
-                    onMessages: () => DoctorShellTabs.goTo(context, 2),
-                  ),
-                  if (showInbox) ...[
-                    SizedBox(height: 24.h),
-                    const _SectionHeader(label: 'Needs attention'),
-                    SizedBox(height: 12.h),
-                    if (pendingCount > 0) ...[
-                      DoctorInboxRow(
-                        icon: AppIconly.calendar,
-                        title: 'Visit requests',
-                        subtitle: pendingCount == 1
-                            ? '1 patient waiting for approval'
-                            : '$pendingCount patients waiting for approval',
-                        count: pendingCount,
-                        onTap: () {
-                          if (firstPending != null) {
-                            AppRouter.goAppointment(context, firstPending.id);
-                            return;
-                          }
-                          DoctorShellTabs.goTo(context, 1);
-                        },
-                      ),
-                      if (renewalCount > 0) SizedBox(height: 10.h),
-                    ],
-                    if (renewalCount > 0)
-                      DoctorInboxRow(
-                        icon: AppIconly.medicines,
-                        title: 'Prescription renewals',
-                        subtitle: renewalCount == 1
-                            ? '1 pending request'
-                            : '$renewalCount pending requests',
-                        count: renewalCount,
-                        onTap: () => AppRouter.goDoctorRenewals(context),
-                      ),
-                  ],
-                  SizedBox(height: 28.h),
-                  _SectionHeader(
-                    label: 'Schedule',
-                    trailing: laterAppointments.isNotEmpty
-                        ? '${laterAppointments.length} more'
-                        : upcoming.isEmpty
-                            ? null
-                            : 'Up next only',
-                  ),
-                  SizedBox(height: 4.h),
-                  if (laterAppointments.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(top: 12.h),
-                      child: Text(
-                        nextAppointment == null
-                            ? 'No visits scheduled.'
-                            : 'No other visits after this one.',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                  return SafeArea(
+                    bottom: false,
+                    child: RefreshIndicator(
+                      onRefresh: _loadData,
+                      child: AppResponsive.constrainContent(
+                        child: ListView(
+                          padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 120.h),
+                          children: [
+                            DoctorHomeHeader(
+                              doctorName: doctorInfo.name,
+                              avatarUrl: doctorInfo.avatarUrl,
+                              hasUnreadNotifications:
+                                  context
+                                      .watch<NotificationProvider>()
+                                      .unreadCount >
+                                  0,
+                              onAvatarTap: () =>
+                                  DoctorShellTabs.goTo(context, 3),
+                              onNotificationTap: () {
+                                AppRouter.goNotifications(context);
+                              },
+                            ),
+                            SizedBox(height: 22.h),
+                            _SectionHeader(
+                              label: 'Next patient',
+                              trailing: nextAppointment != null
+                                  ? formatHeroTime(nextAppointment.scheduledAt)
+                                  : null,
+                            ),
+                            SizedBox(height: 12.h),
+                            if (nextAppointment == null)
+                              DoctorClearScheduleCard(
+                                onManageSchedule: () {
+                                  AppRouter.goDoctorAvailability(context);
+                                },
+                              )
+                            else
+                              DoctorUpNextCard(
+                                appointment: nextAppointment,
+                                onChart: () {
+                                  AppRouter.goAppointment(
+                                    context,
+                                    nextAppointment.id,
+                                  );
+                                },
+                                onStart: canJoinAvCall(nextAppointment)
+                                    ? () {
+                                        AppRouter.goCall(
+                                          context,
+                                          nextAppointment.id,
+                                        );
+                                      }
+                                    : null,
+                              ),
+                            SizedBox(height: 24.h),
+                            DoctorTodayStats(
+                              upcomingCount: upcoming.length,
+                              completed: '${stats.completedToday}',
+                              earned:
+                                  '\$${stats.dailyEarnings.toStringAsFixed(0)}',
+                              patients: '${stats.totalPatients}',
+                              onEarnedTap: () =>
+                                  AppRouter.goDoctorReports(context),
+                              onPatientsTap: () =>
+                                  DoctorShellTabs.goTo(context, 1),
+                            ),
+                            SizedBox(height: 24.h),
+                            DoctorQuickActions(
+                              onSchedule: () =>
+                                  AppRouter.goDoctorAvailability(context),
+                              onPatients: () =>
+                                  DoctorShellTabs.goTo(context, 1),
+                              onEarnings: () =>
+                                  AppRouter.goDoctorReports(context),
+                              onMessages: () =>
+                                  DoctorShellTabs.goTo(context, 2),
+                            ),
+                            if (showInbox) ...[
+                              SizedBox(height: 24.h),
+                              const _SectionHeader(label: 'Needs attention'),
+                              SizedBox(height: 12.h),
+                              if (pendingCount > 0) ...[
+                                DoctorInboxRow(
+                                  icon: AppIconly.calendar,
+                                  title: 'Visit requests',
+                                  subtitle: pendingCount == 1
+                                      ? '1 patient waiting for approval'
+                                      : '$pendingCount patients waiting for approval',
+                                  count: pendingCount,
+                                  onTap: () {
+                                    if (firstPending != null) {
+                                      AppRouter.goAppointment(
+                                        context,
+                                        firstPending.id,
+                                      );
+                                      return;
+                                    }
+                                    DoctorShellTabs.goTo(context, 1);
+                                  },
+                                ),
+                                if (renewalCount > 0) SizedBox(height: 10.h),
+                              ],
+                              if (renewalCount > 0)
+                                DoctorInboxRow(
+                                  icon: AppIconly.medicines,
+                                  title: 'Prescription renewals',
+                                  subtitle: renewalCount == 1
+                                      ? '1 pending request'
+                                      : '$renewalCount pending requests',
+                                  count: renewalCount,
+                                  onTap: () =>
+                                      AppRouter.goDoctorRenewals(context),
+                                ),
+                            ],
+                            SizedBox(height: 28.h),
+                            _SectionHeader(
+                              label: 'Schedule',
+                              trailing: laterAppointments.isNotEmpty
+                                  ? '${laterAppointments.length} more'
+                                  : upcoming.isEmpty
+                                  ? null
+                                  : 'Up next only',
+                            ),
+                            SizedBox(height: 4.h),
+                            if (laterAppointments.isEmpty)
+                              Padding(
+                                padding: EdgeInsets.only(top: 12.h),
+                                child: Text(
+                                  nextAppointment == null
+                                      ? 'No visits scheduled.'
+                                      : 'No other visits after this one.',
+                                  style: AppTextStyles.bodySmall.copyWith(
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              )
+                            else
+                              ...laterAppointments.map((appointment) {
+                                return DoctorAppointmentTile(
+                                  appointment: appointment,
+                                  showDivider:
+                                      appointment != laterAppointments.last,
+                                  onTap: () {
+                                    AppRouter.goAppointment(
+                                      context,
+                                      appointment.id,
+                                    );
+                                  },
+                                  onJoin: canJoinAvCall(appointment)
+                                      ? () {
+                                          AppRouter.goCall(
+                                            context,
+                                            appointment.id,
+                                          );
+                                        }
+                                      : null,
+                                );
+                              }),
+                          ],
                         ),
                       ),
-                    )
-                  else
-                    ...laterAppointments.map((appointment) {
-                      return DoctorAppointmentTile(
-                        appointment: appointment,
-                        showDivider: appointment != laterAppointments.last,
-                        onTap: () {
-                          AppRouter.goAppointment(
-                            context,
-                            appointment.id,
-                          );
-                        },
-                        onJoin: canJoinAvCall(appointment)
-                            ? () {
-                                AppRouter.goCall(
-                                  context,
-                                  appointment.id,
-                                );
-                              }
-                            : null,
-                      );
-                    }),
-                ],
-              ),
-                  ),
-            ),
-          );
+                    ),
+                  );
+                },
+              );
             },
-          );
-        },
       ),
     );
   }
